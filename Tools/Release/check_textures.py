@@ -1,0 +1,30 @@
+"""Verify ALL delivered texture sources resolve in a new project with their own relative import records."""
+
+from pathlib import Path
+import unreal as u
+
+root = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())).resolve()
+assets = []
+for folder in ("Hall", "Lab"):
+    for path in u.EditorAssetLibrary.list_assets("/Game/" + folder, recursive=True, include_folder=False):
+        item = u.load_asset(path)
+        assert item is not None, path
+        if not isinstance(item, u.Texture):
+            continue
+        source = item.get_editor_property("asset_import_data")
+        if source is None or not source.get_first_filename():
+            continue
+        f = Path(source.get_first_filename()).resolve()
+        assert f.is_relative_to(root / "SourceArt") and f.is_file(), (f, path)
+        assets.append(f)
+expected = {
+    p.resolve()
+    for p in (root / "SourceArt").rglob("*")
+    if p.suffix in (".png", ".hdr") and "FaceDetail" not in p.parts
+}
+assert set(assets) == expected and len(assets) == 85, (
+    len(assets),
+    expected - set(assets),
+    set(assets) - expected,
+)
+print("AF PASS " + str(len(assets)) + " texture imports locate original source artwork in this checkout")

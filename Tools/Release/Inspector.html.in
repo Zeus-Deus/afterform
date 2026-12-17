@@ -1,0 +1,767 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline';style-src 'unsafe-inline';img-src data:;font-src data:;connect-src 'none';object-src 'none';base-uri 'none';form-action 'none'"><title>Afterform · Controls & motion inspector</title>
+<style>
+@font-face{font-family:Afterform;src:url(data:font/woff2;base64,@@FONT@@) format('woff2');font-weight:100 900;font-display:swap}
+:root{color-scheme:dark;--base:#0b1418;--panel:#131e23;--raised:#213137;--line:#35454b;--fg:#f1f6f7;--mute:#a9bec4;--ink:#11201e;--accent:#78e6cf;--warm:#ffbd83;--wide:1190px}
+*{box-sizing:border-box}
+html{background:var(--base);color:var(--fg);font:15px/1.53 Afterform,Arial,sans-serif;font-variant-numeric:tabular-nums}
+body{margin:0}
+button,input,select{font:inherit;color:inherit}
+button,select,.file{border:1px solid var(--line);background:var(--panel);border-radius:8px;cursor:pointer;min-height:44px;padding:8px 14px;font-weight:550;transition:background .12s,border-color .12s}
+button:hover,select:hover,.file:hover{background:#293c43;border-color:#94afaf}
+button:focus-visible,select:focus-visible,input:focus-visible,.file:focus-within,summary:focus-visible,canvas:focus-visible{outline:2px solid var(--warm);outline-offset:3px}
+button[aria-pressed=true],.file{color:var(--ink);background:var(--accent);border-color:transparent}
+.file:hover{background:#a1f5e4}
+.file{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.file input{position:absolute;inset:0;cursor:pointer;opacity:0;width:100%}
+a{color:var(--accent)}
+[hidden]{display:none!important}
+.wrap{max-width:var(--wide);margin:auto;padding-inline:clamp(16px,3vw,42px)}
+header{border-bottom:1px solid var(--line)}
+.mast,.row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.mast{padding-block:18px}
+.wordmark{display:flex;align-items:center;gap:13px;font-size:20px;letter-spacing:.035em;font-weight:770}
+.wordmark svg{color:var(--accent)}
+.eyebrow{font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:680;color:var(--mute)}
+.wordmark .eyebrow{border-left:1px solid #4d6067;padding-left:14px;margin-left:4px}
+nav{display:flex;gap:7px}
+nav button{background:transparent;border-color:transparent;font-size:14px}
+nav button[aria-pressed=true]{background:var(--raised);border-color:var(--line);color:var(--accent)}
+h1,h2,h3,p,figure,dl{margin:0}
+h1{font-size:clamp(27px,3vw,40px);font-weight:625;line-height:1.13;letter-spacing:-.04em}
+h2{font-size:23px;line-height:1.22;font-weight:615;letter-spacing:-.026em}
+h3{font-size:16px;line-height:1.25;font-weight:645}
+p{color:var(--mute);text-wrap:pretty}
+strong{font-weight:625;color:var(--fg)}
+.heading{padding-top:33px;padding-bottom:22px;align-items:end}
+.heading p{margin-top:8px;max-width:65ch}
+.heading h1+span{font-size:13px}
+.lead{display:grid;grid-template-columns:1.56fr 1fr;border-block:1px solid var(--line);background:var(--panel);align-items:center}
+.shot{display:block;width:100%;height:auto}
+.instructions{padding:21px clamp(19px,2.4vw,36px)}
+.instructions p{margin:7px 0 15px;font-size:14px}
+.instructions p:last-child{margin-bottom:0}
+.prompt{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.command{background:#0d171a;font:13px/1.45 'DejaVu Sans Mono',monospace;color:var(--accent);padding:8px 12px;border:1px solid var(--line);border-radius:6px;overflow-wrap:anywhere}
+kbd{display:inline-block;background:var(--raised);border:1px solid #40535b;border-radius:4px;padding:1px 6px;color:#e3eeee;font-size:12px;line-height:1.55;white-space:nowrap;font-weight:620;vertical-align:1px}
+section{margin-top:30px}
+section>.row{margin-bottom:16px}
+.strip{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+#tools button{background:transparent;border:0;border-bottom:2px solid var(--line);border-radius:0;text-align:left;overflow:hidden;padding:0 0 10px;color:var(--fg)}
+#tools button[aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
+#tools button>span{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:9px 3px 0}
+#tools button:hover img{filter:brightness(1.09)}
+.thumb{display:block;width:100%;object-fit:cover;aspect-ratio:1.62;object-position:50% 50%;background:var(--raised);border-radius:5px}
+.detail{display:grid;grid-template-columns:1fr auto;align-items:center;gap:18px;min-height:90px;padding-block:14px}
+.detail p{max-width:70ch}
+.detail button{color:var(--accent)}
+.keys{display:grid;grid-template-columns:1fr 1fr;gap:16px 42px}
+.keys h3{margin:10px 0 8px;color:var(--accent)}
+.keys dl>div{display:grid;grid-template-columns:minmax(90px,31%) 1fr;gap:10px;align-items:baseline;border-top:1px solid #29383e;padding:10px 0}
+.keys dd{margin:0;font-size:14px;color:#bdd0d5}
+.keys dt{font-size:13px}
+.note,.inlineNote{font-size:13px;line-height:1.62}
+.note{padding:18px 0;border-top:1px solid var(--line);margin-top:24px}
+.note p+p{margin-top:8px}
+footer{margin-top:30px;border-top:1px solid var(--line);padding-block:18px 34px;font-size:12px;color:var(--mute)}
+footer summary,details summary{cursor:pointer}
+footer pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
+#recordName{font-weight:595;color:var(--fg);overflow-wrap:anywhere}
+.subline{margin:0 0 22px;gap:6px 12px;font-size:13px}
+.actions{display:flex;gap:7px;flex-wrap:wrap}
+.actions>*,.detail button{font-size:14px}
+#warn{font-size:14px;color:#ffb1a3;padding-bottom:14px}
+#warn:empty{display:none}
+.bench{display:grid;grid-template-columns:minmax(0,1fr) 278px;align-items:start;gap:25px}
+.readouts{display:flex;align-items:flex-start;justify-content:space-between;gap:13px;border-top:1px solid var(--line);padding:20px 0}
+.readouts p{font-size:13px}
+.metric{font-size:26px;line-height:1.3;font-weight:620;letter-spacing:-.03em}
+.metric span{color:var(--mute);font-size:14px;letter-spacing:0;font-weight:510}
+.accent{color:var(--accent)}
+.chartbox{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 17px 14px}
+.chartbox select{max-width:100%;font-size:14px;background:#1f3036}
+.chartbox .row{gap:10px}
+.chartbox .eyebrow{color:var(--fg)}
+.plot{height:clamp(225px,25vw,290px);margin-top:14px}
+canvas{display:block;width:100%;height:100%;cursor:crosshair;touch-action:none}
+.scrubber{display:grid;grid-template-columns:1fr auto;gap:17px;align-items:center;margin-top:3px}
+.scrubber input{width:100%;accent-color:var(--accent);cursor:pointer;height:26px;margin:0}
+#stamp{font-size:13px;color:var(--fg)}
+.legend{font-size:12px;justify-content:flex-start;line-height:1.5;margin:10px 0 0;color:var(--mute)}
+.legend i{display:inline-block;width:17px;height:2px;background:var(--accent);vertical-align:middle;margin-right:6px}
+.legend .aux{background:var(--warm)}
+#illumination{margin-bottom:11px;color:var(--mute);font-variant-numeric:tabular-nums;line-height:1.55}.keys code{overflow-wrap:anywhere}
+.legend .original{height:0;border-top:2px dashed #d2e0eb;background:none}
+#retest{font-size:14px;line-height:1.55;border-top:1px solid var(--line);padding-top:10px;margin-bottom:8px;color:#d4e4e6;font-variant-numeric:tabular-nums}
+#retest b{font-weight:620;color:var(--accent)}
+#events button span:first-child{min-width:0;overflow-wrap:anywhere}
+#events button .turn{font-weight:570;display:block;font-size:11px}
+#events button:not([aria-pressed=true]) .turn{color:var(--warm)}
+.small{font-size:13px;color:var(--mute)}
+.context{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:15px 0 10px}
+.context strong{font-size:18px}
+aside{min-width:0}
+aside h3{padding:0 0 11px}
+aside figure{margin-top:18px}
+aside figcaption{font-size:12px;margin:6px 0;color:var(--mute)}
+#still{width:100%;height:auto;max-height:275px;object-fit:contain;object-position:left;border-radius:6px}
+#gloveView{display:flex;align-items:center;gap:8px;min-height:40px;margin-top:8px;font-size:13px;font-weight:600;background:transparent;color:var(--fg);border-color:#475b61;padding:6px 11px}
+#gloveView:before{content:'';display:block;width:28px;height:16px;flex-shrink:0;border-radius:10px;background:radial-gradient(circle at 8px,#dde4e3 5px,transparent 5.7px),#485b63}
+#gloveView[aria-pressed=true]:before{background:radial-gradient(circle at 20px,#112022 5px,transparent 5.7px),var(--accent)}
+#gloveView:hover{background:#293c43}
+@media (max-width:810px){#gloveView{min-height:44px;margin-top:8px}}
+
+#events{display:grid;gap:6px}
+#events button{display:flex;gap:8px;justify-content:space-between;align-items:center;text-align:left;line-height:1.35;font-size:14px;padding:11px 12px}
+#events button span:last-child{font-size:12px;white-space:nowrap;opacity:.85}
+#events button[aria-pressed=true] span:last-child{opacity:1}
+#eventStack{max-height:412px;overflow-y:auto;padding:3px;margin:-3px}
+#sweep{min-width:0}
+#reset{font-weight:530}
+.secondary{font-size:13px;background:transparent;border:0;color:var(--accent);padding-inline:0;text-decoration:underline;text-underline-offset:4px}
+.secondary:hover{background:transparent}
+.dataDrop{outline:2px dashed var(--accent);outline-offset:6px}
+.callout{line-height:1.6;overflow-wrap:anywhere}
+.callout code{font-size:13px;color:var(--accent)}
+
+@media(max-width:980px){.lead{grid-template-columns:1.3fr 1fr}.wordmark .eyebrow{display:none}.bench{grid-template-columns:minmax(0,1fr) 222px;gap:16px}.metric{font-size:22px}.instructions{padding:16px}.instructions p{font-size:13px}.chartbox{padding:15px 12px 12px}}
+@media(max-width:810px){.lead,.bench{grid-template-columns:1fr}.instructions{padding:20px 20px 18px}.instructions p{font-size:14px}.keys{grid-template-columns:1fr}.heading{padding-top:24px}.mast{padding-block:12px}.bench{gap:15px}.bench aside{order:-1}.bench aside figure{display:none}#events{display:flex;overflow-x:auto;padding:3px 3px 10px}#events button{flex-direction:column;align-items:flex-start;flex-shrink:0;min-width:100px;gap:4px}#eventStack{overflow:visible}.chartbox .row:first-child{align-items:flex-start}.readouts{padding-block:14px}.strip{gap:6px}.thumb{aspect-ratio:1.05}.keys dl>div{grid-template-columns:30% 1fr}.wrap{padding-inline:18px}.detail{grid-template-columns:1fr;gap:10px}.detail button{justify-self:start}.subline{margin-bottom:15px}}
+@media(max-width:555px){.mast{display:grid;grid-template-columns:1fr;gap:7px}.wordmark{font-size:18px}.wordmark .eyebrow{display:inline-block;font-size:10px}.wordmark svg{width:28px}nav button{flex:1;padding:6px 8px;min-height:42px;font-size:14px}.metric{font-size:20px}.readouts p,.small{font-size:12px}.metric span{font-size:12px}.actions{width:100%}.actions>*{flex:1}.heading p{font-size:14px}.heading{padding-top:20px;padding-bottom:17px}.strip{gap:5px}#tools button>span{font-size:13px;display:block;padding:7px 0 0}#tools button kbd{display:none}.thumb{aspect-ratio:.86}.row{gap:10px}.keys dl>div{grid-template-columns:1fr 2fr}.keys dt kbd{margin-bottom:3px}.readouts{gap:6px}.chartbox select{width:100%}.chartbox{padding:13px 10px}.wrap{padding-inline:15px}.note{font-size:13px}.detail p{font-size:14px}.scrubber{gap:8px}.readouts .metric{display:block;white-space:nowrap}.plot{height:218px}.wordmark .eyebrow{padding-left:10px}.legend{gap:7px 12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#enlarge{display:block;width:100%;border:none;padding:0;position:relative;border-radius:0;text-align:right}#enlarge span{display:inline-block;font-size:13px;font-weight:600;color:var(--accent);padding:10px 14px}#enlarge:focus-visible{outline-offset:0}#lightbox{position:fixed;max-width:96vw;max-height:95vh;width:max-content;background:var(--base);padding:8px;border:1px solid var(--line);border-radius:8px}#lightbox::backdrop{background:#010a0fee}#lightbox[open]{display:flex;flex-direction:column;align-items:end;gap:6px}.zoomable{max-width:100%;overflow:auto;align-self:stretch}.zoomable img{display:block;max-width:none;min-width:1250px;width:calc(96vw - 24px);max-width:1600px}.transport{display:flex;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap}.transport button,.transport select{padding:7px 12px;min-height:44px;background:var(--raised);font-size:13px;width:auto}.transport #replay{min-width:86px;background:var(--accent);color:var(--ink)}.transport #replay[aria-pressed=true]{background:var(--warm)}.transport select{margin-left:auto}#still{max-height:none;aspect-ratio:1;display:block}.note,.inlineNote{font-size:14px}.legend{font-size:13px}.eyebrow{font-size:12px}.keys dd{color:#c6d6db}
+@media(max-width:810px){.bench aside figure:not([hidden]){display:flex;align-items:center;gap:14px;margin-top:7px}#still{width:clamp(124px,27vw,174px)}#frameLabel{max-width:135px;color:#c3d7db;font-size:13px}.bench{gap:9px}.plot{height:184px}.heading p{margin-top:5px}.actions{gap:7px}.subline{margin-bottom:13px}.transport select{width:auto}.readouts{padding-block:10px}}
+@media(max-width:520px){.transport button,.transport select{padding:6px 9px}#sampleShot{justify-content:center}#still{width:136px}.bench{gap:8px}.wordmark .eyebrow{font-size:10px}.chartbox select{font-size:13px}.strip button>span>span{display:block}.legend{font-size:12px}.readouts p{font-size:12px}#events button{min-width:88px;padding:7px 9px}.heading{padding:16px 0 12px}.plot{height:170px;margin-top:8px}}
+@media(max-width:351px){.transport #replay{min-width:68px}.transport select{padding:6px 4px}.readouts .metric{font-size:18px}.wordmark .eyebrow{display:none}}
+@media(max-width:810px){#events{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:5px;max-height:184px;overflow-y:auto;overflow-x:hidden;padding-bottom:4px}#events button{min-width:0;gap:1px;line-height:1.3;padding:6px 8px}#events button span:last-child{font-size:11.5px;opacity:1}#events>p{grid-column:1/-1}aside h3{margin-bottom:0;padding:0 0 7px}.bench aside figure:not([hidden]){margin-top:7px;justify-content:center}.heading p{font-size:14px}.bench{grid-template-columns:minmax(0,1fr)}.plot{height:184px}}
+@media(max-width:395px){#events button{font-size:13px;padding:5px 7px}#events button span:last-child{font-size:11px}#events{grid-template-columns:repeat(3,minmax(0,1fr))}.plot{height:168px}}
+#events button{transition:none}
+#events button[aria-pressed=true]{color:#071914;background:var(--accent);font-weight:680}
+#events button[aria-pressed=true] span:last-child{font-weight:570}
+@media (prefers-reduced-motion:reduce){button,select,.file{transition:none}}
+@media(max-width:600px){.actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.actions>*{font-size:14px;padding-block:6px;min-height:44px}.actions .file{grid-column:1;grid-row:2}.actions #showRepeat{grid-column:2;grid-row:2}}
+/* Recorded wardrobe: two aligned figures under a shared lighting wipe. */
+#studio .heading p{max-width:76ch}
+#studio .fitting{display:grid;grid-template-columns:1fr minmax(272px,32%);gap:clamp(20px,3vw,49px);padding-top:18px;border-top:1px solid var(--line);align-items:start}
+#studio #picks{min-width:0;display:grid;grid-template-columns:1fr 1fr;gap:12px;--reveal:50%;touch-action:pan-y}
+#studio figure{min-width:0}#studio .plates{position:relative;cursor:ew-resize;user-select:none;overflow:hidden;background:var(--panel);aspect-ratio:640/1043}
+#studio .plates img{position:absolute;width:100%;height:100%;inset:0;display:block;object-fit:cover;pointer-events:none}
+#studio .plates img+img{clip-path:inset(0 calc(100% - var(--reveal)) 0 0)}
+#studio .plates::after{content:'';position:absolute;inset:0 auto 0 var(--reveal);width:1px;background:#fcfffebf;box-shadow:0 0 1px #101e28}
+#studio .plates::before{content:'↔';position:absolute;z-index:2;display:grid;place-items:center;top:80%;left:clamp(16px,var(--reveal),calc(100% - 16px));transform:translate(-50%,-50%);background:var(--base);color:var(--fg);border:1px solid #fff9;border-radius:22px;width:33px;height:26px;font:600 16px/1 Afterform,Arial,sans-serif;pointer-events:none}
+#studio .plates:hover::before{background:var(--accent);border-color:var(--base);color:var(--ink)}
+#studio #picks.plain .plates::before,#studio #picks.plain .plates::after{display:none}#picks.faces .plates{aspect-ratio:1}
+#settingsLook .lightSwitch button[aria-pressed]{transition:none}
+#studio figcaption{font-size:14px;padding-block:12px 0;color:var(--mute)}
+#studio figcaption strong{font-size:16px;margin-right:8px}#captionMira strong{color:var(--accent)}#captionTheo strong{color:var(--warm)}
+.studyChoices{display:grid;grid-template-columns:5fr 4fr;gap:16px;margin-bottom:16px}
+#looks,#detailTabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+#detailTabs{grid-template-columns:.76fr 1.15fr 1fr .95fr;border-left:1px solid var(--line);padding-left:16px}
+#detailTabs button{padding:9px 5px;line-height:1.3;min-height:44px}
+@media (max-width:925px){.studyChoices{display:block;margin-bottom:11px}#detailTabs{grid-template-columns:.76fr 1.15fr 1fr .95fr;padding:0;border:none;gap:5px;margin-top:5px}#detailTabs button{font-size:14px}#studio #looks{margin-bottom:0}}
+#looks button{padding:9px 5px;line-height:1.3}
+#settingsLook{display:flex;flex-direction:column;gap:21px}
+#settingsLook h2{margin-block:6px 11px}#settingsLook p{font-size:14px;line-height:1.61}
+#photoBank{display:grid;grid-template-columns:1.28fr 1fr .81fr;gap:5px;margin:9px 0 16px}
+#photoBank[hidden]{display:none}
+#photoBank button{min-height:44px;font-size:14px;padding:8px 4px}
+#settingsLook .lightBank{border-block:1px solid var(--line);padding-block:20px 13px}
+.lightSwitch{display:flex;gap:5px;margin-block:12px 5px}.lightSwitch button{flex:1;padding:8px 10px;font-size:14px}
+.lightRange{display:flex;align-items:center;gap:13px;font-size:12px;color:var(--mute)}
+#splitLight{cursor:ew-resize;min-width:0;margin:0;height:44px;width:100%;accent-color:var(--accent)}
+#lookNote{min-height:4.7em}#studio .minor{font-size:13px}#studio .keysHere{display:grid;gap:7px}
+#wardrobeJump{padding:0 2px;background:none;border:0;border-bottom:1px solid currentColor;border-radius:0;color:var(--accent);min-height:0;font:inherit}
+#events button[aria-pressed=true]:hover{color:var(--ink);background:var(--accent)}
+#tools button .thumb{aspect-ratio:1.30;object-fit:cover;object-position:center}
+#still{aspect-ratio:auto;object-fit:contain;cursor:zoom-in}
+#stillWrap{background:none;border:none;padding:0;display:block;min-width:0;width:100%;min-height:0;text-align:left;cursor:zoom-in}
+#stillWrap{position:relative}#stillWrap .zoomMark{position:absolute;right:6px;bottom:6px;display:grid;place-items:center;width:25px;height:25px;background:#0b1418d9;color:var(--fg);border-radius:4px;font-size:16px}#stillWrap:hover .zoomMark{color:var(--ink);background:var(--accent)}#lightbox.framezoom .zoomable img{min-width:0;width:min(92vw,760px);max-height:78vh;object-fit:contain}
+@media (max-width:820px){#studio .fitting{grid-template-columns:1fr;gap:14px}#studio #settingsLook{display:grid;grid-template-columns:1fr 1fr;gap:12px 24px}#settingsLook .lightBank{grid-column:1/-1;grid-row:1;padding-block:12px;border-top:1px solid var(--line)}.lightBank .lightSwitch{margin-block:8px 0}.lightBank p{display:none}#studio .plates{max-height:72vh}#looks button{font-size:14px}#studio #picks{gap:9px}#studio figcaption{font-size:13px}#studio figcaption strong{display:block;font-size:15px}#stillWrap{width:auto}#tools button .thumb{aspect-ratio:1.15;object-fit:contain}}
+@media(max-width:620px){.mast{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}.mast nav{display:grid;grid-template-columns:auto auto auto;gap:4px}nav button{padding:6px 4px;white-space:nowrap;font-size:13px;min-height:44px}#studio .heading .eyebrow{display:none}#looks{gap:4px;margin-bottom:10px}#looks button{min-height:44px;padding:8px 1px;font-size:13px}#studio .fitting{padding-top:11px}#studio #settingsLook{grid-template-columns:1fr}#studio .plates{max-height:none}#lookNote{min-height:0}#studio #picks{gap:6px}#studio figcaption{padding-top:7px}#settingsLook .lightBank h3{display:none}#settingsLook .lightBank{padding-block:5px 1px}#studio figcaption strong{font-size:14px}#studio .keysHere{padding-top:10px;border-top:1px solid var(--line)}}
+@media(max-width:370px){nav button{font-size:12px;padding-inline:3px}#looks button{font-size:11.5px}#studio figcaption{font-size:12px}}
+
+#picks figure{position:relative}
+#picks .studyExpand{display:grid;place-items:center;position:absolute;inset:5px 5px auto auto;z-index:4;font-size:20px;line-height:1;width:44px;height:44px;min-height:44px;border-radius:4px;padding:0;color:#e3f7f4;background:#09191daa;border:1px solid #d5f7ea55}
+#picks .studyExpand:hover{background:#152934;border-color:var(--accent)}
+#picks.faces .plates::before,#zoomPlates::before{top:auto;bottom:2.5%}
+#studyZoom{color:var(--fg);background:var(--base);position:fixed;inset:0;padding:12px;max-width:97vw;width:min(97vw,926px);max-height:97dvh;border:1px solid var(--line);border-radius:8px;overscroll-behavior:contain}
+#studyZoom[open]{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:7px}
+#studyZoom::backdrop{background:#030b0ff2}
+#studyZoom .zoomBar{display:flex;gap:9px;justify-content:space-between;align-items:center;width:100%;font-size:clamp(14px,2vw,17px)}
+#studyZoom .zoomBar button,#zoomActions button{min-height:44px;font-size:14px;padding:6px 12px}
+#zoomPlates{width:100%;position:relative;cursor:ew-resize;touch-action:pan-y;user-select:none;isolation:isolate;overflow:hidden;flex-shrink:0}
+#zoomPlates img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+#zoomPlates img+img{clip-path:inset(0 calc(100% - var(--reveal)) 0 0)}
+#zoomPlates:not(.plain)::after{content:'';position:absolute;left:var(--reveal);height:100%;width:1px;background:#fffe;box-shadow:0 0 2px #101e28}
+#zoomPlates:not(.plain)::before{content:'↔';position:absolute;z-index:1;left:clamp(18px,var(--reveal),calc(100% - 18px));transform:translateX(-50%);background:var(--base);color:var(--fg);border:1px solid #fff9;border-radius:4px;text-align:center;width:34px;line-height:27px}
+#zoomActions{display:grid;gap:5px;width:100%;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center}
+#zoomActions input{grid-column:1/-1;width:100%;min-height:26px;margin:0;padding:0;accent-color:var(--accent)}
+#studyZoom.square{width:min(97vw,calc(97dvh - 144px),914px)}#studyZoom.square #zoomPlates{aspect-ratio:1}
+#studyZoom.tall{width:min(97vw,568px)}#studyZoom.tall #zoomPlates{aspect-ratio:640/1043;max-height:calc(97dvh - 160px)}
+@media (max-height:525px){#studyZoom[open]{display:grid;grid-template-columns:minmax(0,1fr) 156px;grid-template-rows:auto 1fr;width:min(97vw,calc(97dvh + 165px));gap:7px 12px}#studyZoom #zoomPlates{grid-column:1;grid-row:1/3;max-height:calc(97dvh - 28px)}#studyZoom .zoomBar,#zoomActions{grid-column:2;display:flex;flex-direction:column;gap:5px;align-items:stretch;min-width:0}#studyZoom #zoomActions button{min-height:32px}}
+#comparisonMode{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding-block:0 6px}
+#comparisonMode[hidden],#settingsLook .lightBank h3[hidden]{display:none}
+#comparisonMode button{min-height:44px;font-size:14px;padding:8px 7px;line-height:1.16}
+#settingsLook .lightBank{padding-top:14px}
+#settingsLook .lightSwitch{margin-block:4px 2px}
+#settingsLook .lightBank .minor{line-height:1.48}
+#settingsLook .lightBank h3{margin-bottom:10px}
+@media(max-width:820px){#settingsLook .lightBank{padding-top:9px}#comparisonMode{padding-bottom:2px}}
+
+#lightbox{color:var(--fg)}#lightbox #closeBox{min-height:44px}
+#lightbox.framezoom{max-height:96dvh;width:min(96vw,790px)}
+#lightbox.framezoom .zoomable{display:flex;justify-content:center;align-items:center}
+#lightbox.framezoom .zoomable img{width:100%;max-height:min(78vh,calc(96dvh - 135px));object-fit:contain;min-width:0}
+#lightbox .shotNav{display:none}
+#lightbox.framezoom .shotNav{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;width:100%;border-top:1px solid var(--line);padding-top:7px}
+.shotNav button{min-width:46px;min-height:44px;padding:5px 13px;font-size:14px}
+.shotNav button:disabled{opacity:.42;cursor:default}
+#frameDatum{font-size:14px;font-variant-numeric:tabular-nums;line-height:1.45;text-align:center;color:var(--accent)}
+#frameDatum span{color:var(--mute);margin-right:8px}
+@media (max-width:570px){.shotNav button span{display:none}#frameDatum{font-size:13px}#frameDatum span{display:block;margin:0}#lightbox #closeBox{padding:5px 9px}}
+
+/* Keep the side names on the image when the controls scroll out of view. */
+#picks .plates, #zoomPlates{container-type:inline-size}
+.wipeSide{position:absolute;bottom:6px;pointer-events:none;z-index:3;line-height:1.2;font-size:clamp(11px,3.8cqw,14px);border-radius:3px;padding:4px 6px;background:#081619e8;color:#f6faf8;font-weight:595;letter-spacing:0}
+.wipeSide.left{left:5px}.wipeSide.right{right:5px}
+#picks .plates::before,#picks.faces .plates::before,#zoomPlates::before{top:auto;bottom:clamp(33px,11%,75px)}
+#settingsLook .lightBank button[aria-pressed=true],#studio .studyChoices button[aria-pressed=true]{font-weight:690;text-decoration:underline;text-underline-offset:3px}
+@container (max-width:170px){.wipeSide{padding:3px 4px;bottom:4px;font-size:10.8px}.wipeSide.left{left:3px}.wipeSide.right{right:3px}}
+
+/* Two time landmarks use the same local trace, including between video frames. */
+#rebound{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;font-size:13px}
+#rebound button{min-height:44px;background:transparent;padding:7px 10px;color:var(--fg)}
+#rebound button:hover{border-color:var(--accent);background:#193433}
+#rebound button[aria-pressed=true]{color:var(--accent);border-color:var(--accent);background:#132d2b}
+#toQuiet strong{color:var(--accent);font-weight:620;white-space:nowrap;margin-left:.32em}
+#rebound .small{margin-right:5px;font-size:13px}
+@media (max-width:485px){#rebound .small{display:none}#rebound button{padding:7px 8px}#toQuiet{flex:1}}
+/* Paired push replay. The visible time and displacement are the last solver
+   sample submitted to the corresponding frame, not an interpolated peak. */
+#pairOpen{margin-top:9px;color:var(--accent);border-color:#44746e;font-size:14px;line-height:1.28}
+#pairedView{background:var(--base);color:var(--fg);border:1px solid var(--line);border-radius:13px;width:min(1140px,97vw);max-width:97vw;max-height:97dvh;margin:auto;padding:17px 20px;overscroll-behavior:contain}
+#pairedView::backdrop{background:#020a0dea}
+#pairedView .twinCap,#pairedView .twinData,.pairControls,.pairHeading{display:flex;align-items:center;gap:8px;justify-content:space-between}
+#pairedView .pairHeading{gap:12px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+#pairedView h2{margin:0;font-size:19px;letter-spacing:-.03em;line-height:1.32}
+#pairedView .twinGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:12px auto;width:min(100%,max(402px,calc(183dvh - 645px)))}
+#pairedView figure{margin:0;min-width:0}
+#pairedView .twinCap{margin-bottom:7px;line-height:1.35;color:var(--mute);font-size:14px}
+#pairedView .twinCap b{font-size:16px;color:var(--fg);font-weight:630}
+#pairedView img{display:block;width:100%;aspect-ratio:1;border-radius:4px;object-fit:contain;background:var(--panel)}
+#pairedView figcaption{line-height:1.35;margin-top:8px;min-height:44px}
+#pairedView .twinData{font-size:13px;color:var(--mute)}
+#pairedView output{color:var(--accent);font-size:18px;font-weight:650}
+#firstRun output{color:var(--warm)}
+#pairedView meter{appearance:none;display:block;width:100%;height:5px;margin:6px 0;background:var(--line);border:0;border-radius:4px;overflow:hidden;--bar:var(--accent)}
+#pairedView #firstRun meter{--bar:var(--warm)}
+#pairedView meter::-webkit-meter-bar{height:5px;background:var(--line);border:0;border-radius:4px}
+#pairedView meter::-webkit-meter-optimum-value{background:var(--bar);border-radius:4px;transition:none}
+#pairedView meter::-moz-meter-bar{background:var(--bar);border-radius:4px}
+#pairedView .twinStats{display:flex;column-gap:13px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:4px}
+#pairedView .pairControls{gap:7px;flex-wrap:nowrap}
+#pairedView .step{padding:4px;min-width:44px;font-size:18px}
+#pairedView button:disabled{opacity:.42;cursor:default}
+#pairedView .seek{display:flex;align-items:center;gap:19px;border-top:1px solid var(--line);padding:3px 0 5px}
+#pairStamp{min-width:198px;text-align:right;font-size:14px;color:var(--fg);white-space:nowrap}
+#pairTime{accent-color:var(--accent);width:100%;height:43px;cursor:ew-resize;min-width:0;margin:0}
+#pairPlay{min-width:88px}
+#pairContact{margin-left:auto}
+#pairHelp{color:var(--mute);font-size:12px;line-height:1.45;margin:10px 0 0}
+@media (max-width:780px),(max-height:735px){
+ #pairedView{padding:11px 14px}#pairedView .pairHeading{padding-bottom:8px}#pairedView .twinGrid{gap:10px;margin-block:8px;width:min(100%,max(333px,calc(183dvh - 609px)))}
+ #pairedView button,#pairedView select{font-size:14px;padding:6px 9px}
+ #pairedView .twinStats{font-size:12px;column-gap:8px}
+ #pairedView .twinData{font-size:12px}#pairedView output{font-size:16px}
+}
+@media(max-width:610px){
+ #pairedView{padding:10px}#pairedView h2{font-size:17px}
+ #pairedView .twinCap,#pairedView .twinData{align-items:flex-start;flex-direction:column;gap:2px}
+ #pairedView .twinCap{font-size:12px}#pairedView .twinCap b{font-size:15px}
+ #pairedView .twinStats{font-size:12px;flex-direction:column;gap:2px}
+ #pairedView .twinGrid{width:min(100%,max(240px,calc(184dvh - 798px)));gap:8px}
+ #pairedView .seek{display:block;padding:7px 0 0}#pairStamp{display:block;text-align:left;font-size:13px}
+ #pairedView .pairControls{display:grid;gap:6px;grid-template-columns:44px minmax(0,1fr) minmax(0,1fr) 44px}
+ #pairedView .pairControls button,#pairedView .pairControls select{padding-inline:6px;min-width:0}
+ #pairContact,#pairRelease{margin:0;grid-column:span 2}
+ #pairedView #pairHelp{font-size:11.5px;margin-top:7px}
+ #pairOpen{padding:6px 8px;max-width:138px;font-size:13px}
+}
+@media(max-height:500px) and (min-width:576px){
+ #pairedView{width:98vw;max-width:98vw;padding:6px 11px}
+ #pairedView .pairHeading{padding:0 0 4px}#pairedView .twinGrid{gap:15px;width:100%;margin:5px 0}
+ #pairedView figure{display:grid;grid-template-columns:min(51dvh,26vw) 1fr;column-gap:10px;align-items:center}
+ #pairedView img{grid-row:1/3;grid-column:1}#pairedView .twinCap,#pairedView .twinData,#pairedView .twinStats{display:block;font-size:12px}
+ #pairedView .twinCap b,#pairedView output,#pairedView .twinStats span{display:block}
+ #pairedView .twinCap{align-self:end;margin:0}#pairedView figcaption{align-self:start;margin-top:5px}
+ #pairedView .seek{padding:0;display:flex}#pairHelp{display:none}
+ #pairedView .pairControls{display:flex}#pairContact{margin-left:auto}
+ #pairedView .twinGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:500px){#detailTabs{grid-template-columns:1fr 1fr}#detailTabs button{font-size:13px}}
+</style></head>
+<body><dialog id="pairedView" aria-labelledby="twinTitle" aria-describedby="pairHelp">
+ <div class="pairHeading"><h2 id="twinTitle">Same push, different firmness</h2><button id="pairClose">Close</button></div>
+ <div class="twinGrid">
+  <figure id="firstRun"><div class="twinCap"><b>First push</b><span></span></div><img alt="Mira during the original push at lower firmness" draggable="false"><figcaption><div class="twinData">This frame<output aria-live="off"></output></div><meter aria-label="Current travel in millimetres" min="0" value="0"></meter><div class="twinStats"></div></figcaption></figure>
+  <figure id="nextRun"><div class="twinCap"><b>Repeat</b><span></span></div><img alt="Mira during the repeated push" draggable="false"><figcaption><div class="twinData">This frame<output aria-live="off"></output></div><meter aria-label="Current travel in millimetres" min="0" value="0"></meter><div class="twinStats"></div></figcaption></figure>
+ </div>
+ <div class="seek"><label id="pairStamp" for="pairTime"></label><input id="pairTime" type="range" min="0" step="1" aria-label="Frame for both pushes" autofocus></div>
+ <div class="pairControls"><button class="step" id="pairPrev" aria-label="Back one frame on both" aria-keyshortcuts="ArrowLeft">←</button><button id="pairPlay" aria-pressed="false">Play</button><select id="pairRate" aria-label="Comparison speed"><option value=".125">⅛ speed</option><option value=".25" selected>¼ speed</option><option value=".5">½ speed</option><option value="1">1× speed</option></select><button class="step" id="pairNext" aria-label="Forward one frame on both" aria-keyshortcuts="ArrowRight">→</button><button id="pairContact">Contact</button><button id="pairRelease">Release</button></div>
+ <p id="pairHelp">Settled: time from release until travel stays below 1 mm. Same scale on both sides. 30 fps · 120 Hz data.</p>
+</dialog><dialog id="studyZoom" aria-labelledby="zoomLabel"><div class="zoomBar"><strong id="zoomLabel"></strong><button id="endStudy" autofocus>Close</button></div><div id="zoomPlates"><img alt="" draggable="false"><img alt="" draggable="false"></div><div id="zoomActions"><button id="zoomLeft"></button><button id="zoomHalf">Split</button><button id="zoomRight"></button><input id="zoomLight" type="range" min="0" max="100" value="50" step="1" aria-label="Compare this view"></div></dialog><dialog id="lightbox" aria-label="Full-size screenshot"><div class="row" style="width:100%;padding-left:6px;flex-wrap:nowrap"><span id="photoTitle" class="small">Game controls</span><button id="closeBox">Close</button></div><div class="zoomable"><img id="bigShot" alt="Full-size game controls and a grab on Theo’s arm"></div><div class="shotNav"><button id="previousShot" aria-label="Previous recorded frame" aria-keyshortcuts="ArrowLeft">←<span> Previous</span></button><output id="frameDatum" aria-live="polite"></output><button id="advanceShot" aria-label="Next recorded frame" aria-keyshortcuts="ArrowRight"><span>Next </span>→</button></div></dialog><header><div class="wrap mast"><div class="wordmark"><svg viewBox="0 0 40 30" width="35" height="30" fill="none" aria-hidden="true"><path d="M3 27 12 9M14 27 24 6M25 27 36 3" stroke="currentColor" stroke-width="5.1"/></svg>AFTERFORM<span class="eyebrow">Movement Lab</span></div><nav aria-label="Guide sections"><button id="guideTab" aria-pressed="true" aria-controls="guide">Controls</button><button id="studioTab" aria-pressed="false" aria-controls="studio">Wardrobe</button><button id="inspectTab" aria-pressed="false" aria-controls="inspect">Inspect motion</button></nav></div></header>
+<main class="wrap"><div id="guide"><div class="row heading"><div><h1>Try the hand controls</h1><p>Use these controls in the game. Here, you can replay recorded examples.</p></div><span class="eyebrow">Linux · UE 5.9</span></div>
+<div class="lead"><button id="enlarge" aria-haspopup="dialog" aria-label="Enlarge the game controls"><img class="shot" id="window" src="@@WINDOW@@" alt="Theo walking in the gym while the hand pulls his left upper arm. Body controls on the left, Grab selected on the right."><span>View full controls ↗</span></button><div class="instructions"><h3>Launch the game</h3><p>Extract <strong>Afterform-0.6.1-Linux.zip</strong>. Open the <strong>Afterform-Linux</strong> folder, right-click an empty area, then open a terminal here and run:</p><div class="prompt"><span class="command">bash Play.sh</span><span class="small">Linux · Vulkan GPU</span></div><h3 style="margin-top:20px">Start with an arm</h3><p><strong>Grab</strong> and the 3D glove are on at first launch. Press <kbd>F3</kbd> for a compact hand. Choose Walk and point at the upper arm. Hold the left button and drag. Scroll up to pull or down to press. Release to see the rebound.</p><p>Press <kbd>T</kbd> for slow motion or <kbd>X</kbd> to focus. Then change Firmness and press <kbd>Enter</kbd> to repeat that grab in the same spot.</p></div></div>
+<section><div class="row"><h2>Five ways to interact</h2><span class="eyebrow">Select a tool to learn its gesture</span></div><div class="strip" id="tools"></div><div class="detail"><p id="explain" aria-live="polite"></p><button id="openExample">Inspect this contact →</button></div></section>
+<section style="margin-top:13px"><h2>Quick reference</h2><div class="keys"><div><h3>Motion and camera</h3><dl>
+<div><dt><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></dt><dd>Idle, walk or run in place. Press <kbd>Space</kbd> to jump.</dd></div>
+<div><dt><kbd>WASD</kbd> <kbd>ZQSD</kbd></dt><dd>Move through the scene. Arrow keys also work. Hold <kbd>Shift</kbd> to run.</dd></div>
+<div><dt>Right drag</dt><dd>Orbit in any tool. In Orbit mode (<kbd>O</kbd>), use the left button too.</dd></div>
+<div><dt>Wheel / middle drag</dt><dd>Zoom / pan vertically. During a grab, the wheel changes depth instead. <kbd>=</kbd> and <kbd>−</kbd> work too.</dd></div>
+<div><dt><kbd>4</kbd> <kbd>5</kbd> <kbd>6</kbd></dt><dd>Front, side and back views relative to the athlete. The same buttons are below Location.</dd></div>
+<div><dt><kbd>X</kbd> <kbd>C</kbd> <kbd>F</kbd></dt><dd>Focus or return, recenter the scene, or switch the chase camera.</dd></div>
+<div><dt><kbd>F3</kbd> Glove</dt><dd>Switch between the 3D glove and compact hand cursor. Both use the same contact point. Hold <kbd>Ctrl</kbd> to hide either hand without letting go. The ring and readout stay visible.</dd></div>
+<div><dt><kbd>Enter</kbd> Repeat</dt><dd>Reapply the last gesture to this athlete, even after moving the camera. An amber marker follows the replay. Let each rebound finish to compare peak travel and time back below 1 mm. Holds longer than 20 seconds cannot be repeated. <a id="jumpPair" href="#repeat">Compare two pushes</a>.</dd></div>
+<div><dt><kbd>F5</kbd> Step</dt><dd>Pause with <kbd>P</kbd> while pulling, let go, then step through the rebound. Each press advances 1/30 of a second. Press <kbd>P</kbd> to resume.</dd></div>
+<div><dt><kbd>P</kbd> <kbd>T</kbd> <kbd>H</kbd></dt><dd>Pause, slow to 0.35×, or hide controls. A new contact resumes motion.</dd></div></dl></div>
+<div><h3>Body, clothing and light</h3><dl>
+<div><dt><kbd>Tab</kbd> <kbd>R</kbd></dt><dd>Switch athlete or reset this profile. Drag a slider during playback, or try Lean, Power and Soft.</dd></div>
+<div><dt><kbd>L</kbd> Outfit</dt><dd>Training, shorts, a one-piece or jammers, and a two-piece or briefs. Mira also has a black Halter after Two-piece. Swim kits use bare feet. Theo has a fitted swim vest. Press <kbd>7</kbd> in a swim kit for a cap. <button id="wardrobeJump">Compare outfits →</button></dd></div>
+<div><dt><kbd>8</kbd> Wet</dt><dd>Toggle beads and wet fabric for this outfit. It stays opaque, with the same contact response.</dd></div>
+<div><dt><kbd>F4</kbd> Hair</dt><dd>Compare individual strands with lighter fitted hair. Caps cover both. On unsupported hardware fitted hair stays on.</dd></div>
+<div><dt><kbd>M</kbd> <kbd>Y</kbd></dt><dd>Change location or switch the current room between HDR studio lighting and Lumen. Choose HDR for lower GPU load.</dd></div>
+<div><dt><kbd>F2</kbd> Lights</dt><dd>Pause with <kbd>P</kbd> to keep the pose. Turn the key light, move it higher, balance fill and rim, or adjust warmth and exposure. Reset lights restores just the active setup. Press <kbd>F2</kbd> again for body controls.</dd></div>
+<div><dt><kbd>F6</kbd> Photo light</dt><dd>Cycle Room, Window, Dusk and Rim. Adjust any of them with <kbd>F2</kbd>. Each room remembers edits to all four setups.</dd></div>
+<div><dt><kbd>F8</kbd> Close-up</dt><dd>In solo view, frame the face and focus on the nearer eye. Orbit or change athlete, then press <kbd>F8</kbd> or <kbd>X</kbd> to return.</dd></div>
+<div><dt><kbd>F9</kbd> Still</dt><dd>Save a PNG of the current view without the hand or controls. In the game folder, run <code>bash Play.sh --stills</code> to find it.</dd></div>
+<div><dt>Firmness / Damping</dt><dd>Resist movement / shorten the rebound. Support adds restraint and changes with the outfit; you can adjust it afterward.</dd></div>
+<div><dt>Response / Force</dt><dd>Scale regional motion / scale the hand input. Force is relative, not newtons.</dd></div>
+<div><dt><kbd>V</kbd> <kbd>N</kbd> <kbd>B</kbd></dt><dd>V shows motion alone on the left. Use the hand on the right-hand figure. N changes the solver; the B key turns dynamics on or off.</dd></div>
+<div><dt><kbd>E</kbd> <kbd>Esc</kbd></dt><dd>Export up to 20 seconds of simulation as CSV / save profiles and quit.</dd></div></dl></div></div></section>
+<div class="note callout"><p><strong>Find a recording.</strong> In the game folder, run <code>bash Play.sh --measurements</code>. Choose a file in <a href="#inspect" id="jumpInspect">Inspect motion</a>. Exports stay on your machine.</p><p>A measurement is an animation offset, not a prediction of force or injury.</p></div></div>
+<div id="studio" hidden>
+<div class="row heading"><div><h1>Wardrobe &amp; light</h1><p>Choose a look. Compare lighting or finish, then drag across either image.</p></div><span class="eyebrow">Recorded in Unreal · 5.9</span></div>
+<div class="studyChoices"><div id="looks" role="group" aria-label="Outfits and portrait views"><button>Training</button><button>Shorts</button><button>Race</button><button>Practice</button><button>Faces</button></div><div id="detailTabs" role="group" aria-label="Material details"><button id="hairDetail">Hair</button><button id="waterDetail">Wet finish</button><button id="photoDetail">F6 lights</button><button id="halterDetail">Halter</button></div></div>
+<div class="fitting"><div id="picks" class="plain"><figure><div class="plates"><img draggable="false" id="lookMiraLumen" alt=""><img draggable="false" id="lookMiraHDR" alt=""></div><button id="expandMira" class="studyExpand" aria-label="Enlarge Mira comparison" aria-haspopup="dialog">↗</button><figcaption id="captionMira"></figcaption></figure>
+<figure><div class="plates"><img draggable="false" id="lookTheoLumen" alt=""><img draggable="false" id="lookTheoHDR" alt=""></div><button id="expandTheo" class="studyExpand" aria-label="Enlarge Theo comparison" aria-haspopup="dialog">↗</button><figcaption id="captionTheo"></figcaption></figure></div>
+<div id="settingsLook"><div aria-live="polite"><span class="eyebrow" id="roomLabel"></span><h2 id="lookName"></h2><p id="lookNote"></p></div>
+<div class="lightBank"><h3>Compare lighting</h3><div id="comparisonMode" role="group" aria-label="What to compare"><button type="button" id="compareLighting" aria-pressed="true">Lighting</button><button type="button" id="compareVariant" aria-pressed="false">Finish</button></div><div id="photoBank" role="group" aria-label="Compare room light with" hidden><button type="button">Window</button><button type="button">Dusk</button><button type="button">Rim</button></div><div class="lightSwitch" role="group" aria-label="Lighting modes"><button id="lookHDR">HDR</button><button id="lookSplit">Split</button><button id="lookLumen">Lumen</button></div>
+<label class="lightRange"><span>HDR</span><input type="range" id="splitLight" aria-label="HDR on left, Lumen on right" value="0" min="0" max="100" step="1"><span>Lumen</span></label>
+<p class="minor">The left side uses an HDR environment and studio lights. The right adds Lumen indirect light and reflections.</p></div>
+<div class="keysHere"><h3>In the player</h3><p><kbd>Tab</kbd> Switch athletes. <kbd>L</kbd> Change outfits. In either swim outfit, <kbd>7</kbd> toggles the cap.</p><p><kbd>Y</kbd> Switch lighting. Press <kbd>F6</kbd> to switch setups, then <kbd>F2</kbd> to adjust them. <kbd>F4</kbd> Hair. <kbd>8</kbd> Wet finish.</p><p><kbd>F8</kbd> Frame the face. <kbd>F9</kbd> Save a clean PNG without the controls.</p></div></div></div>
+<div class="note"><p><strong>About these views.</strong> These are paired frames from the Linux player. In the game you can wear any outfit in any room. Choose a kit first, then adjust Support if you want to compare the same settings across outfits.</p></div>
+</div>
+<div id="inspect" hidden><div class="row heading"><div><h1>Motion inspector</h1><p>Replay a game recording or open your own measurements.</p></div><div class="actions"><label class="file">Open CSV<input type="file" id="file" aria-label="Open an Afterform CSV" accept=".csv,text/csv"></label><button id="reset" aria-pressed="true">Five tools</button><button id="showDepth" aria-pressed="false">Grip depth</button><button id="showRepeat" aria-pressed="false">Repeat</button></div></div>
+<div class="row subline"><p><span id="recordName"></span> <span id="sampleInfo"></span></p><span class="eyebrow">Local file only</span></div><div id="warn" role="alert"></div>
+<div class="bench"><div id="sweep"><div class="readouts"><div><p id="peakTitle">Peak travel</p><div class="metric" id="peak"></div></div><div><p id="cursorTitle">Normal</p><div class="metric accent" id="current"></div></div><div><p id="sideTitle">Sideways</p><div class="metric" id="lateral"></div></div></div>
+<div class="chartbox"><div class="row"><label for="channel" class="eyebrow">Displacement · mm</label><select aria-label="Measurement channel" id="channel"></select></div><div class="plot"><canvas id="wave" aria-label="Measured displacement against simulation time; adjust the range below to read exact values." role="img"></canvas></div><div class="scrubber"><input id="scrub" type="range" min="0" max="10" value="0" aria-label="Time sample"><output id="stamp"></output></div><div class="transport"><button id="replay" aria-pressed="false">Replay</button><button id="toPeak">Peak</button><select id="rate" aria-label="Replay speed"><option value=".125">⅛ speed</option><option value=".25" selected>¼ speed</option><option value=".5">½ speed</option><option value="1">1× speed</option></select></div><div id="rebound" role="group" aria-label="Jump to a contact landmark" hidden><span class="small">Jump to</span><button type="button" id="toRelease" title="First sample after the hold ends">Release</button><button type="button" id="toQuiet" title="Time after release when total travel stays below 1 mm" hidden>Below 1 mm <strong id="returnTime"></strong></button></div><div class="row legend"><span><i></i><span id="firstLabel">Surface normal</span></span><span id="otherLabel"><i class="aux"></i>Sideways distance</span><span id="firstTrace" hidden><i class="original"></i>First contact</span></div></div>
+<div class="context"><strong id="whose"></strong><span id="settings" class="small"></span></div><p id="illumination" class="small" hidden></p><div id="retest" hidden></div><p class="inlineNote" id="readme"></p><button class="secondary" id="whole">Show whole recording</button>
+</div><aside><h3>Contacts</h3><div id="eventStack"><div id="events"></div></div><figure id="sampleShot"><button id="stillWrap" type="button" aria-label="Pause and enlarge this game frame" aria-haspopup="dialog" title="Pause and enlarge"><img id="still" alt=""><span class="zoomMark" aria-hidden="true">↗</span></button><figcaption><div id="frameLabel">Unreal Engine capture</div><button id="pairOpen" aria-haspopup="dialog" hidden>Compare both pushes</button><button type="button" id="gloveView" aria-pressed="true" aria-label="3D glove in the five recorded contacts">3D glove</button></figcaption></figure></aside></div>
+<div class="note callout"><p><strong>Reading the graph.</strong> <span id="plotGuide"></span></p><p><strong>Release</strong> jumps to the first sample after the hold ends. The shaded interval ends when total local travel stays <strong>below 1 mm</strong> for the rest of the contact (at least 12 samples). If the trace ends early or a new contact interrupts it, there’s no time estimate.</p><p>Each bundled example shows the nearest Unreal frame. In Five tools, switch the glove on or off to see the same motion and measurements with a different pointer. In Repeat, the dashed line is the first contact aligned to the new one. It appears when the original and the repeat are in the file. Your own CSV contains measurements, not images. Times are simulation seconds, sampled at 120 Hz, relative to the beginning of the file. The inspector separates repeated contacts by event ID. Older files use gesture, region and athlete. Slow motion changes playback speed, not the sample interval. Five tools uses several body profiles, so its peaks are not a controlled comparison. Repeat keeps the same press and changes only firmness.</p></div></div>
+<footer><div class="row"><span>Afterform &nbsp; / &nbsp; 0.6.1 &nbsp; · &nbsp; Offline guide · original examples from 0.6.0</span><span>Unreal Engine 5.9 &nbsp; / &nbsp; Linux</span></div><details><summary>Font license</summary><pre>@@NOTICE@@</pre></details></footer></main>
+<script type="text/plain" id="sample">@@SAMPLE@@</script>
+<script type="text/plain" id="depthSample">@@DEPTH_CSV@@</script>
+<script type="text/plain" id="repeatSample">@@REPEAT_CSV@@</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),pictures=@@PROOFS@@;
+const wardrobe=@@CLOSET@@;
+const garmentOptions=[
+ ['Track','Training','Training · leggings','Training · leggings','Fitted tops, full-length leggings and trainers. Compare the contact shadows below the shoes and the light on the shoulders.'],
+ ['Daylight','Shorts','Shorts & crop top','Shorts & singlet','Shorter hems expose the knees. Look at the raised binding along the openings and how the light catches the seams.'],
+ ['Pool deck','Race swimwear','One-piece & cap','Jammers, vest & cap','The racing suit and jammers start with caps. Shoes are off; the contact position switches to the bare foot.'],
+ ['Portrait','Swim practice','Two-piece','Briefs & vest','Both practice outfits start without a cap. Each athlete remembers the cap setting for each swim kit.'],
+ ['Daylight','Portrait detail','Close-up','Close-up','Compare eyelid shadows, brow hairs and skin texture. In the player, pause to examine one pose while changing the light.'],
+ ['Daylight','Hair detail','Swept back','Short crop','Follow the roots and the outline above the ears. F4 switches between fitted hair and individual strands on supported GPUs. A cap hides both.'],
+ ['Pool deck','Water on fabric','One-piece','Briefs & vest','Watch the light on the shoulders and the change in the knit. Press 8 to switch between dry and wet. The player remembers the finish for each outfit.'],
+ ['Portrait','Photo light','Same frame','Same frame','Press F6 in Unreal to cycle the four lighting setups. Pause with P, then use F2 to adjust the active setup.'],
+ ['Pool deck','Black Halter','Front','Back','Mira’s fifth outfit. Follow the neck loop and the tied back. In the player choose Halter or press L after Two-piece. Press 7 for a cap or 8 for a wet finish.']
+];
+let photoKey='Window';
+const setupNotes={Window:'The key moves to the other side. Follow the shadow across the nose and the light on the cheek.',Dusk:'The low, warm key brings out the skin texture. The light on the far cheek stays cooler.',Rim:'The key moves behind the athlete. Look for an edge of light on the hair and shoulders.'};
+let edges=['HDR','Lumen'],lookIndex=0,variant=false;
+// Image labels carry no input. The accessible names are on the photos and the range.
+for(const target of document.querySelectorAll('#picks .plates,#zoomPlates')){
+ for(const side of ['left','right']){
+  const badge=document.createElement('span');badge.className='wipeSide '+side;badge.setAttribute('aria-hidden','true');target.append(badge);
+ }
+}
+function labelWipes(pct){
+ for(const plate of document.querySelectorAll('#picks .plates,#zoomPlates')){
+  const width=plate.clientWidth;
+  plate.querySelectorAll('.wipeSide').forEach((el,k)=>{
+   if(el.textContent!==edges[k])el.textContent=edges[k];
+   // Reserve enough room for the label and inset before revealing a narrow side.
+   const fraction=k?100-pct:pct;
+   el.hidden=fraction===0||(width>0&&width*fraction/100 < (width<171?57:74));
+  });
+ }
+}
+new ResizeObserver(()=>labelWipes(+$('splitLight').value)).observe($('picks'));
+
+function switchLook(i,wantVariant=false){
+ const info=garmentOptions[i],bank=$('settingsLook').querySelector('.lightBank');
+ const previous=edges[0];
+ lookIndex=i;variant=i<=4&&wantVariant;
+ const finish=variant&&i<4,eyes=variant&&i===4;
+ const detail=i>4||finish,photo=i===7,halter=i===8;
+ edges=halter?['Dry','Wet']:photo?['Room',photoKey]:i===5?['Fitted','Strands']:i===6||finish?['Dry','Wet']:eyes?['Shade','Bright']:['HDR','Lumen'];
+ const sources=halter?['Dry','Wet']:photo?['Studio',photoKey]:finish?['Lumen','Wet']:eyes?['Shade','Bright']:['HDR','Lumen'];
+ $('comparisonMode').hidden=i>4;
+ $('photoBank').hidden=!photo;
+ for(const el of $('photoBank').children)el.setAttribute('aria-pressed',String(photoKey===el.textContent));
+ $('compareLighting').setAttribute('aria-pressed',String(!variant));
+ $('compareVariant').setAttribute('aria-pressed',String(variant));
+ $('compareVariant').textContent=i===4?'Pupils':'Finish';
+ $('roomLabel').textContent=info[0];$('lookName').textContent=eyes?'Pupil response':info[1];
+ $('lookNote').textContent=eyes?'Watch the dark centre of each eye. The pupils narrow as the key light gets brighter. The gaze and camera stay fixed.':finish?'Look at the seams and highlights. Only the finish changes. The fabric stays opaque, and the same pose and Lumen light are used for both views.':info[4];
+ if(photo)$('lookNote').textContent=setupNotes[photoKey]+' '+info[4];
+ $('picks').classList.toggle('faces',i>=4&&!halter);
+ const controls=[...$('looks').children,...$('detailTabs').children];
+ controls.forEach((el,k)=>el.setAttribute('aria-pressed',String(i===k)));
+ ['Mira','Theo'].forEach((name,k)=>{
+  const cap=$('caption'+name);const strong=document.createElement('strong');strong.textContent=halter?'Mira':name;$('expand'+name).setAttribute('aria-label','Enlarge '+(halter?'Mira '+info[2+k]:name)+' comparison');cap.replaceChildren(strong,document.createTextNode(eyes?'Iris detail':info[2+k]));
+  ['HDR','Lumen'].forEach((mode,side)=>{const el=$('look'+name+mode);el.src=wardrobe[i][name][sources[side]];el.alt=(halter?'Mira':name)+', '+(eyes?'iris detail':info[2+k])+' in '+info[0]+': '+edges[side]+(detail?'':' lighting')});
+ });
+ $('lookHDR').textContent=edges[0];$('lookLumen').textContent=edges[1];
+ bank.querySelectorAll('.lightRange span').forEach((s,j)=>s.textContent=edges[j]);
+ bank.querySelector('h3').hidden=i<=4;bank.querySelector('h3').textContent=photo?'Compare Room with':'Compare detail';
+ bank.querySelector('.lightSwitch').setAttribute('aria-label',detail?'Detail comparison':eyes?'Key light comparison':'Lighting modes');
+ $('splitLight').setAttribute('aria-label',edges[0]+' on left, '+edges[1]+' on right');
+ bank.querySelector('.minor').textContent=photo?'Both portraits use the same pose, camera and HDR environment. Only the seven light controls change. Drag either divider or enlarge a portrait.':eyes?'To try it live, use F8 for a portrait, then F2 to turn the key power down and back up.':finish?'Press 8 in the game to change the finish without changing the fit. Use the arrow on a picture to enlarge it.':detail?'Both views use the same pose, camera and Lumen lighting. Drag across either image to move both dividers.':'The left side uses an HDR environment and studio lights. The right adds Lumen indirect light and reflections.';
+ reveal(previous===edges[0]?Number($('splitLight').value):edges[0]==='HDR'?0:50);
+}
+for(const el of $('photoBank').children)el.onclick=()=>{photoKey=el.textContent;switchLook(7);if(+$('splitLight').value===100)reveal(50)};
+$('compareLighting').onclick=()=>switchLook(lookIndex,false);
+$('compareVariant').onclick=()=>switchLook(lookIndex,true);
+function reveal(pct){
+ pct=Math.max(0,Math.min(100,Math.round(pct)));$('splitLight').value=pct;labelWipes(pct);
+ $('splitLight').setAttribute('aria-valuetext',pct===0?edges[1]+' only':pct===100?edges[0]+' only':pct+' percent '+edges[0]+' on the left, '+(100-pct)+' percent '+edges[1]+' on the right');
+ if ($('studyZoom').open){
+  $('zoomLight').value=pct;$('zoomLight').setAttribute('aria-valuetext',$('splitLight').getAttribute('aria-valuetext'));
+  $('zoomPlates').style.setProperty('--reveal',pct+'%');$('zoomPlates').classList.toggle('plain',pct===0||pct===100);
+  for(const a of ['Left','Half','Right'])$('zoom'+a).setAttribute('aria-pressed',String(a===(pct===0?'Right':pct===100?'Left':'Half')));
+ }
+ $('picks').style.setProperty('--reveal',pct+'%');$('picks').classList.toggle('plain',pct===0||pct===100);
+ for(const a of ['HDR','Split','Lumen'])$('look'+a).setAttribute('aria-pressed',String(a===(pct===0?'Lumen':pct===100?'HDR':'Split')));
+}
+[...$('looks').children,...$('detailTabs').children].forEach((el,i)=>el.onclick=()=>switchLook(i,variant&&i<4&&lookIndex<4));
+$('lookHDR').onclick=()=>reveal(100);$('lookSplit').onclick=()=>reveal(50);$('lookLumen').onclick=()=>reveal(0);$('splitLight').oninput=e=>reveal(+e.target.value);
+
+function loadStudy(who){
+ const box=$('studyZoom'),plates=$('zoomPlates');
+ const square=$('picks').classList.contains('faces'); box.className=square?'square':'tall';
+ $('zoomLabel').textContent=(lookIndex===8?'Mira · '+(who==='Mira'?'Front':'Back'):who)+' / '+$('lookName').textContent;
+ $('zoomLeft').textContent=edges[0];$('zoomRight').textContent=edges[1];
+ ['Lumen','HDR'].forEach((tag,k)=>{const src=$('look'+who+tag),el=plates.children[k];el.src=src.src;el.alt=src.alt});
+ $('zoomLight').setAttribute('aria-label',$('splitLight').getAttribute('aria-label'));
+}
+function openStudy(who){
+ loadStudy(who);$('studyZoom').showModal();reveal(+$('splitLight').value);
+}
+for(const who of ['Mira','Theo'])$('expand'+who).onclick=()=>openStudy(who);
+$('endStudy').onclick=()=>$('studyZoom').close();$('studyZoom').onclick=e=>{if(e.target===$('studyZoom') && (e.clientX<$('studyZoom').getBoundingClientRect().left||e.clientX>$('studyZoom').getBoundingClientRect().right))$('studyZoom').close()};
+$('zoomLeft').onclick=()=>reveal(100);$('zoomHalf').onclick=()=>reveal(50);$('zoomRight').onclick=()=>reveal(0);$('zoomLight').oninput=e=>reveal(+e.target.value);
+for(const plate of document.querySelectorAll('#picks .plates,#zoomPlates')){
+ const slide=e=>{const box=plate.getBoundingClientRect();reveal(100*(e.clientX-box.x)/box.width)};
+ plate.onpointerdown=e=>{if(e.button!==0)return;plate.setPointerCapture(e.pointerId);slide(e)};
+ plate.onpointermove=e=>{if(plate.hasPointerCapture(e.pointerId))slide(e)};
+}
+switchLook(0);reveal(0);loadStudy('Mira');$('studioTab').onclick=$('wardrobeJump').onclick=()=>tab('studio');
+const toolsFilm=@@FRAMES@@,gloveFilm=@@GLOVE_FRAMES@@,toolsTime=@@TIME@@,depthFilm=@@DEPTH_FRAMES@@,repeatFilm=@@REPEAT_FRAMES@@;
+let withGlove=true,images=gloveFilm,frameEnds=toolsTime;
+$('gloveView').onclick=()=>{
+ if(!isDemo||frameEnds!==toolsTime)return;
+ withGlove=!withGlove;$('gloveView').setAttribute('aria-pressed',String(withGlove));
+ images=withGlove?gloveFilm:toolsFilm;visibleFrame=-1;showFrame(cursor);
+};
+let visibleFrame=-1,peakIndex=0,clockId=0;
+function closestFrame(n){
+ let a=0,b=frameEnds.length-1;
+ while(a<b){const m=Math.floor((a+b)/2);if(frameEnds[m]<n)a=m+1;else b=m}
+ return a>0&&n-frameEnds[a-1]<frameEnds[a]-n?a-1:a
+}
+function showFrame(n){if(!isDemo)return;const k=closestFrame(n);if(k!==visibleFrame){visibleFrame=k;$('still').src=images[k];$('frameLabel').textContent='Unreal capture · frame '+(k+1)+' / '+frameEnds.length;}}
+function stopReplay(){if(clockId)cancelAnimationFrame(clockId);clockId=0;$('replay').textContent='Replay';$('replay').setAttribute('aria-pressed','false')}
+function toggleReplay(){
+ if(clockId){stopReplay();return}
+ const start=performance.now(),speed=Number($('rate').value);
+ const startTime=rows[lo].seconds;let n=lo;scrub(lo);
+ $('replay').textContent='Pause';$('replay').setAttribute('aria-pressed','true');
+ function step(now){const t=startTime+(now-start)*.001*speed;while(n<hi&&rows[n+1].seconds<=t)n++;if(n!==cursor)scrub(n);if(n>=hi){stopReplay();return}clockId=requestAnimationFrame(step)}
+ clockId=requestAnimationFrame(step)
+}
+$('replay').onclick=toggleReplay;$('toPeak').onclick=()=>{stopReplay();scrub(peakIndex)};$('rate').onchange=stopReplay;
+function updateZoom(){
+ const title=$('frameLabel').textContent;
+ $('photoTitle').textContent=title;$('lightbox').setAttribute('aria-label',title);
+ $('bigShot').src=$('still').src;$('bigShot').alt=$('still').alt;
+ const clock=document.createElement('span');clock.textContent=$('stamp').textContent;
+ $('frameDatum').replaceChildren(clock,document.createTextNode($('cursorTitle').textContent+' '+$('current').textContent));
+ $('previousShot').disabled=visibleFrame<=closestFrame(lo);$('advanceShot').disabled=visibleFrame>=closestFrame(hi);
+}
+function stepZoom(direction){
+ if(!$('lightbox').open||!$('lightbox').classList.contains('framezoom')||!isDemo)return;
+ const target=visibleFrame+direction;
+ if(target<closestFrame(lo)||target>closestFrame(hi))return;
+ scrub(frameEnds[target]);updateZoom();
+}
+$('previousShot').onclick=()=>stepZoom(-1);$('advanceShot').onclick=()=>stepZoom(1);
+$('lightbox').onkeydown=e=>{
+ if(!e.currentTarget.classList.contains('framezoom')||e.ctrlKey||e.altKey||e.metaKey)return;
+ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();stepZoom(e.key==='ArrowRight'?1:-1)}
+};
+function zoomPhoto(photo,detail){
+ stopReplay(); const box=$('lightbox'),caption=detail?$('frameLabel').textContent:'Game controls';
+ box.classList.toggle('framezoom',detail);box.setAttribute('aria-label',caption);$('photoTitle').textContent=caption;
+ $('bigShot').src=photo.src;$('bigShot').alt=photo.alt;if(detail)updateZoom();box.showModal();box.querySelector('.zoomable').scrollTo(0,0)
+}
+$('stillWrap').onclick=()=>zoomPhoto($('still'),true);$('enlarge').onclick=()=>zoomPhoto($('window'),false);$('closeBox').onclick=()=>$('lightbox').close();$('lightbox').onclick=e=>{if(e.target===$('lightbox'))$('lightbox').close()};
+$('bigShot').src=$('window').src;
+
+const gestures=[['Tap','J','Click once to give the surface a short, light impulse. Watch how long the oscillation lasts.'],['Slap','U','Click or give a quick sideways swipe. The surface slides across the contact point as well as moving inward.'],['Push','K','Hold the left button for sustained pressure. Release to see the compressed area return.'],['Grab','G','Hold the left button to grip, then drag. Scroll up to pull outward or down to press inward, even while walking. Release to see the rebound.'],['Punch','I','Click once for a short, stronger inward response. Switch to a side view to inspect the silhouette.']];
+let tool=3,rows=[],events=[],active=-1,isDemo=true,lo=0,hi=0,cursor=0;
+const regions=['Left chest','Right chest','Abdomen','Left hip','Right hip','Left thigh','Right thigh','Left arm','Right arm'];
+const regionKeys=['chest_l','chest_r','abdomen','hip_l','hip_r','leg_l','leg_r','arm_l','arm_r'];
+const fields=['seconds','athlete','kit','scene','motion','solver','tool','force','contact_region','surface_mm','distance_cm','shear_cm','firmness','support','damping'];
+const kitName=r=>['Training','Shorts',r.athlete==='Theo'?'Jammers':'One-piece',r.athlete==='Theo'?'Briefs':'Two-piece','Halter'][r.kit],places=['Track','Daylight','Pool deck','Portrait'];
+const label=t=>t[0].toUpperCase()+t.slice(1);
+function tab(which){stopReplay();for(const id of ['guide','studio','inspect']){$(id).hidden=id!==which;$(id+'Tab').setAttribute('aria-pressed',String(id===which))}if(which==='inspect')requestAnimationFrame(draw);window.scrollTo(0,0)}
+$('guideTab').onclick=()=>tab('guide');$('inspectTab').onclick=()=>tab('inspect');$('jumpInspect').onclick=e=>{e.preventDefault();tab('inspect')};
+function choose(k){tool=k;[...$('tools').children].forEach((el,i)=>el.setAttribute('aria-pressed',String(i===k)));$('explain').textContent=gestures[k][2]}
+gestures.forEach(([n,k],i)=>{const b=document.createElement('button');const im=new Image();im.src=pictures[i];im.alt='';im.className='thumb';const sp=document.createElement('span'),txt=document.createElement('span'),key=document.createElement('kbd');key.textContent=k;txt.textContent=n;sp.append(txt,key);b.append(im,sp);b.onclick=()=>choose(i);$('tools').append(b)});choose(tool);
+$('openExample').onclick=()=>{loadExample();selectEvent(tool);tab('inspect')};
+const opt=(k,v)=>$('channel').add(new Option(v,k));opt('surface_mm','Contact · normal & sideways');opt('distance_cm','Contact · total travel');
+for(let r=0;r<regions.length;r++)for(const ax of ['z','x','y']){const k=regionKeys[r]+'_'+ax+'_mm';fields.push(k);opt(k,regions[r]+' · '+({z:'vertical',x:'lateral',y:'forward'}[ax]))}
+function parse(text){const lines=text.replace(/^\uFEFF/,'').trim().split(/\r?\n/);const hdr=lines.shift().split(','),ids=fields.map(k=>hdr.indexOf(k));const old=ids[fields.indexOf('distance_cm')]===-1&&ids[fields.indexOf('shear_cm')]===-1;
+ const absent=fields.filter((f,i)=>ids[i]===-1&&!(old&&(f==='distance_cm'||f==='shear_cm')));
+ if(absent.length||new Set(hdr).size!==hdr.length||lines.length<2||lines.length>2400)throw Error('Choose an Afterform CSV exported with E.');const enumCols={athlete:['Mira','Theo'],solver:['off','spring','neural'],tool:['none','tap','slap','punch','grab','push']};let last=-Infinity;return lines.map(line=>{const values=line.split(',');if(values.length!==hdr.length)throw Error('A row is incomplete.');const r={};fields.forEach((f,j)=>{if(ids[j]===-1)return;
+ const v=values[ids[j]];if(enumCols[f]){if(!enumCols[f].includes(v))throw Error('Unknown label in the recording.');r[f]=v}else{const n=Number(v);if(!v.trim()||!Number.isFinite(n)||Math.abs(n)>1e8)throw Error('Unexpected measurement.');r[f]=n}});if(old&&r.tool!=='none')throw Error('Legacy files with contacts do not include travel and shear. Open a new recording.');
+ for(const f of ['contact_id','held','grip_cm','cap','anchor_tri','repeat_of','drag_cm']){const index=hdr.indexOf(f);if(index<0)continue;const v=values[index],n=Number(v);if(!v.trim()||!Number.isFinite(n)||(['contact_id','repeat_of'].includes(f)&&(!Number.isSafeInteger(n)||n<0))||(f==='anchor_tri'&&(!Number.isSafeInteger(n)||n< -1))||(f==='drag_cm'&&(n<0||n>14.01))||((f==='held'||f==='cap')&&n!==0&&n!==1)||(f==='grip_cm'&&Math.abs(n)>7))throw Error('Invalid contact data.');r[f]=n}
+ if(hdr.includes('lumen')){
+   const limits={lumen:[0,1],light_yaw:[-180,180],light_pitch:[-24,24],key_gain:[0,2],fill_gain:[0,2],rim_gain:[0,2],warmth:[-1,1],exposure_ev:[-1.2,1.2]};
+   for(const [f,[a,b]]of Object.entries(limits)){
+    const v=values[hdr.indexOf(f)],n=Number(v);
+    if(v==null||!v.trim()||!Number.isFinite(n)||n<a||n>b||(f==='lumen'&&!Number.isInteger(n)))throw Error('Unexpected lighting values.');
+    r[f]=n
+   }
+ }
+ if(r.seconds<=last||!Number.isInteger(r.kit)||r.kit<0||r.kit>(r.athlete==='Mira'?4:3)||![r.scene,r.motion].every(v=>Number.isInteger(v)&&v>=0&&v<4)||!Number.isInteger(r.contact_region)||r.contact_region< -1||r.contact_region>8)throw Error('Invalid timeline or region.');last=r.seconds;return r})}
+function populate(data,name,example){const parsed=parse(data);
+ // The drop target is the whole window, including a modal photograph or replay.
+ // Do not change data under a visible frame from a different recording.
+ for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close();
+ const legacy=!Object.hasOwn(parsed[0],'distance_cm');
+ for (const k of ['surface_mm','distance_cm']) $('channel').querySelector('option[value='+k+']').disabled=legacy;
+ rows=parsed;isDemo=Boolean(example);events=[];const reverse=example==='depth',again=example==='repeat';
+ $('reset').setAttribute('aria-pressed',String(example==='tools'));$('showDepth').setAttribute('aria-pressed',String(reverse));$('showRepeat').setAttribute('aria-pressed',String(again));
+ $('pairOpen').hidden=!again;
+ $('gloveView').hidden=example!=='tools';visibleFrame=-1;images=again?repeatFilm:reverse?depthFilm:withGlove?gloveFilm:toolsFilm;frameEnds=(reverse||again)?images.map((_,k)=>4*k+3):toolsTime;let prior='';rows.forEach((r,i)=>{const key=[r.tool,r.contact_region,r.athlete,r.contact_id??0].join(':');if(r.tool!=='none'){if(prior!==key)events.push({start:i,end:i,key:r.tool,region:r.contact_region});else events[events.length-1].end=i}prior=key});$('warn').textContent='';$('recordName').textContent=name;$('sampleInfo').textContent=' · '+rows.length.toLocaleString('en-US')+' samples · '+(rows.at(-1).seconds-rows[0].seconds).toFixed(2)+' s'+(legacy?' · legacy motion only':'');$('events').replaceChildren();events.forEach((e,i)=>{const b=document.createElement('button'),a=document.createElement('span'),q=document.createElement('span');a.textContent=label(e.key);const row=rows[e.start];const copy=row.repeat_of>0;
+if(copy||row.contact_id&&events.some(f=>rows[f.start].repeat_of===row.contact_id)){
+ const hint=document.createElement('span');hint.className='turn';hint.textContent=copy?'Repeat':'First';a.append(hint)
+}
+b.title=label(e.key)+' at '+(rows[e.start].seconds-rows[0].seconds).toFixed(2)+' s';b.setAttribute('aria-label',(copy?'Repeat: ':'')+b.title+' · '+(regions[e.region]||'Surface'));q.textContent=regions[e.region]||'Surface';b.append(a,q);b.onclick=()=>selectEvent(i);$('events').append(b)});if(!events.length){const message=document.createElement('p');message.textContent='No contacts in this recording. Select a body region to inspect motion.';message.className='small';$('events').append(message)}$('channel').value=events.length?'surface_mm':'abdomen_z_mm';selectEvent(events.length?(example==='tools'||again?1:0):-1)}
+function loadExample(){populate($('sample').textContent,'Five tools · Linux capture','tools')}
+function loadDepth(){populate($('depthSample').textContent,'Grip depth · Side view','depth')}
+$('showDepth').onclick=loadDepth;
+$('showRepeat').onclick=()=>populate($('repeatSample').textContent,'Same push · Two firmness settings','repeat');
+let freeAt=-1,quietAt=-1;
+function releaseWindow(ev){
+ // The same 120 Hz rule as the in-game readout. A window ends on a
+ // no-contact sample, not on a cut or the right edge of a cropped file.
+ const out={off:-1,quiet:-1,ms:null};
+ for(let k=ev.start+1;k<=ev.end;k++){
+  if(rows[k-1].held===1&&rows[k].held===0){out.off=k;break}
+ }
+ if(out.off<0||rows[ev.end+1]?.tool!=='none'||rows[ev.end+1].athlete!==rows[out.off].athlete)return out;
+ let first=out.off;
+ for(let k=out.off;k<=ev.end;k++){
+  const r=rows[k];
+  if(r.held!==0||!Number.isFinite(r.distance_cm)||r.distance_cm<0||Math.abs((r.seconds-rows[k-1].seconds)-1/120)>.00002)return out;
+  if(r.distance_cm>=.1)first=k+1;
+ }
+ if(ev.end-first+1<12)return out;
+ out.quiet=first;
+ out.ms=Math.round(1000*(rows[first].seconds-rows[out.off].seconds));
+ return out;
+}
+function reboundFor(ev,local){
+ freeAt=quietAt=-1;
+ $('rebound').hidden=true;$('toQuiet').hidden=true;
+ if(!ev||!local)return;
+ const result=releaseWindow(ev);
+ freeAt=result.off;quietAt=result.quiet;
+ if(freeAt<0)return;
+ $('rebound').hidden=false;
+ if(quietAt<0)return;
+ const ms=result.ms;
+ $('toQuiet').hidden=false;$('returnTime').textContent='+'+ms+' ms';
+ $('toQuiet').setAttribute('aria-label',`Jump to sustained travel below 1 mm, ${ms} ms after release`);
+}
+$('toRelease').onclick=()=>{if(freeAt>=0){stopReplay();scrub(freeAt)}};
+$('toQuiet').onclick=()=>{if(quietAt>=0){stopReplay();scrub(quietAt)}};
+// Only the embedded repeat has two camera-matched recordings. A user's
+// CSV has no images. Never infer pictures from a matching filename or ID.
+{
+ const view=$('pairedView'),range=$('pairTime'),play=$('pairPlay');
+ const runs=[$('firstRun'),$('nextRun')];
+ const fps=30,perFrame=4,preroll=4;
+ let starts=[],end=0,release=0,clock=0;
+ function stop(){
+  if(clock)cancelAnimationFrame(clock);
+  clock=0;play.textContent=+range.value===end?'Replay':'Play';play.setAttribute('aria-pressed','false');
+ }
+ function render(position){
+  const n=Math.max(0,Math.min(end,position));range.value=n;
+  runs.forEach((card,j)=>{
+   const frame=starts[j]+n;
+   card.querySelector('img').src=repeatFilm[frame];
+   const travel=rows[frameEnds[frame]].distance_cm*10;
+   card.querySelector('output').textContent=travel.toFixed(1)+' mm';
+   card.querySelector('meter').value=travel;
+  });
+  const delta=frameEnds[starts[0]+n]-release;
+  const text=Math.round(1000*Math.abs(delta)/(fps*perFrame))+' ms '+(delta<0?'before':'after')+' release';
+  $('pairStamp').textContent=text;range.setAttribute('aria-valuetext',text);
+  $('pairPrev').disabled=n===0;$('pairNext').disabled=n===end;
+  if(!clock)stop();
+ }
+ function seek(n){stop();render(n)}
+ function openPair(){
+  if(!isDemo||images!==repeatFilm||events.length!==2)return;
+  stopReplay();
+  const windows=events.map(releaseWindow);
+  if(windows.some(w=>w.ms===null))return;
+  const begin=events.map(e=>Math.floor(e.start/perFrame));
+  starts=begin.map(f=>f-preroll);
+  release=windows[0].off;
+  // Retain a little idle video beyond both complete recoveries.
+  end=Math.min(...starts.map(f=>repeatFilm.length-1-f),
+               5+Math.max(...events.map((e,j)=>Math.floor(e.end/perFrame)-starts[j])));
+  range.max=end;
+  const peaks=events.map(e=>Math.max(...rows.slice(e.start,e.end+1).map(r=>r.distance_cm*10)));
+  runs.forEach((card,j)=>{
+   const e=events[j],a=rows[e.start],peak=peaks[j];
+   card.querySelector('meter').max=Math.max(...peaks);
+   card.querySelector('.twinCap span').textContent='Firmness '+Math.round(a.firmness*100)+'%';
+   const labels=['Peak '+peak.toFixed(1)+' mm','Settled: '+windows[j].ms+' ms'];
+   card.querySelector('.twinStats').replaceChildren(...labels.map(text=>{
+    const s=document.createElement('span');s.textContent=text;return s;
+   }));
+  });
+  seek(Math.floor(release/perFrame)-starts[0]-1);
+  view.showModal();view.scrollTop=0;range.focus({preventScroll:true});
+ }
+ function toggle(){
+  if(clock){stop();return}
+  if(+range.value===end)seek(0);
+  const first=+range.value,t0=performance.now(),speed=+$('pairRate').value;
+  function tick(now){
+   if(!view.open||images!==repeatFilm||!isDemo){stop();return}
+   const pos=first+Math.floor(Math.max(0,now-t0)*fps*speed/1000);
+   if(pos!==+range.value)render(pos);
+   if(pos>=end)stop();else clock=requestAnimationFrame(tick);
+  }
+  clock=requestAnimationFrame(tick);play.textContent='Pause';play.setAttribute('aria-pressed','true');
+ }
+ // Seed both hidden images so the page can validate and decode offline.
+ for(const card of runs)card.querySelector('img').src=repeatFilm[0];
+ $('pairOpen').onclick=openPair;play.onclick=toggle;$('pairRate').onchange=stop;
+ $('pairPrev').onclick=()=>seek(+range.value-1);$('pairNext').onclick=()=>seek(+range.value+1);
+ $('pairContact').onclick=()=>seek(preroll);$('pairRelease').onclick=()=>seek(Math.floor(release/perFrame)-starts[0]);
+ range.oninput=()=>seek(+range.value);
+ view.onkeydown=e=>{
+  if(e.target.tagName==='SELECT'||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();seek(+range.value+(e.key==='ArrowRight'?1:-1))}
+  if(e.key===' '&&e.target===range){e.preventDefault();if(!e.repeat)toggle()}
+ };
+ view.onclose=stop;view.oncancel=stop;$('pairClose').onclick=()=>view.close();
+ view.onclick=e=>{if(e.target===view){const r=view.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)view.close()}};
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+}
+let pair=null;
+function alignTrial(selected){
+ const info=$('retest');info.hidden=true;pair=null;
+ if(!selected)return;
+ const b=rows[selected.start];
+ if(!b.repeat_of)return;
+ const first=events.find(e=>e.end<selected.start&&rows[e.start].contact_id===b.repeat_of);
+ if(!first||!first.start){info.hidden=false;info.textContent='Repeat recorded. The original starts before this file.';return}
+ const a=rows[first.start];
+ if(a.athlete!==b.athlete||a.anchor_tri!==b.anchor_tri||a.tool!==b.tool)return;
+ const travel=e=>Math.max(...rows.slice(e.start,e.end+1).map(r=>r.distance_cm*10));
+ const p=travel(first),q=travel(selected);
+ // The two series use a fixed 120 Hz clock. Only the recorded extent can be compared.
+ pair={first,selected,from:selected.start,to:Math.min(hi,selected.start+first.end-first.start)};
+ info.hidden=false;info.replaceChildren();
+ const summary=document.createElement('b');summary.textContent=`First ${p.toFixed(1)} mm  ·  Repeat ${q.toFixed(1)} mm`;
+ const change=selected.end===rows.length-1?'Partial repeat.':`Peak travel ${Math.abs(q-p)<.05?'unchanged':(Math.abs(q-p).toFixed(1)+' mm '+(q>p?'higher':'lower'))}.`;
+ info.append(summary,document.createTextNode('  '+change));
+ const left=releaseWindow(first),right=releaseWindow(selected);
+ if(left.ms!==null&&right.ms!==null){
+  const timing=document.createElement('div');timing.id='pairTiming';
+  timing.textContent=`Below 1 mm: ${left.ms} ms first, ${right.ms} ms on repeat.`;
+  info.append(timing);
+ }
+}
+function original(i){return sample(pair.first.start+i-pair.selected.start)}
+function ch(){return $('channel').value}function sample(i){const v=rows[i][ch()];return ch()==='distance_cm'?v*10:v}const side=i=>rows[i].shear_cm*10;
+function selectEvent(i){stopReplay();active=i;const e=events[i];lo=e?Math.max(0,e.start-13):0;hi=e?Math.min(rows.length-1,e.end+29):rows.length-1;if(e){if(i>0)lo=Math.max(lo,events[i-1].end+1);if(i+1<events.length)hi=Math.min(hi,events[i+1].start-1)}if(hi<=lo){lo=Math.max(0,lo-1);hi=Math.min(rows.length-1,hi+1)}
+[...$('events').querySelectorAll('button')].forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));$('scrub').min=lo;$('scrub').max=hi;
+$('sampleShot').hidden=!isDemo; $('still').alt=e?'Example: '+e.key+' on the '+(regions[e.region]||'surface').toLowerCase():'Game capture at the time marker';
+$('whole').hidden=!events.length;$('whole').textContent=i===-1?(events.length===1?'Zoom to contact':'Return to first contact'):'Show whole recording';alignTrial(e);updateScale()}
+function setMetric(id,v,sign=false){const box=$(id);box.textContent=(sign&&v>=.05?'+':'')+(Math.abs(v)<.05?0:v).toFixed(1)+' ';const unit=document.createElement('span');unit.textContent='mm';box.append(unit)}
+function updateScale(){stopReplay();const local=ch()==='surface_mm'||ch()==='distance_cm',normal=ch()==='surface_mm';let peak=0;const ev=events[active];cursor=lo;for(let i=ev?ev.start:lo;i<=(ev?ev.end:hi);i++){const v=local?rows[i].distance_cm*10:Math.abs(sample(i));if(v>peak){peak=v;cursor=i}}
+$('plotGuide').textContent=normal?
+ 'Negative values mean inward motion; positive values mean outward motion. The orange curve shows sideways travel. Peak travel combines the two directions as a distance, not a sum.':local?
+ 'The solid curve shows total local travel. It combines normal and sideways motion into one distance, so it cannot be negative.':
+ 'The solid curve shows one regional offset. The peak is the greatest absolute offset on the selected axis.';
+ reboundFor(ev,local);peakIndex=cursor;$('peakTitle').textContent=local?'Peak travel':'Peak |offset|';setMetric('peak',peak);$('cursorTitle').textContent=normal?'Normal':local?'Travel':'At marker';$('sideTitle').textContent=local?'Sideways':'Normal';$('firstLabel').textContent=(pair?'Repeat · ':'')+(normal?'Surface normal':$('channel').selectedOptions[0].textContent);$('otherLabel').hidden=!normal;$('firstTrace').hidden=!pair;$('readme').textContent=local?(isDemo&&images===depthFilm?'In this recording the player scrolls up to pull (+), then down to press (−) without changing the grip. Watch the rebound on release.':images===repeatFilm&&isDemo?'One press, repeated at the same spot. Firmness changes from 9 to 91. Choose Repeat in Contacts to compare the two curves.':'Drag the graph or use the time slider for single samples.'+(isDemo?' Enlarge the picture to step through the recorded frames.':'')):'This is a regional solver offset in the undeformed mesh axes. It is not the separate local contact offset.';scrub(cursor)}
+function scrub(i){cursor=Math.max(lo,Math.min(hi,Math.round(i)));showFrame(cursor);$('toRelease').setAttribute('aria-pressed',String(cursor===freeAt));$('toQuiet').setAttribute('aria-pressed',String(cursor===quietAt));$('scrub').value=cursor;const r=rows[cursor];setMetric('current',sample(cursor),ch()!=='distance_cm');setMetric('lateral',ch()==='surface_mm'||ch()==='distance_cm'?side(cursor):r.surface_mm);$('stamp').textContent=(r.seconds-rows[0].seconds).toFixed(3)+' s';$('whose').textContent=r.athlete+' / '+(r.tool==='none'?['Idle','Walk','Run','Jump'][r.motion]:label(r.tool));$('settings').textContent=[kitName(r)+(r.cap?' + cap':''),places[r.scene],label(r.solver),'Firmness '+Math.round(r.firmness*100),'Damping '+Math.round(r.damping*100),'Support '+Math.round(r.support*100),...(r.tool==='none'?[]:['Force '+Math.round(r.force*100)]),...(r.tool==='grab'&&r.held?[r.surface_mm<-.05?'Press':r.surface_mm>.05?'Pull':'Hold']:r.held===0&&r.tool!=='none'?['Released']:[])].join(' · ');
+ const light=$('illumination');light.hidden=!Object.hasOwn(r,'lumen');
+ if(!light.hidden){const base=r.lumen?'Lumen':'HDR';
+ const edited=r.light_yaw||r.light_pitch||r.key_gain!==1||r.fill_gain!==1||r.rim_gain!==1||r.exposure_ev||r.warmth;
+ light.textContent=base+' · Direction '+r.light_yaw.toFixed(0)+'° · Key '+r.key_gain.toFixed(2)+'×'+(edited?' · Height '+r.light_pitch.toFixed(0)+'° · Fill '+r.fill_gain.toFixed(2)+'× · Rim '+r.rim_gain.toFixed(2)+'× · Warmth '+r.warmth.toFixed(2)+' · '+r.exposure_ev.toFixed(2)+' EV':' · Room defaults');}
+ draw()}
+const graph=$('wave');
+let plotLeft=37,plotRight=13;
+function draw(){
+ if($('inspect').hidden||!rows.length)return;
+ const ratio=Math.min(3,window.devicePixelRatio||1);
+ const w=Math.round(graph.clientWidth),h=Math.round(graph.clientHeight);
+ if(w<50)return;
+ graph.width=w*ratio;graph.height=h*ratio;
+ const ctx=graph.getContext('2d');ctx.scale(ratio,ratio);
+ ctx.font='12px Afterform,Arial';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.lineCap='round';
+ const first=rows[lo].seconds,last=rows[hi].seconds,two=ch()==='surface_mm';
+ let extent=.08;
+ for(let i=lo;i<=hi;i++)extent=Math.max(extent,Math.abs(sample(i)),two?side(i):0);
+ if(pair)for(let i=pair.from;i<=pair.to;i++)extent=Math.max(extent,Math.abs(original(i)));
+ const grid=extent>15?5:extent>5?2:extent>1?.5:.1;
+ const top=Math.ceil(1.08*extent/grid)*grid;
+ // A fractional negative half-tick can be wider than the full range.
+ // Share actual plot bounds with hit testing after every resize or font change.
+ const ticks=[-1,-.5,0,.5,1].map(f=>({value:f*top,text:String(Number((f*top).toFixed(2)))}));
+ ctx.textAlign='right';
+ const widest=Math.max(...ticks.map(t=>{const m=ctx.measureText(t.text);return Math.max(m.width,m.actualBoundingBoxLeft||0)}));
+ plotLeft=Math.max(37,Math.ceil(widest)+12);
+ const x0=plotLeft,x1=w-plotRight,y0=15,y1=h-28;
+ const tx=i=>x0+(x1-x0)*(rows[i].seconds-first)/(last-first);
+ const ty=v=>(y0+y1)/2-v*(y1-y0)/(2*top);
+function line(x,y,a,b,color,width=1){ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=width;ctx.moveTo(x,y);ctx.lineTo(a,b);ctx.stroke()}
+if(freeAt>=0){const x=tx(freeAt);if(quietAt>=0){ctx.fillStyle='#78e6cf12';ctx.fillRect(x,y0,tx(quietAt)-x,y1-y0)}line(x,y0,x,y1,'#789b99',1.25)}
+for(const tick of ticks){const y=ty(tick.value);line(x0,y,x1,y,tick.value===0?'#687b81':'#324047');ctx.fillStyle='#b8cbd0';ctx.textAlign='right';ctx.fillText(tick.text,x0-7,y)}
+const marks=w<440?3:5;for(let n=0;n<marks;n++){const q=n/(marks-1),x=x0+(x1-x0)*q;ctx.fillStyle='#a1b7be';ctx.textAlign=n===0?'left':n===marks-1?'right':'center';ctx.fillText((first+(last-first)*q-rows[0].seconds).toFixed(last-first>3?1:2)+' s',x,y1+17)}
+function path(fn,color){ctx.lineWidth=2.3;ctx.strokeStyle=color;ctx.beginPath();for(let i=lo;i<=hi;i++){const f=i===lo||rows[i].athlete!==rows[i-1].athlete?'moveTo':'lineTo';ctx[f](tx(i),ty(fn(i)))}ctx.stroke();ctx.fillStyle=color;ctx.beginPath();ctx.arc(tx(cursor),ty(fn(cursor)),4.6,0,Math.PI*2);ctx.fill()}
+line(tx(cursor),y0,tx(cursor),y1,'#93a9af');if(pair){ctx.save();ctx.strokeStyle='#d2e0eb';ctx.lineWidth=1.65;ctx.setLineDash([6,5]);ctx.beginPath();for(let i=pair.from;i<=pair.to;i++){if(i===pair.from)ctx.moveTo(tx(i),ty(original(i)));else ctx.lineTo(tx(i),ty(original(i)))}ctx.stroke();ctx.restore()}
+if(two)path(side,'#ffbd83');path(sample,'#78e6cf')}
+function point(e){stopReplay();const r=graph.getBoundingClientRect();const v=Math.max(0,Math.min(1,(e.clientX-r.left-plotLeft)/Math.max(1,r.width-plotLeft-plotRight)));const t=rows[lo].seconds+(rows[hi].seconds-rows[lo].seconds)*v;let i=lo;while(i<hi&&rows[i].seconds<t)i++;scrub(i)}graph.onpointerdown=e=>{graph.setPointerCapture(e.pointerId);point(e)};graph.onpointermove=e=>{if(graph.hasPointerCapture(e.pointerId))point(e)};
+$('scrub').oninput=e=>{stopReplay();scrub(+e.target.value)};$('channel').onchange=updateScale;$('whole').onclick=()=>selectEvent(active<0?0:-1);$('reset').onclick=loadExample;
+async function openFile(f){if(!f)return;try{if(f.size>4000000||!f.name.toLowerCase().endsWith('.csv'))throw Error('Choose a CSV exported by Afterform (under 4 MB).');populate(await f.text(),f.name,false)}catch(e){$('warn').textContent=e.message+' Previous recording retained.'}finally{$('file').value=''}}
+$('file').onchange=e=>openFile(e.target.files[0]);document.addEventListener('dragover',e=>{e.preventDefault();$('inspect').classList.add('dataDrop')});document.addEventListener('dragleave',()=>{$('inspect').classList.remove('dataDrop')});document.addEventListener('drop',e=>{e.preventDefault();$('inspect').classList.remove('dataDrop');tab('inspect');openFile(e.dataTransfer.files[0])});
+function jumpPair(){tab('inspect');$('showRepeat').click();$('pairOpen').focus({preventScroll:true});$('pairOpen').click()}
+$('jumpPair').onclick=e=>{e.preventDefault();jumpPair()};
+new ResizeObserver(draw).observe(graph.parentElement);document.fonts.ready.then(draw);
+if(location.hash==='#repeat')jumpPair();
+else{loadExample();if(location.hash==='#inspect')tab('inspect');else if(location.hash==='#studio')tab('studio')}
+
+</script></body></html>

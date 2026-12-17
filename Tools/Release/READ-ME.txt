@@ -1,0 +1,52 @@
+Afterform / Movement Lab    0.6.1     •     Linux x86-64
+
+1. Extract the entire folder, not just the executable. No Unreal Editor required.
+2. In this folder, run:  bash Play.sh
+   Smaller screen: bash Play.sh --compact     Full screen: bash Play.sh --fullscreen
+3. Open Start.html in a browser for a visual guide and a local recording inspector.
+   For a side-by-side replay: Inspect motion > Repeat > Compare both pushes.
+   Both views use one slider. Pause and step with the left and right arrow keys.
+
+Mira: choose Halter under Outfit, or press L once after Two-piece. Press 6
+for the back, 4 for the front, 7 to toggle a cap and 8 for wet or dry. The
+black halter is a separate swim look. Theo keeps his original four outfits.
+Start.html > Wardrobe > Halter shows the front and back at the pool.
+
+Quick trial: Grab and the 3D glove are on at first launch. Click Walk. Press F3
+for a compact hand, or hold Ctrl to hide the hand without letting go.
+Hold the left mouse button on an arm and drag. While holding, scroll up to pull
+or down to press. Let go to see the rebound. Right-drag to orbit, scroll to zoom,
+middle-drag to pan. Aim at the athlete and press X to focus; press X again to
+return. Use Force for strength, T for slow motion, and V for comparison.
+Look under Contact for peak travel and time back below 1 mm after release.
+Change Firmness and press Enter to repeat your last gesture on the same spot.
+The replay marker is amber. For a closer look, pause with P while pulling, release
+the mouse and press F5 to step through the rebound 1/30 s at a time. P resumes.
+
+J tap       K push       G grab        U slap       I punch       O orbit
+1 idle      2 walk       3 run         Space jump   P pause       C recenter
+4 front     5 side       6 back        M location   Y lighting    L clothes
+Tab switch  N solver     B dynamics    H controls   E export      Esc save and exit
+
+In either swim outfit, press 7 to toggle a fitted cap. Press 8 for wet or dry
+skin and fabric in any kit. The settings are separate for each athlete and outfit.
+Use WASD, ZQSD or arrows for movement. Shift runs. Use the on-screen buttons if
+number keys differ on your keyboard. In Compare mode, interact with B on the right.
+
+Press F2 for the lighting panel. Try changing the key light's direction while
+paused. F6 cycles Room, Window, Dusk and Rim. Each room remembers the seven
+controls for every setup; Reset lights restores only the active one.
+For a portrait, select Portrait, press F8 for a close-up, then F6 for Window.
+F9 saves a clean PNG. Run bash Play.sh --stills to find it.
+
+Play.sh uses $XDG_DATA_HOME/Afterform (normally ~/.local/share/Afterform). The
+most recent 20 simulated seconds are available via E. Run bash Play.sh --measurements
+to open the CSV folder. The guide reads only a file you select. No network required.
+
+The Linux build requires a working Vulkan driver and a GPU that supports Unreal 5.9.
+Use F4 to switch from individual strands to fitted hair for lower GPU load. Fitted
+hair also works when strands are unavailable. Try --compact and switch from Lumen
+to HDR with Y. Allow a moment for shaders to warm up on the first change of scene.
+
+Force is relative. These are animation offsets, not measured forces or injury
+predictions. See Credits.md for assets and licenses.

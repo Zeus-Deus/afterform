@@ -1,0 +1,16 @@
+{
+  "FileVersion": 3,
+  "Version": 5,
+  "VersionName": "0.6.0",
+  "FriendlyName": "Afterform Dynamics",
+  "Category": "Animation",
+  "Description": "Region-based soft-tissue response for skinned characters.",
+  "CanContainContent": false,
+  "Modules": [
+    {
+      "Name": "AfterformDynamics",
+      "Type": "Runtime",
+      "LoadingPhase": "Default"
+    }
+  ]
+}

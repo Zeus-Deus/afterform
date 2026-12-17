@@ -1,0 +1,164 @@
+{
+  "build": {
+    "Afterform.sh": "c697d311891727d4d800115800a61fb35c56ca866197be36f3d9cd78a055a152",
+    "Afterform/Binaries/Linux/Afterform-Linux-Shipping": "47718dfdd7d80ca3ed26b3f73b19c19ea7130cd872ba74e262e3e7fb16c5e85a",
+    "Afterform/Content/Paks/Afterform-Linux.pak": "dad6771649cc3cc5e94781aa5b081328b44f602a8fef056915da05548bd46275",
+    "Afterform/Content/Paks/Afterform-Linux.ucas": "e1ce7c7cd10eaef377bb11659e2efa4c7c11b2eb9526b1ee540708b6dba6433b",
+    "Afterform/Content/Paks/Afterform-Linux.utoc": "93008832f093d7979d932495cd8deb6b49c84a6944fb25c754fa112a78dbb890",
+    "Afterform/Content/Paks/global.ucas": "452ceb60672541e7bf858d18150991f5e02a34cfcd617a0d6dc021cdd8ef1d47",
+    "Afterform/Content/Paks/global.utoc": "85f709c77ae63b2133157d51dfec6881f94f7c283d8b7878c183522746b024ec"
+  },
+  "series": "bda11c510e45a4d658b0547143730fa20a2d4caab7f5a7f69e4af01962a0f461",
+  "stills": [
+    {
+      "tick": 0,
+      "row": 975,
+      "image": "8cc3f369992421520a1e1e27af4a034ff8031aa458b2c6b43fbf52c6172d0a19",
+      "export": "0adad85bb1e39dcc8b7cce09f62d9fe6e9576590a05736daf6d023a1615765ae"
+    },
+    {
+      "tick": 4,
+      "row": 979,
+      "image": "0b0c47f4256eea7bfa2380e7bae0406dfbe494c6375e443d4cce57c6cc7a4c52",
+      "export": "d715864ac6f6b9750ae8a9546618bb5c98aaa4901a27158db9fdc0a8c9bcb62c"
+    },
+    {
+      "tick": 8,
+      "row": 983,
+      "image": "3e548d7ecaa7e6f0df4dea646b7861b8677142b7a4c799338a89bb171f50dbea",
+      "export": "6a3924ea6967d15e3b8a8a752f5c80bfc230f8af265e17b080489813eefdffb5"
+    },
+    {
+      "tick": 12,
+      "row": 987,
+      "image": "5bcafb3dde3f055790301dbc082e6da3b74b48f20450c2ab219122331a130af1",
+      "export": "1b9f869cd9ed98b778c74cf8d9c517cc76e61d476f0225f5043431391c940d44"
+    },
+    {
+      "tick": 16,
+      "row": 991,
+      "image": "ab74887c329b69cdf5e8e228a3ee30dab3daf215d80d02390e8ac2660298cfe1",
+      "export": "e7481f521274c6835a0bd130f1da9bf3e01a63039adffcf4b9726c894187a249"
+    },
+    {
+      "tick": 20,
+      "row": 995,
+      "image": "14a3bf1508528d575461e92d0c54c1eaa186b22a6ca6abcbe64f08f9b342269f",
+      "export": "2f81ae1978b464831ba6dbbe6108c6e59e565fb8250cf1a89f844a4f8f580a09"
+    },
+    {
+      "tick": 24,
+      "row": 999,
+      "image": "90ca6bb20b5f555e44e5c4cb6e0d985339d9b02d71e7aa5192e007e46784ad3e",
+      "export": "c11e07f659bb446659730ec9e08a36c5279d18f1a833b31f51d5572f69a8e4a6"
+    },
+    {
+      "tick": 28,
+      "row": 1003,
+      "image": "8abc965bb1a846e5fbe8b45ef719cb14bff07dfb39dd10e72d3111b42fa2c989",
+      "export": "dc01f0933a74a4a63113ab232d7bd49048bd9401758aef0b3a877bb0dc53ad31"
+    },
+    {
+      "tick": 32,
+      "row": 1007,
+      "image": "8878333cfdcacf119675067d3ff9859564e045ef426d889fdd9afb55c47fb528",
+      "export": "7c35fd7ff502fc354d35994d3594d0330194278e8d1d3a76f708e98394270c8d"
+    },
+    {
+      "tick": 36,
+      "row": 1011,
+      "image": "81c40332a8556c7c895b1a909b32933767440c5c665768674d847551cc2c938d",
+      "export": "ec9ec1819ab549b6b94cf32d70bf87b7bbe12adc46b7a5a6549f36d2141acf83"
+    },
+    {
+      "tick": 40,
+      "row": 1015,
+      "image": "5566d2a112bc032b240699b97c93e9e0db854e84d683998745bd2e0fcf025cd8",
+      "export": "dd40d666fa55f0c8f0741f84194dd79807fcf6db614072ded608e5bd4c99b581"
+    },
+    {
+      "tick": 44,
+      "row": 1019,
+      "image": "0cb920784f0e8bd313522aae27a928a83bb5adb5faa278504fb0652cf8acfe8c",
+      "export": "e6de446fe8b797b9da3fce7969eb8c4527c46f5caa8d1c6bc633f64ad6c0fcc0"
+    },
+    {
+      "tick": 48,
+      "row": 1023,
+      "image": "cae2f8dc0256977d8a9468018b4f5d51582d9ec09d4dd20e722f2b06b83e33e7",
+      "export": "38c5022db952fd8a04f94fc0e3b6b18fe67ec45aa7e76ecdb0ee0b784918f8bb"
+    },
+    {
+      "tick": 52,
+      "row": 1027,
+      "image": "ec7c787560eb68e3153d9317a9e114871612915256b9d79fde9a4c4547a3869f",
+      "export": "a1d41abb227c493e01b5f89801d58e57680f8d0dfcd9749e5cda57ac763bbeff"
+    },
+    {
+      "tick": 56,
+      "row": 1031,
+      "image": "8115aa396190f5f9c949e6099ff51fd8441e77fd4c52f013cf515f7691cecce0",
+      "export": "ef5c609e77e0fa89c67c74a3365de2ca3d10ad0a3db0418dd447d9b74997a213"
+    },
+    {
+      "tick": 60,
+      "row": 1035,
+      "image": "9de0debb4beabccc91b081933fe1aa6861796dea17e86c709fa41190697d8221",
+      "export": "152b05c5347e0e4c970c5e60a59677d50739b70f5ae6605efad3c353414f3637"
+    },
+    {
+      "tick": 64,
+      "row": 1039,
+      "image": "565334d078fd6b3520b31ad659401bf026606da318e9bebf31e55201855bda29",
+      "export": "47b73328b0f992b407c6bb00864e241befc24647317edcf3307d425b6b63c305"
+    },
+    {
+      "tick": 68,
+      "row": 1043,
+      "image": "cde4614f65a263aefcecc5b3da7231ab19b6a2aa578edfbc17cf642c6f167b84",
+      "export": "aa730981ef86bd823891fe7ab8dfc54fe37563a84c36e19e8e4a95559fc86826"
+    },
+    {
+      "tick": 72,
+      "row": 1047,
+      "image": "fcd889b365b3cd78a638814266ab4dc7b2e2b26b647afe8eae5fb4b6bfd951a5",
+      "export": "50b517a2fbd48b0772386eaa257fd88be0fc13fb181ce0acd9790a9478a3f4f8"
+    },
+    {
+      "tick": 76,
+      "row": 1051,
+      "image": "adc59624815ceda39edef1f096da471d28df132b01a6a4f33e1cf6faf890f3d4",
+      "export": "530f77bdead5304bda055339d1ed4f72db946eaf3a362d63f6bc78320defa22e"
+    },
+    {
+      "tick": 80,
+      "row": 1055,
+      "image": "7d94340e85a54d0ada27bc21a7476dcb10b01e80cd5eae3dd7989c8703f3d5f1",
+      "export": "9ba648e0db72e9b60f2ee005beb60473ac526cc8cfa76b5a305d9c8f3819bc8e"
+    },
+    {
+      "tick": 84,
+      "row": 1059,
+      "image": "ce5b7052625c0b37fb8bfec48364c4d61c4e9e09144fd29649744442cdc969be",
+      "export": "7caca49f8003d0b59c041a8387035e0df5f22877bd81c00c9ff571503319fe34"
+    },
+    {
+      "tick": 88,
+      "row": 1063,
+      "image": "be625e383717b08ae53baa9f1bd1a448844879063f929f2b7bdd7e87e7e8f9bc",
+      "export": "6402846f245e2a1adbec6580b467db8aa7ddfcca5e9bc5f90118a86e17cd7de5"
+    },
+    {
+      "tick": 92,
+      "row": 1067,
+      "image": "d08f58a3fb95a9f755f50a49a526414cbd21bbe4265fa88c0238cae43c0683a2",
+      "export": "fbdc8356022780d14d50ce94e7a2dadea9c6e9a0b89476e22a7339d3b09d96fa"
+    },
+    {
+      "tick": 96,
+      "row": 1071,
+      "image": "b5314d77ec84483c3b0c28c349b9d6e812058002c05b2c6ab1e8f7a32a1ff54d",
+      "export": "bda11c510e45a4d658b0547143730fa20a2d4caab7f5a7f69e4af01962a0f461"
+    }
+  ]
+}

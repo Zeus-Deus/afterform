@@ -1,0 +1,81 @@
+{
+  "build": {
+    "Afterform/Binaries/Linux/Afterform-Linux-Shipping": "47718dfdd7d80ca3ed26b3f73b19c19ea7130cd872ba74e262e3e7fb16c5e85a",
+    "Afterform.sh": "c697d311891727d4d800115800a61fb35c56ca866197be36f3d9cd78a055a152",
+    "Afterform/Content/Paks/Afterform-Linux.pak": "dad6771649cc3cc5e94781aa5b081328b44f602a8fef056915da05548bd46275",
+    "Afterform/Content/Paks/Afterform-Linux.ucas": "e1ce7c7cd10eaef377bb11659e2efa4c7c11b2eb9526b1ee540708b6dba6433b",
+    "Afterform/Content/Paks/Afterform-Linux.utoc": "93008832f093d7979d932495cd8deb6b49c84a6944fb25c754fa112a78dbb890",
+    "Afterform/Content/Paks/global.ucas": "452ceb60672541e7bf858d18150991f5e02a34cfcd617a0d6dc021cdd8ef1d47",
+    "Afterform/Content/Paks/global.utoc": "85f709c77ae63b2133157d51dfec6881f94f7c283d8b7878c183522746b024ec"
+  },
+  "capture": "854ff085e07cfa0e344f15a2f3fb845b243d92f142c22dde9434fb39bd241a96",
+  "markers": [
+    [
+      0.0,
+      "Grab"
+    ],
+    [
+      1.51432,
+      "Focus"
+    ],
+    [
+      2.52054,
+      "Pull"
+    ],
+    [
+      3.53984,
+      "Orbit"
+    ],
+    [
+      4.9821,
+      "Press"
+    ],
+    [
+      6.31389,
+      "Clear view"
+    ],
+    [
+      7.67304,
+      "Pause"
+    ],
+    [
+      8.70879,
+      "Step"
+    ],
+    [
+      12.60896,
+      "Firmness"
+    ],
+    [
+      14.02516,
+      "Repeat"
+    ],
+    [
+      20.76323,
+      "Return"
+    ]
+  ],
+  "fps": 30,
+  "source": "Private X11 application window",
+  "film": "9401cf533513961243ec1fb47321e31a1b8b5766ec96cf3f1dca6878c9ed1c3e",
+  "series": "83012739821f992a3e6789852e201cb8b5179b1c9532c62e98b8857f9c1f76ac",
+  "samples": 2400,
+  "frame_count": 676,
+  "contacts": [
+    {
+      "id": 1,
+      "firmness": 5,
+      "peak_mm": 38.794,
+      "below_mm_ms": 183,
+      "trace_samples": 827
+    },
+    {
+      "id": 2,
+      "firmness": 95,
+      "peak_mm": 23.8694,
+      "below_mm_ms": 125,
+      "trace_samples": 813
+    }
+  ],
+  "held_samples": 776
+}

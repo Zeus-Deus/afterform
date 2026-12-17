@@ -1,0 +1,91 @@
+{
+  "total": 2522,
+  "chapters": [
+    "Movement lab",
+    "Grab, tap, push, slap and punch",
+    "Pull and press in a single grab",
+    "Repeat a gesture at different firmness",
+    "Shape and response",
+    "Move through the scene",
+    "Four outfits per athlete",
+    "HDR and Lumen",
+    "Relight the portrait",
+    "Hair detail",
+    "Wet and dry fabric",
+    "Photo lighting",
+    "Compare inside the game",
+    "Matched landing and rebound"
+  ],
+  "intervals": [
+    [
+      "Movement lab",
+      0,
+      61
+    ],
+    [
+      "Grab, tap, push, slap and punch",
+      61,
+      511
+    ],
+    [
+      "Pull and press in a single grab",
+      511,
+      691
+    ],
+    [
+      "Repeat a gesture at different firmness",
+      691,
+      882
+    ],
+    [
+      "Shape and response",
+      882,
+      1179
+    ],
+    [
+      "Move through the scene",
+      1179,
+      1275
+    ],
+    [
+      "Four outfits per athlete",
+      1275,
+      1443
+    ],
+    [
+      "HDR and Lumen",
+      1443,
+      1571
+    ],
+    [
+      "Relight the portrait",
+      1571,
+      1751
+    ],
+    [
+      "Hair detail",
+      1751,
+      1855
+    ],
+    [
+      "Wet and dry fabric",
+      1855,
+      1959
+    ],
+    [
+      "Photo lighting",
+      1959,
+      2067
+    ],
+    [
+      "Compare inside the game",
+      2067,
+      2248
+    ],
+    [
+      "Matched landing and rebound",
+      2248,
+      2522
+    ]
+  ]
+}

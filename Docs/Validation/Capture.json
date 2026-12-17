@@ -1,0 +1,1309 @@
+{
+  "build": {
+    "Afterform/Binaries/Linux/Afterform-Linux-Shipping": "47718dfdd7d80ca3ed26b3f73b19c19ea7130cd872ba74e262e3e7fb16c5e85a",
+    "Afterform.sh": "c697d311891727d4d800115800a61fb35c56ca866197be36f3d9cd78a055a152",
+    "Afterform/Content/Paks/Afterform-Linux.pak": "dad6771649cc3cc5e94781aa5b081328b44f602a8fef056915da05548bd46275",
+    "Afterform/Content/Paks/Afterform-Linux.ucas": "e1ce7c7cd10eaef377bb11659e2efa4c7c11b2eb9526b1ee540708b6dba6433b",
+    "Afterform/Content/Paks/Afterform-Linux.utoc": "93008832f093d7979d932495cd8deb6b49c84a6944fb25c754fa112a78dbb890",
+    "Afterform/Content/Paks/global.ucas": "452ceb60672541e7bf858d18150991f5e02a34cfcd617a0d6dc021cdd8ef1d47",
+    "Afterform/Content/Paks/global.utoc": "85f709c77ae63b2133157d51dfec6881f94f7c283d8b7878c183522746b024ec"
+  },
+  "takes": [
+    {
+      "name": "KitsCleanHDR",
+      "frames": 360,
+      "params": [
+        "-AFLights",
+        "-AFClean",
+        "-AFHDR"
+      ],
+      "rate": 30,
+      "width": 1920,
+      "height": 1080,
+      "warm": 72
+    },
+    {
+      "name": "KitsCleanLumen",
+      "frames": 360,
+      "params": [
+        "-AFLights",
+        "-AFClean",
+        "-AFLumen"
+      ],
+      "rate": 30,
+      "width": 1920,
+      "height": 1080,
+      "warm": 72
+    },
+    {
+      "name": "KitsWetLumen",
+      "frames": 360,
+      "params": [
+        "-AFLights",
+        "-AFClean",
+        "-AFLumen",
+        "-AFWet"
+      ],
+      "rate": 30,
+      "width": 1920,
+      "height": 1080,
+      "warm": 72
+    },
+    {
+      "name": "TouchTools",
+      "frames": 475,
+      "params": [
+        "-AFInspect",
+        "-AFCompact"
+      ],
+      "rate": 30,
+      "width": 1600,
+      "height": 900,
+      "warm": 75
+    },
+    {
+      "name": "Glove",
+      "frames": 475,
+      "params": [
+        "-AFInspect",
+        "-AFGlove"
+      ],
+      "rate": 30,
+      "width": 1600,
+      "height": 900,
+      "warm": 75
+    },
+    {
+      "name": "GloveWet",
+      "frames": 475,
+      "params": [
+        "-AFInspect",
+        "-AFGlove",
+        "-AFWet"
+      ],
+      "rate": 30,
+      "width": 1600,
+      "height": 900,
+      "warm": 75
+    },
+    {
+      "name": "Depth",
+      "frames": 180,
+      "params": [
+        "-AFTheo",
+        "-AFDepth",
+        "-AFStage=3",
+        "-AFCompact"
+      ],
+      "rate": 30,
+      "width": 1920,
+      "height": 1080,
+      "warm": 72
+    },
+    {
+      "name": "Plain",
+      "frames": 180,
+      "params": [
+        "-AFTheo",
+        "-AFDepth",
+        "-AFStage=3",
+        "-AFPlainField",
+        "-AFCompact"
+      ],
+      "rate": 30,
+      "width": 1920,
+      "height": 1080,
+      "warm": 72
+    },
+    {
+      "name": "Retest",
+      "frames": 191,
+      "params": [
+        "-AFRetest",
+        "-AFStage=1",
+        "-AFCompact"
+      ],
+      "rate": 30,
+      "width": 1920,
+      "height": 1080,
+      "warm": 72
+    },
+    {
+      "name": "MiraPoolDry",
+      "frames": 24,
+      "params": [
+        "-AFStage=2",
+        "-AFClean",
+        "-AFLumen",
+        "-AFDry",
+        "-AFKit=2",
+        "-AFOrbit=18",
+        "-AFZoom=.472",
+        "-AFPan=22"
+      ],
+      "rate": 30,
+      "width": 1920,
+      "height": 1080,
+      "warm": 72
+    },
+    {
+      "name": "MiraPoolWet",
+      "frames": 24,
+      "params": [
+        "-AFStage=2",
+        "-AFClean",
+        "-AFLumen",
+        "-AFWet",
+        "-AFKit=2",
+        "-AFOrbit=18",
+        "-AFZoom=.472",
+        "-AFPan=22"
+      ],
+      "rate": 30,
+      "width": 1920,
+      "height": 1080,
+      "warm": 72
+    },
+    {
+      "name": "MiraFaceHDR",
+      "frames": 94,
+      "params": [
+        "-AFClean",
+        "-AFKit=0",
+        "-AFStage=1",
+        "-AFZoom=.295",
+        "-AFPan=22",
+        "-AFOrbit=14",
+        "-AFHDR"
+      ],
+      "rate": 30,
+      "width": 1920,
+      "height": 1080,
+      "warm": 72
+    },
+    {
+      "name": "MiraFaceLumen",
+      "frames": 94,
+      "params": [
+        "-AFClean",
+        "-AFKit=0",
+        "-AFStage=1",
+        "-AFZoom=.295",
+        "-AFPan=22",
+        "-AFOrbit=14",
+        "-AFLumen"
+      ],
+      "rate": 30,
+      "width": 1920,
+      "height": 1080,
+      "warm": 72
+    },
+    {
+      "name": "MiraLight7",
+      "frames": 24,
+      "params": [
+        "-AFHeadshot",
+        "-AFClean",
+        "-AFStage=1",
+        "-AFLumen",
+        "-AFOrbit=7"
+      ],
+      "rate": 30,
+      "width": 2560,
+      "height": 1440,
+      "warm": 72
+    },
+    {
+      "name": "MiraLight7Lite",
+      "frames": 24,
+      "params": [
+        "-AFHeadshot",
+        "-AFClean",
+        "-AFStage=1",
+        "-AFLumen",
+        "-AFOrbit=7",
+        "-AFLiteHair"
+      ],
+      "rate": 30,
+      "width": 2560,
+      "height": 1440,
+      "warm": 72
+    },
+    {
+      "name": "MiraShade",
+      "frames": 24,
+      "params": [
+        "-AFHeadshot",
+        "-AFStage=1",
+        "-AFClean",
+        "-AFLumen",
+        "-AFOrbit=7",
+        "-AFShade"
+      ],
+      "rate": 30,
+      "width": 2560,
+      "height": 1440,
+      "warm": 72
+    },
+    {
+      "name": "MiraShadeStatic",
+      "frames": 24,
+      "params": [
+        "-AFHeadshot",
+        "-AFStage=1",
+        "-AFClean",
+        "-AFLumen",
+        "-AFOrbit=7",
+        "-AFShade",
+        "-AFStaticPupil"
+      ],
+      "rate": 30,
+      "width": 2560,
+      "height": 1440,
+      "warm": 72
+    },
+    {
+      "name": "MiraBright",
+      "frames": 24,
+      "params": [
+        "-AFHeadshot",
+        "-AFStage=1",
+        "-AFClean",
+        "-AFLumen",
+        "-AFOrbit=7",
+        "-AFBright"
+      ],
+      "rate": 30,
+      "width": 2560,
+      "height": 1440,
+      "warm": 72
+    },
+    {
+      "name": "MiraBrightStatic",
+      "frames": 24,
+      "params": [
+        "-AFHeadshot",
+        "-AFStage=1",
+        "-AFClean",
+        "-AFLumen",
+        "-AFOrbit=7",
+        "-AFBright",
+        "-AFStaticPupil"
+      ],
+      "rate": 30,
+      "width": 2560,
+      "height": 1440,
+      "warm": 72
+    },
+    {
+      "name": "MiraStudio",
+      "frames": 24,
+      "params": [
+        "-AFHeadshot",
+        "-AFClean",
+        "-AFStage=3",
+        "-AFHDR",
+        "-AFOrbit=13"
+      ],
+      "rate": 30,
+      "width": 2560,
+      "height": 1440,
+      "warm": 72
+    },
+    {
+      "name": "MiraWindow",
+      "frames": 24,
+      "params": [
+        "-AFHeadshot",
+        "-AFClean",
+        "-AFStage=3",
+        "-AFHDR",
+        "-AFOrbit=13",
+        "-AFPhotoLook=1"
+      ],
+      "rate": 30,
+      "width": 2560,
+      "height": 1440,
+      "warm": 72
+    },
+    {
+      "name": "MiraDusk",
+      "frames": 24,
+      "params": [
+        "-AFHeadshot",
+        "-AFClean",
+        "-AFStage=3",
+        "-AFHDR",
+        "-AFOrbit=13",
+        "-AFPhotoLook=2"
+      ],
+      "rate": 30,
+      "width": 2560,
+      "height": 1440,
+      "warm": 72
+    },
+    {
+      "name": "MiraRim",
+      "frames": 24,
+      "params": [
+        "-AFHeadshot",
+        "-AFClean",
+        "-AFStage=3",
+        "-AFHDR",
+        "-AFOrbit=13",
+        "-AFPhotoLook=3"
+      ],
+      "rate": 30,
+      "width": 2560,
+      "height": 1440,
+      "warm": 72
+    },
+    {
+      "name": "TheoPoolDry",
+      "frames": 24,
+      "params": [
+        "-AFStage=2",
+        "-AFClean",
+        "-AFLumen",
+        "-AFDry",
+        "-AFKit=3",
+        "-AFOrbit=17",
+        "-AFZoom=.49",
+        "-AFPan=22",
+        "-AFTheo"
+      ],
+      "rate": 30,
+      "width": 1920,
+      "height": 1080,
+      "warm": 72
+    },
+    {
+      "name": "TheoPoolWet",
+      "frames": 24,
+      "params": [
+        "-AFStage=2",
+        "-AFClean",
+        "-AFLumen",
+        "-AFWet",
+        "-AFKit=3",
+        "-AFOrbit=17",
+        "-AFZoom=.49",
+        "-AFPan=22",
+        "-AFTheo"
+      ],
+      "rate": 30,
+      "width": 1920,
+      "height": 1080,
+      "warm": 72
+    },
+    {
+      "name": "TheoFaceHDR",
+      "frames": 94,
+      "params": [
+        "-AFClean",
+        "-AFKit=0",
+        "-AFStage=1",
+        "-AFZoom=.295",
+        "-AFPan=22",
+        "-AFOrbit=14",
+        "-AFHDR",
+        "-AFTheo"
+      ],
+      "rate": 30,
+      "width": 1920,
+      "height": 1080,
+      "warm": 72
+    },
+    {
+      "name": "TheoFaceLumen",
+      "frames": 94,
+      "params": [
+        "-AFClean",
+        "-AFKit=0",
+        "-AFStage=1",
+        "-AFZoom=.295",
+        "-AFPan=22",
+        "-AFOrbit=14",
+        "-AFLumen",
+        "-AFTheo"
+      ],
+      "rate": 30,
+      "width": 1920,
+      "height": 1080,
+      "warm": 72
+    },
+    {
+      "name": "TheoLight7",
+      "frames": 24,
+      "params": [
+        "-AFHeadshot",
+        "-AFClean",
+        "-AFStage=1",
+        "-AFLumen",
+        "-AFOrbit=7",
+        "-AFTheo"
+      ],
+      "rate": 30,
+      "width": 2560,
+      "height": 1440,
+      "warm": 72
+    },
+    {
+      "name": "TheoLight7Lite",
+      "frames": 24,
+      "params": [
+        "-AFHeadshot",
+        "-AFClean",
+        "-AFStage=1",
+        "-AFLumen",
+        "-AFOrbit=7",
+        "-AFLiteHair",
+        "-AFTheo"
+      ],
+      "rate": 30,
+      "width": 2560,
+      "height": 1440,
+      "warm": 72
+    },
+    {
+      "name": "TheoShade",
+      "frames": 24,
+      "params": [
+        "-AFHeadshot",
+        "-AFStage=1",
+        "-AFClean",
+        "-AFLumen",
+        "-AFOrbit=7",
+        "-AFTheo",
+        "-AFShade"
+      ],
+      "rate": 30,
+      "width": 2560,
+      "height": 1440,
+      "warm": 72
+    },
+    {
+      "name": "TheoShadeStatic",
+      "frames": 24,
+      "params": [
+        "-AFHeadshot",
+        "-AFStage=1",
+        "-AFClean",
+        "-AFLumen",
+        "-AFOrbit=7",
+        "-AFTheo",
+        "-AFShade",
+        "-AFStaticPupil"
+      ],
+      "rate": 30,
+      "width": 2560,
+      "height": 1440,
+      "warm": 72
+    },
+    {
+      "name": "TheoBright",
+      "frames": 24,
+      "params": [
+        "-AFHeadshot",
+        "-AFStage=1",
+        "-AFClean",
+        "-AFLumen",
+        "-AFOrbit=7",
+        "-AFTheo",
+        "-AFBright"
+      ],
+      "rate": 30,
+      "width": 2560,
+      "height": 1440,
+      "warm": 72
+    },
+    {
+      "name": "TheoBrightStatic",
+      "frames": 24,
+      "params": [
+        "-AFHeadshot",
+        "-AFStage=1",
+        "-AFClean",
+        "-AFLumen",
+        "-AFOrbit=7",
+        "-AFTheo",
+        "-AFBright",
+        "-AFStaticPupil"
+      ],
+      "rate": 30,
+      "width": 2560,
+      "height": 1440,
+      "warm": 72
+    },
+    {
+      "name": "TheoStudio",
+      "frames": 24,
+      "params": [
+        "-AFHeadshot",
+        "-AFClean",
+        "-AFStage=3",
+        "-AFHDR",
+        "-AFOrbit=13",
+        "-AFTheo"
+      ],
+      "rate": 30,
+      "width": 2560,
+      "height": 1440,
+      "warm": 72
+    },
+    {
+      "name": "TheoWindow",
+      "frames": 24,
+      "params": [
+        "-AFHeadshot",
+        "-AFClean",
+        "-AFStage=3",
+        "-AFHDR",
+        "-AFOrbit=13",
+        "-AFPhotoLook=1",
+        "-AFTheo"
+      ],
+      "rate": 30,
+      "width": 2560,
+      "height": 1440,
+      "warm": 72
+    },
+    {
+      "name": "TheoDusk",
+      "frames": 24,
+      "params": [
+        "-AFHeadshot",
+        "-AFClean",
+        "-AFStage=3",
+        "-AFHDR",
+        "-AFOrbit=13",
+        "-AFPhotoLook=2",
+        "-AFTheo"
+      ],
+      "rate": 30,
+      "width": 2560,
+      "height": 1440,
+      "warm": 72
+    },
+    {
+      "name": "TheoRim",
+      "frames": 24,
+      "params": [
+        "-AFHeadshot",
+        "-AFClean",
+        "-AFStage=3",
+        "-AFHDR",
+        "-AFOrbit=13",
+        "-AFPhotoLook=3",
+        "-AFTheo"
+      ],
+      "rate": 30,
+      "width": 2560,
+      "height": 1440,
+      "warm": 72
+    },
+    {
+      "name": "Relight",
+      "frames": 180,
+      "params": [
+        "-AFRelight",
+        "-AFStage=3",
+        "-AFKit=1",
+        "-AFLumen",
+        "-AFZoom=.39",
+        "-AFPan=16",
+        "-AFOrbit=14"
+      ],
+      "rate": 30,
+      "width": 1920,
+      "height": 1080,
+      "warm": 72
+    },
+    {
+      "name": "ObserveHD",
+      "frames": 472,
+      "params": [
+        "-AFInspect",
+        "-AFGlove"
+      ],
+      "rate": 30,
+      "width": 1920,
+      "height": 1080,
+      "warm": 106
+    },
+    {
+      "name": "MiraCap23",
+      "frames": 25,
+      "params": [
+        "-AFStage=2",
+        "-AFKit=2",
+        "-AFClean",
+        "-AFLumen",
+        "-AFZoom=.3",
+        "-AFPan=22",
+        "-AFOrbit=23"
+      ],
+      "rate": 30,
+      "width": 1920,
+      "height": 1080,
+      "warm": 72
+    },
+    {
+      "name": "MiraCap125",
+      "frames": 25,
+      "params": [
+        "-AFStage=2",
+        "-AFKit=2",
+        "-AFClean",
+        "-AFLumen",
+        "-AFZoom=.3",
+        "-AFPan=22",
+        "-AFOrbit=125"
+      ],
+      "rate": 30,
+      "width": 1920,
+      "height": 1080,
+      "warm": 72
+    },
+    {
+      "name": "MiraDetail",
+      "frames": 46,
+      "params": [
+        "-AFHeadshot",
+        "-AFClean",
+        "-AFLumen",
+        "-AFOrbit=7",
+        "-AFStage=1"
+      ],
+      "rate": 30,
+      "width": 2560,
+      "height": 1440,
+      "warm": 72
+    },
+    {
+      "name": "TheoCap23",
+      "frames": 25,
+      "params": [
+        "-AFStage=2",
+        "-AFKit=2",
+        "-AFClean",
+        "-AFLumen",
+        "-AFZoom=.3",
+        "-AFPan=22",
+        "-AFOrbit=23",
+        "-AFTheo"
+      ],
+      "rate": 30,
+      "width": 1920,
+      "height": 1080,
+      "warm": 72
+    },
+    {
+      "name": "TheoCap125",
+      "frames": 25,
+      "params": [
+        "-AFStage=2",
+        "-AFKit=2",
+        "-AFClean",
+        "-AFLumen",
+        "-AFZoom=.3",
+        "-AFPan=22",
+        "-AFOrbit=125",
+        "-AFTheo"
+      ],
+      "rate": 30,
+      "width": 1920,
+      "height": 1080,
+      "warm": 72
+    },
+    {
+      "name": "TheoDetail",
+      "frames": 46,
+      "params": [
+        "-AFHeadshot",
+        "-AFClean",
+        "-AFLumen",
+        "-AFOrbit=7",
+        "-AFStage=1",
+        "-AFTheo"
+      ],
+      "rate": 30,
+      "width": 2560,
+      "height": 1440,
+      "warm": 72
+    },
+    {
+      "name": "FramesHDR",
+      "frames": 180,
+      "params": [
+        "-AFLights",
+        "-AFHDR"
+      ],
+      "rate": 15,
+      "width": 1600,
+      "height": 900,
+      "warm": 72
+    },
+    {
+      "name": "FramesLumen",
+      "frames": 180,
+      "params": [
+        "-AFLights",
+        "-AFLumen"
+      ],
+      "rate": 15,
+      "width": 1600,
+      "height": 900,
+      "warm": 72
+    },
+    {
+      "name": "MiraCover",
+      "frames": 24,
+      "params": [
+        "-AFHeadshot",
+        "-AFClean",
+        "-AFStage=2",
+        "-AFKit=2",
+        "-AFCap",
+        "-AFLumen",
+        "-AFOrbit=24"
+      ],
+      "rate": 30,
+      "width": 2560,
+      "height": 1440,
+      "warm": 72
+    },
+    {
+      "name": "MiraCoverLite",
+      "frames": 24,
+      "params": [
+        "-AFHeadshot",
+        "-AFClean",
+        "-AFStage=2",
+        "-AFKit=2",
+        "-AFCap",
+        "-AFLumen",
+        "-AFOrbit=24",
+        "-AFLiteHair"
+      ],
+      "rate": 30,
+      "width": 2560,
+      "height": 1440,
+      "warm": 72
+    },
+    {
+      "name": "MiraLight41",
+      "frames": 24,
+      "params": [
+        "-AFHeadshot",
+        "-AFClean",
+        "-AFStage=1",
+        "-AFLumen",
+        "-AFOrbit=41"
+      ],
+      "rate": 30,
+      "width": 2560,
+      "height": 1440,
+      "warm": 72
+    },
+    {
+      "name": "MiraLight41Lite",
+      "frames": 24,
+      "params": [
+        "-AFHeadshot",
+        "-AFClean",
+        "-AFStage=1",
+        "-AFLumen",
+        "-AFOrbit=41",
+        "-AFLiteHair"
+      ],
+      "rate": 30,
+      "width": 2560,
+      "height": 1440,
+      "warm": 72
+    },
+    {
+      "name": "MiraLightB24",
+      "frames": 24,
+      "params": [
+        "-AFHeadshot",
+        "-AFClean",
+        "-AFStage=1",
+        "-AFLumen",
+        "-AFOrbit=-24"
+      ],
+      "rate": 30,
+      "width": 2560,
+      "height": 1440,
+      "warm": 72
+    },
+    {
+      "name": "MiraLightB24Lite",
+      "frames": 24,
+      "params": [
+        "-AFHeadshot",
+        "-AFClean",
+        "-AFStage=1",
+        "-AFLumen",
+        "-AFOrbit=-24",
+        "-AFLiteHair"
+      ],
+      "rate": 30,
+      "width": 2560,
+      "height": 1440,
+      "warm": 72
+    },
+    {
+      "name": "MiraStudioLite",
+      "frames": 24,
+      "params": [
+        "-AFHeadshot",
+        "-AFClean",
+        "-AFStage=3",
+        "-AFHDR",
+        "-AFOrbit=13",
+        "-AFLiteHair"
+      ],
+      "rate": 30,
+      "width": 2560,
+      "height": 1440,
+      "warm": 72
+    },
+    {
+      "name": "MiraBareLens",
+      "frames": 24,
+      "params": [
+        "-AFHeadshot",
+        "-AFStage=1",
+        "-AFClean",
+        "-AFLumen",
+        "-AFOrbit=7",
+        "-AFLensReference"
+      ],
+      "rate": 30,
+      "width": 2560,
+      "height": 1440,
+      "warm": 72
+    },
+    {
+      "name": "MiraLight7Rest",
+      "frames": 24,
+      "params": [
+        "-AFHeadshot",
+        "-AFStage=1",
+        "-AFClean",
+        "-AFLumen",
+        "-AFOrbit=7",
+        "-AFStillBrow"
+      ],
+      "rate": 30,
+      "width": 2560,
+      "height": 1440,
+      "warm": 72
+    },
+    {
+      "name": "MiraRecover",
+      "frames": 94,
+      "params": [
+        "-AFHeadshot",
+        "-AFStage=1",
+        "-AFClean",
+        "-AFLumen",
+        "-AFOrbit=7"
+      ],
+      "rate": 30,
+      "width": 1920,
+      "height": 1080,
+      "warm": 72
+    },
+    {
+      "name": "MiraRecoverPlain",
+      "frames": 94,
+      "params": [
+        "-AFHeadshot",
+        "-AFStage=1",
+        "-AFClean",
+        "-AFLumen",
+        "-AFOrbit=7",
+        "-AFNoEffort"
+      ],
+      "rate": 30,
+      "width": 1920,
+      "height": 1080,
+      "warm": 72
+    },
+    {
+      "name": "MiraRecoverStillBrow",
+      "frames": 94,
+      "params": [
+        "-AFHeadshot",
+        "-AFStage=1",
+        "-AFClean",
+        "-AFLumen",
+        "-AFOrbit=7",
+        "-AFStillBrow"
+      ],
+      "rate": 30,
+      "width": 1920,
+      "height": 1080,
+      "warm": 72
+    },
+    {
+      "name": "TheoCover",
+      "frames": 24,
+      "params": [
+        "-AFHeadshot",
+        "-AFClean",
+        "-AFStage=2",
+        "-AFKit=2",
+        "-AFCap",
+        "-AFLumen",
+        "-AFOrbit=24",
+        "-AFTheo"
+      ],
+      "rate": 30,
+      "width": 2560,
+      "height": 1440,
+      "warm": 72
+    },
+    {
+      "name": "TheoCoverLite",
+      "frames": 24,
+      "params": [
+        "-AFHeadshot",
+        "-AFClean",
+        "-AFStage=2",
+        "-AFKit=2",
+        "-AFCap",
+        "-AFLumen",
+        "-AFOrbit=24",
+        "-AFLiteHair",
+        "-AFTheo"
+      ],
+      "rate": 30,
+      "width": 2560,
+      "height": 1440,
+      "warm": 72
+    },
+    {
+      "name": "TheoLight41",
+      "frames": 24,
+      "params": [
+        "-AFHeadshot",
+        "-AFClean",
+        "-AFStage=1",
+        "-AFLumen",
+        "-AFOrbit=41",
+        "-AFTheo"
+      ],
+      "rate": 30,
+      "width": 2560,
+      "height": 1440,
+      "warm": 72
+    },
+    {
+      "name": "TheoLight41Lite",
+      "frames": 24,
+      "params": [
+        "-AFHeadshot",
+        "-AFClean",
+        "-AFStage=1",
+        "-AFLumen",
+        "-AFOrbit=41",
+        "-AFLiteHair",
+        "-AFTheo"
+      ],
+      "rate": 30,
+      "width": 2560,
+      "height": 1440,
+      "warm": 72
+    },
+    {
+      "name": "TheoLightB24",
+      "frames": 24,
+      "params": [
+        "-AFHeadshot",
+        "-AFClean",
+        "-AFStage=1",
+        "-AFLumen",
+        "-AFOrbit=-24",
+        "-AFTheo"
+      ],
+      "rate": 30,
+      "width": 2560,
+      "height": 1440,
+      "warm": 72
+    },
+    {
+      "name": "TheoLightB24Lite",
+      "frames": 24,
+      "params": [
+        "-AFHeadshot",
+        "-AFClean",
+        "-AFStage=1",
+        "-AFLumen",
+        "-AFOrbit=-24",
+        "-AFLiteHair",
+        "-AFTheo"
+      ],
+      "rate": 30,
+      "width": 2560,
+      "height": 1440,
+      "warm": 72
+    },
+    {
+      "name": "TheoStudioLite",
+      "frames": 24,
+      "params": [
+        "-AFHeadshot",
+        "-AFClean",
+        "-AFStage=3",
+        "-AFHDR",
+        "-AFOrbit=13",
+        "-AFLiteHair",
+        "-AFTheo"
+      ],
+      "rate": 30,
+      "width": 2560,
+      "height": 1440,
+      "warm": 72
+    },
+    {
+      "name": "TheoBareLens",
+      "frames": 24,
+      "params": [
+        "-AFHeadshot",
+        "-AFStage=1",
+        "-AFClean",
+        "-AFLumen",
+        "-AFOrbit=7",
+        "-AFTheo",
+        "-AFLensReference"
+      ],
+      "rate": 30,
+      "width": 2560,
+      "height": 1440,
+      "warm": 72
+    },
+    {
+      "name": "TheoLight7Rest",
+      "frames": 24,
+      "params": [
+        "-AFHeadshot",
+        "-AFStage=1",
+        "-AFClean",
+        "-AFLumen",
+        "-AFOrbit=7",
+        "-AFTheo",
+        "-AFStillBrow"
+      ],
+      "rate": 30,
+      "width": 2560,
+      "height": 1440,
+      "warm": 72
+    },
+    {
+      "name": "TheoRecover",
+      "frames": 94,
+      "params": [
+        "-AFHeadshot",
+        "-AFStage=1",
+        "-AFClean",
+        "-AFLumen",
+        "-AFOrbit=7",
+        "-AFTheo"
+      ],
+      "rate": 30,
+      "width": 1920,
+      "height": 1080,
+      "warm": 72
+    },
+    {
+      "name": "TheoRecoverPlain",
+      "frames": 94,
+      "params": [
+        "-AFHeadshot",
+        "-AFStage=1",
+        "-AFClean",
+        "-AFLumen",
+        "-AFOrbit=7",
+        "-AFTheo",
+        "-AFNoEffort"
+      ],
+      "rate": 30,
+      "width": 1920,
+      "height": 1080,
+      "warm": 72
+    },
+    {
+      "name": "TheoRecoverStillBrow",
+      "frames": 94,
+      "params": [
+        "-AFHeadshot",
+        "-AFStage=1",
+        "-AFClean",
+        "-AFLumen",
+        "-AFOrbit=7",
+        "-AFTheo",
+        "-AFStillBrow"
+      ],
+      "rate": 30,
+      "width": 1920,
+      "height": 1080,
+      "warm": 72
+    },
+    {
+      "name": "Motion",
+      "frames": 620,
+      "params": [
+        "-AFDemo"
+      ],
+      "rate": 30,
+      "width": 1920,
+      "height": 1080,
+      "warm": 106
+    },
+    {
+      "name": "CompareHD",
+      "frames": 255,
+      "params": [
+        "-AFStudy",
+        "-AFStage=1"
+      ],
+      "rate": 30,
+      "width": 1920,
+      "height": 1080,
+      "warm": 106
+    },
+    {
+      "name": "SoloBare",
+      "frames": 360,
+      "params": [
+        "-AFPair",
+        "-AFStage=3",
+        "-AFClean",
+        "-AFOff"
+      ],
+      "rate": 30,
+      "width": 1440,
+      "height": 900,
+      "warm": 84
+    },
+    {
+      "name": "SoloNeural",
+      "frames": 360,
+      "params": [
+        "-AFPair",
+        "-AFStage=3",
+        "-AFClean"
+      ],
+      "rate": 30,
+      "width": 1440,
+      "height": 900,
+      "warm": 84
+    },
+    {
+      "name": "SoloSpring",
+      "frames": 360,
+      "params": [
+        "-AFPair",
+        "-AFStage=3",
+        "-AFClean",
+        "-AFSpring"
+      ],
+      "rate": 30,
+      "width": 1440,
+      "height": 900,
+      "warm": 84
+    },
+    {
+      "name": "Dressing",
+      "frames": 360,
+      "params": [
+        "-AFLights"
+      ],
+      "rate": 30,
+      "width": 1920,
+      "height": 1080,
+      "warm": 106
+    },
+    {
+      "name": "Trials",
+      "frames": 303,
+      "params": [
+        "-AFTest"
+      ],
+      "rate": 30,
+      "width": 1920,
+      "height": 1080,
+      "warm": 106
+    },
+    {
+      "name": "SoftLimits",
+      "frames": 859,
+      "params": [
+        "-AFShapes",
+        "-AFStage=3"
+      ],
+      "rate": 30,
+      "width": 1280,
+      "height": 720,
+      "warm": 106
+    },
+    {
+      "name": "Sweep",
+      "frames": 4860,
+      "params": [
+        "-AFProbe",
+        "-AFStage=3"
+      ],
+      "rate": 30,
+      "width": 960,
+      "height": 540,
+      "warm": 60
+    },
+    {
+      "name": "TimeHDR",
+      "frames": 1440,
+      "params": [
+        "-AFStudy",
+        "-AFStage=0",
+        "-AFPerf",
+        "-AFHDR"
+      ],
+      "rate": 30,
+      "width": 1920,
+      "height": 1080,
+      "warm": 144
+    },
+    {
+      "name": "TimeLumen",
+      "frames": 1440,
+      "params": [
+        "-AFStudy",
+        "-AFStage=0",
+        "-AFPerf",
+        "-AFLumen"
+      ],
+      "rate": 30,
+      "width": 1920,
+      "height": 1080,
+      "warm": 144
+    },
+    {
+      "name": "TimeLite",
+      "frames": 1440,
+      "params": [
+        "-AFStudy",
+        "-AFStage=0",
+        "-AFPerf",
+        "-AFHDR",
+        "-AFLiteHair"
+      ],
+      "rate": 30,
+      "width": 1920,
+      "height": 1080,
+      "warm": 144
+    }
+  ]
+}

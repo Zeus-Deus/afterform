@@ -1,0 +1,41 @@
+{
+  "train_profiles": 4096,
+  "validation_profiles": 256,
+  "test_profiles": 768,
+  "model_parameters": 2738,
+  "material_axes": [
+    "transverse",
+    "normal",
+    "vertical"
+  ],
+  "fem_frequency_nrmse_median": 0.0064817084930837154,
+  "fem_frequency_nrmse_p95": 0.02094617486000061,
+  "fem_static_relative_p95": 0.01011477131396532,
+  "per_region": {
+    "chest": {
+      "n": 139,
+      "median": 0.00808888953179121,
+      "p95": 0.020147575065493584
+    },
+    "hip": {
+      "n": 138,
+      "median": 0.005940730683505535,
+      "p95": 0.01738739013671875
+    },
+    "thigh": {
+      "n": 167,
+      "median": 0.005456593818962574,
+      "p95": 0.020988527685403824
+    },
+    "arm": {
+      "n": 176,
+      "median": 0.005225039552897215,
+      "p95": 0.016349246725440025
+    },
+    "abdomen": {
+      "n": 148,
+      "median": 0.008861495181918144,
+      "p95": 0.027303528040647507
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "cases": 768,
+  "frames_each": 180,
+  "sample_hz": 120,
+  "pulse_frames": 10,
+  "acceleration_cm_s2": -120,
+  "direction": "vertical",
+  "reference": "300-mode synthetic linear FEM patch, identical damping, no live anatomy",
+  "learned_median_relative_l2": 0.004212290008612712,
+  "learned_p95_relative_l2": 0.011626770598084537,
+  "spring_median_relative_l2": 0.6043918981614786,
+  "learned_absolute_max_mm": 0.15236679872322023,
+  "learned_mean_absolute_mm": 0.0005745028592392765
+}

@@ -1,0 +1,16 @@
+BasedOnStyle: Microsoft
+UseTab: Never
+IndentWidth: 4
+ColumnLimit: 116
+NamespaceIndentation: None
+SortIncludes: Never
+AccessModifierOffset: -4
+BreakBeforeBraces: Allman
+AllowShortFunctionsOnASingleLine: InlineOnly
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortBlocksOnASingleLine: Empty
+BinPackArguments: true
+BreakBeforeBinaryOperators: NonAssignment
+PointerAlignment: Left
+StatementMacros: [GENERATED_BODY, UPROPERTY, UFUNCTION, UCLASS, UENUM, USTRUCT]

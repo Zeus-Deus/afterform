@@ -1,0 +1,18 @@
+# Keep Unreal assets, motion data, and hashed capture fixtures byte-identical.
+* -text
+*.uasset binary
+*.umap binary
+*.blend binary
+*.fbx binary
+*.abc binary
+*.afg binary
+*.afc binary
+*.afm binary
+*.hdr binary
+*.ttf binary
+*.png binary
+*.jpg binary
+*.zip binary
+Docs/*.html -diff
+Docs/Base060/*.html -diff
+*.sh text eol=lf

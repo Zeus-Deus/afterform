@@ -1,0 +1,34 @@
+{
+  "Mira": {
+    "peak_mm": [
+      30.03,
+      30.03,
+      20.03,
+      25.8,
+      25.8,
+      13.35,
+      15.97,
+      11.32,
+      12.08
+    ]
+  },
+  "Theo": {
+    "peak_mm": [
+      27.54,
+      27.54,
+      26.35,
+      25.8,
+      25.8,
+      15.83,
+      15.9,
+      12.02,
+      12.0
+    ]
+  },
+  "matched_skeleton_samples": 1440,
+  "frame_pairs_checked": 120,
+  "motion_only_peak_mm": 0,
+  "mean_changed_fraction_center": 0.010990077930425002,
+  "mean_changed_fraction_edge": 0.00031031378600823045,
+  "largest_change_frame": 117
+}

@@ -1,0 +1,26 @@
+# Afterform · credits and terms
+
+Afterform is an original Unreal Engine animation study. Mira and Theo are fictional adult athletes. The proportions, graphic identity, fitted athletic patterns, interaction and demonstration code were built for this project. The visual starting point was RESB’s public [temporally informed tissue demonstration](https://x.com/Ubaste_the_cat/status/2133129936957481287). No footage, model weights, training data or assets from that demonstration ship with this project.
+
+## Character artwork
+
+- Character bases and accessory sources: [MakeHuman](https://www.makehumancommunity.org/) / [MPFB](https://static.makehumancommunity.org/mpfb.html), standard CC0 assets. Included assets are derived, dressed game meshes, not a copy of the add-on. The authored rigs and clothing share a fitted surface. Eyes high-poly, eyebrow006 / eyebrow010, eyelashes02 / eyelashes01, ponytail01 / short02 and shoes05 were adapted from the standard packs. Hair, eyebrow, skin and eye maps have been altered for this project.
+- The two additional face texture references were generated for the original characters from rendered head studies. Details were aligned in the offline toolchain with the MediaPipe Face Landmarker. They are synthetic references, not photographed or scanned performers. No face detection or image generation runs in the game.
+- The optional swim caps and the five-pose display glove are fitted accessories created for Afterform. The glove uses a posed hand from the same standard MPFB character base, with a new cuff, remeshed shell and authored textile maps. The additional strand grooms, iris details, stitched bindings and UV-locked water film were generated for the fitted models with the supplied authoring scripts. The wardrobe, lighting, hair and fabric comparisons in the guide use captured Unreal frames, not generated substitutes.
+- [Inter](https://rsms.me/inter/), copyright the Inter Project Authors. See the included `Notices/Inter-OFL.txt` for SIL Open Font License 1.1 terms. Font atlas and guide use Inter.
+
+## Movement
+
+The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+
+- [Carnegie Mellon University Motion Capture Database](https://mocap.cs.cmu.edu/), subject 16, motions 02, 15 and 36. BVH conversion by Bruce Hahne / cgspeed, via the [CMU BVH mirror](https://github.com/konyshevgmbh/cmu-mocap). Retargeted, edited and resampled here. CMU allows inclusion in commercial products but prohibits direct resale of the motion data, even in converted form. No original BVH files are included in these downloads.
+
+## Light and materials
+
+[Poly Haven, CC0](https://polyhaven.com/license): illumination and graded backgrounds use [Suburban Soccer Park](https://polyhaven.com/a/suburban_soccer_park), [Wrestling Gym](https://polyhaven.com/a/wrestling_gym), [Indoor Pool](https://polyhaven.com/a/indoor_pool) and [Studio Small 09](https://polyhaven.com/a/studio_small_09). Gallery material sources include [Oak Veneer 01](https://polyhaven.com/a/oak_veneer_01), [Concrete Floor 02](https://polyhaven.com/a/concrete_floor_02) and [Concrete Wall 004](https://polyhaven.com/a/concrete_wall_004). Geometry and lighting layouts are authored for this project. Daylight and pool perimeter views are panoramic backdrops, not fully navigable reconstructions of the photographed buildings.
+
+## Runtime
+
+Afterform uses Unreal® Engine. Unreal® is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere. Unreal® Engine, Copyright 1998 – 2026, Epic Games, Inc. All rights reserved. The executable contains Unreal runtime components. The project requires your own licensed engine installation to edit or rebuild it. See [Epic’s Unreal Engine license](https://www.unrealengine.com/eula/unreal). The runtime’s notices are preserved with the Linux build. Check the applicable platform, content and engine terms before redistributing a product.
+
+Afterform is an animation tool, not a body measurement, medical, safety or sports-injury predictor. The contact control is dimensionless and the learned model was validated using synthetic elastic patches.

@@ -1,0 +1,304 @@
+{
+  "frame_review": {
+    "delta_ticks": [
+      0,
+      4,
+      4,
+      4,
+      24,
+      45
+    ],
+    "surface_mm": [
+      39.16419,
+      39.16419,
+      7.22062,
+      -11.00003,
+      -1.40748,
+      -0.00622,
+      0.0
+    ],
+    "sha256": [
+      "7d627a18d9470aaf400431b40af722c8af6f3a136dd1a9a01a56b5d19e151fb5",
+      "7d627a18d9470aaf400431b40af722c8af6f3a136dd1a9a01a56b5d19e151fb5",
+      "70684b8a2e70f02bf134670ea2c2eb6ec133b89c847a38681922001dc192e031",
+      "9eb78bc090572c49b58a3f329b32da0d9de7b71c045ef5cf90a39b7c1c594e9e",
+      "3f00314f0f1e3965720e522d733de3c6ae87373abc2ae6f84e66d7b752157787",
+      "a3f90fdff235c85b86a36327d747da28b98c4f61a5353deb1aac71d62c72b310",
+      "7cc22d8164b223918afe4e6669f85cfa6d8b47a10c0da5e51ff457af8c2dc8fa"
+    ]
+  },
+  "platform": "Linux x86-64, private X server, pointer and keyboard events",
+  "sessions": [
+    "Caps-caps",
+    "Caps-caps_restore",
+    "Depth-depth",
+    "Face-headshot",
+    "First-first_restore",
+    "First-first_touch",
+    "Freeze-step",
+    "Full-all",
+    "Full-restore",
+    "Full-save",
+    "Glove-glove",
+    "Glove-glove_restore",
+    "Hair-strands",
+    "Hair-strands_restore",
+    "Impulses-impulses",
+    "Lights-light_restore",
+    "Lights-light_stills",
+    "Orbit-orbit_grip",
+    "Pool-wet",
+    "Pool-wet_restore",
+    "Repeat-repeat",
+    "Setups-looks",
+    "Setups-looks_restore",
+    "Sight-sight",
+    "Walking-moving_lights",
+    "compact-launcher",
+    "fullscreen-launcher",
+    "standard-launcher"
+  ],
+  "checks": {
+    "default_hand": true,
+    "desktop": true,
+    "first_touch": true,
+    "glove_live": true,
+    "grip": true,
+    "headshot": true,
+    "looks_live": true,
+    "mist_live": true,
+    "moving_lights": true,
+    "orbit_grip": true,
+    "pointer": true,
+    "pool_gear": true,
+    "relight": true,
+    "repeat": true,
+    "repeats_short": true,
+    "sight": true,
+    "step": true,
+    "strands_live": true
+  },
+  "screen_sizes": {
+    "standard": [
+      1600,
+      900
+    ],
+    "compact": [
+      1280,
+      720
+    ],
+    "fullscreen": [
+      1600,
+      900
+    ]
+  },
+  "stills_checked": 8,
+  "recordings": {
+    "MouseInput": {
+      "rows": 2400,
+      "contacts": [
+        {
+          "id": 1,
+          "tool": "tap",
+          "repeat_of": 0,
+          "triangle": 12333,
+          "held_samples": 8,
+          "peak_mm": 9.8036
+        },
+        {
+          "id": 2,
+          "tool": "slap",
+          "repeat_of": 0,
+          "triangle": 12340,
+          "held_samples": 9,
+          "peak_mm": 22.3689
+        },
+        {
+          "id": 3,
+          "tool": "punch",
+          "repeat_of": 0,
+          "triangle": 5236,
+          "held_samples": 5,
+          "peak_mm": 28.2681
+        },
+        {
+          "id": 4,
+          "tool": "push",
+          "repeat_of": 0,
+          "triangle": 5236,
+          "held_samples": 159,
+          "peak_mm": 19.1012
+        },
+        {
+          "id": 5,
+          "tool": "grab",
+          "repeat_of": 0,
+          "triangle": 13378,
+          "held_samples": 153,
+          "peak_mm": 40.7988
+        }
+      ],
+      "sha256": "512936e0d7dc457a2b37f95626f7050ecb9d93f8f17b791ab9d88abbb76d272e"
+    },
+    "Depth": {
+      "rows": 1925,
+      "contacts": [
+        {
+          "id": 1,
+          "tool": "grab",
+          "repeat_of": 0,
+          "triangle": 12330,
+          "held_samples": 596,
+          "peak_mm": 32.0922
+        },
+        {
+          "id": 2,
+          "tool": "slap",
+          "repeat_of": 0,
+          "triangle": 5236,
+          "held_samples": 9,
+          "peak_mm": 24.7745
+        },
+        {
+          "id": 3,
+          "tool": "slap",
+          "repeat_of": 0,
+          "triangle": 5237,
+          "held_samples": 9,
+          "peak_mm": 24.7804
+        },
+        {
+          "id": 4,
+          "tool": "punch",
+          "repeat_of": 0,
+          "triangle": 5229,
+          "held_samples": 11,
+          "peak_mm": 27.6271
+        }
+      ],
+      "sha256": "070d8112a7c9d3e9e2051dd6301b043666982f5269a8bcd0233b930848be1ad9"
+    },
+    "Orbit": {
+      "rows": 859,
+      "contacts": [
+        {
+          "id": 1,
+          "tool": "grab",
+          "repeat_of": 0,
+          "triangle": 12325,
+          "held_samples": 355,
+          "peak_mm": 32.3795
+        }
+      ],
+      "sha256": "6ffdab13b01d9a20f9d6fbc93d4c5e445c4dc2be525ec7dd017cf278b80f38ca"
+    },
+    "GripRepeat": {
+      "rows": 2143,
+      "contacts": [
+        {
+          "id": 1,
+          "tool": "grab",
+          "repeat_of": 0,
+          "triangle": 12330,
+          "held_samples": 172,
+          "peak_mm": 48.4985
+        },
+        {
+          "id": 2,
+          "tool": "grab",
+          "repeat_of": 1,
+          "triangle": 12330,
+          "held_samples": 172,
+          "peak_mm": 28.9431
+        },
+        {
+          "id": 3,
+          "tool": "grab",
+          "repeat_of": 1,
+          "triangle": 12330,
+          "held_samples": 172,
+          "peak_mm": 48.4989
+        },
+        {
+          "id": 4,
+          "tool": "grab",
+          "repeat_of": 1,
+          "triangle": 12330,
+          "held_samples": 172,
+          "peak_mm": 48.4985
+        }
+      ],
+      "sha256": "4e836f0f952504041dfb7045c8f7a2eef72fc3cbeccfdd44b46e82f36e7eb92f"
+    },
+    "Impulses": {
+      "rows": 1580,
+      "contacts": [
+        {
+          "id": 1,
+          "tool": "slap",
+          "repeat_of": 0,
+          "triangle": 12330,
+          "held_samples": 9,
+          "peak_mm": 24.9435
+        },
+        {
+          "id": 2,
+          "tool": "slap",
+          "repeat_of": 1,
+          "triangle": 12330,
+          "held_samples": 9,
+          "peak_mm": 24.9435
+        },
+        {
+          "id": 3,
+          "tool": "punch",
+          "repeat_of": 0,
+          "triangle": 13378,
+          "held_samples": 11,
+          "peak_mm": 28.3251
+        },
+        {
+          "id": 4,
+          "tool": "punch",
+          "repeat_of": 3,
+          "triangle": 13378,
+          "held_samples": 11,
+          "peak_mm": 28.3251
+        },
+        {
+          "id": 5,
+          "tool": "tap",
+          "repeat_of": 0,
+          "triangle": 12330,
+          "held_samples": 8,
+          "peak_mm": 9.8899
+        },
+        {
+          "id": 6,
+          "tool": "tap",
+          "repeat_of": 5,
+          "triangle": 12330,
+          "held_samples": 8,
+          "peak_mm": 9.8899
+        },
+        {
+          "id": 7,
+          "tool": "push",
+          "repeat_of": 0,
+          "triangle": 12325,
+          "held_samples": 14,
+          "peak_mm": 19.4066
+        },
+        {
+          "id": 8,
+          "tool": "push",
+          "repeat_of": 7,
+          "triangle": 12325,
+          "held_samples": 14,
+          "peak_mm": 19.4066
+        }
+      ],
+      "sha256": "c9c8cd3178363c1b29a0528b67debed481c8799671f9c378e77c86137b85745a"
+    }
+  }
+}

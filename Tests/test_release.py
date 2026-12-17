@@ -1,0 +1,203 @@
+"""Freshly extracted archives only. No studio build cache, capture state, usernames or dev paths."""
+
+from pathlib import Path
+import sys, zipfile, re, stat, os, hashlib
+
+src = Path(sys.argv[1])
+assert src.is_file(), f"No deliverable at {src}"
+print(src.name, src.stat().st_size)
+roots = {
+    "Afterform-0.6.1-Linux.zip": "Afterform-Linux",
+    "Afterform-0.6.1-UE59-source.zip": "Afterform",
+    "AfterformDynamics-0.6.0.zip": "AfterformDynamics",
+}
+name = roots[src.name]
+with zipfile.ZipFile(src) as z:
+    names = z.namelist()
+    assert len(names) == len(set(names))
+    assert not any(x.startswith("/") or ".." in Path(x).parts for x in names)
+    files = {x[len(name) + 1 :] for x in names if not x.endswith("/")}
+    assert all(x.startswith(name + "/") for x in names)
+    for i in z.infolist():
+        if i.is_dir():
+            continue
+        f = i.filename
+        rel = f[len(name) + 1 :]
+        parts = Path(f).parts
+        assert not (
+            set(parts)
+            & {
+                "Saved",
+                "Intermediate",
+                "DerivedDataCache",
+                ".git",
+                ".hermes",
+                ".env",
+                "Local",
+                "__pycache__",
+                ".ruff_cache",
+                "Developers",
+            }
+        ) and not f.endswith((".log", ".pyc", ".pdb", ".sym", ".ini.bak", ".blend1")), f
+        assert not stat.S_ISLNK(i.external_attr >> 16), f
+        stream = z.open(i)
+        prev = b""
+        while chunk := stream.read(2**20):
+            b = prev + chunk
+            prev = b[-112:]
+            for k in (
+                b"Security" + b"Token=",
+                os.fsencode(str(Path.home())) + b"/",
+                b"-----BEGIN " + b"PRIVATE KEY-----",
+                b"Bearer " + b"eyJ",
+                b"/.hermes/" + b"cache/",
+            ):
+                assert k not in b and k.decode().encode("UTF-16LE") not in b, (
+                    f,
+                    "private configuration or development path",
+                )
+        if rel.endswith(".sh"):
+            assert (i.external_attr >> 16) & 0o111, rel
+    if name == "Afterform-Linux":
+        required = [
+            "Play.sh",
+            "Afterform.sh",
+            "READ-ME.txt",
+            "Start.html",
+            "Credits.md",
+            "Afterform/Binaries/Linux/Afterform-Linux-Shipping",
+            "Afterform/Content/Paks/Afterform-Linux.pak",
+            "Afterform/Content/Paks/Afterform-Linux.utoc",
+            "Afterform/Content/Paks/Afterform-Linux.ucas",
+        ]
+        assert (z.getinfo(name + "/" + required[5]).external_attr >> 16) & 0o111
+    elif name == "Afterform":
+        required = [
+            "Afterform.uproject",
+            "Source/Afterform/Interaction.cpp",
+            "Tools/Lab/halter.py", "Tools/Lab/import_halter.py",
+            "Tests/test_halter.py", "Tests/test_halter_live.py", "Tests/test_guide_halter.py",
+            "Content/Lab/Materials/M_Mira_FieldHalterBase.uasset",
+            *[f"SourceArt/Lab/Maps/Mira_Halter{k}.png" for k in ("Base","Rough","Optics","N")],
+            *[f"Content/Lab/Maps/Mira_Halter{k}.uasset" for k in ("Base","Rough","Optics","N")],
+            "Source/Afterform/Framing.cpp",
+            "Source/Afterform/SurfaceLight.cpp",
+            "Source/Afterform/GroomLayer.cpp",
+            "Source/Afterform/Repeat.cpp",
+            "Source/Afterform/StudioGlove.cpp",
+            "Config/DefaultEngine.ini",
+            "Tools/build.sh",
+            "Plugins/AfterformDynamics/AfterformDynamics.uplugin",
+            "Docs/Credits.md",
+            "Docs/Start.html",
+            "README.md",
+            "Content/Hall/L_Gallery.umap",
+            "Content/Studio/L_Torso.umap",
+            "Content/Study/SK_Torso.uasset",
+            "SourceArt/Torso.blend",
+            "Tools/Training/waveforms.json",
+            "Tools/Training/reproduce.sh",
+            "Tools/Lab/fittings.py",
+            "Tests/test_sweep.py",
+            "Tests/test_depth_take.py",
+            "Tests/test_cap_views.py",
+            "Tests/test_forward.py",
+            "Tests/test_repeat.py",
+            "Tests/test_room_cut.py",
+            "Tests/test_pupil_response.py",
+            "Tests/test_step.py",
+            "Tests/test_guide_variants.py",
+            "Tests/test_guide_advance.py",
+            "Tests/test_guide_release.py",
+            "Tests/test_guide_photos.py",
+            "Tests/test_guide_pair_timing.py",
+            "Tests/test_guide_synchrony.py",
+            "Tests/test_guide_handoff.py",
+            "Tests/test_looks_live.py",
+            "Tests/lighting_alignment.py",
+            "Tests/test_relight_guard.py",
+            "Tests/test_moving_lights.py",
+            "Tests/test_comparison_labels.py",
+            "Tests/test_tour_ink.py",
+            "Tests/test_side_profile.py",
+            "Tests/test_side_viewer.py",
+            "Tests/SideProfile.py",
+            "Tools/Release/side_study.py",
+            "Tools/Release/SideStudy.html.in",
+            "Docs/Rebound.html",
+            "Docs/Side/Side.json",
+            "Docs/Side/Trace.csv",
+            *[f"Docs/Side/Side-{n:02d}.png" for n in range(25)],
+            "Tests/tour_contrast.py",
+            "Tests/test_doc_metrics.py",
+            "Tests/test_return_hud.py",
+            "Tests/ReturnTest.cpp",
+            "Source/Afterform/ReturnWindow.h",
+            "Tools/Lab/check_complexion.py",
+            "Tools/Lab/check_cornea.py",
+            "Tests/test_eye_control.py",
+            "Tools/Release/control_takes.py",
+            "Tools/Lab/check_brow_coverage.py",
+            "Tools/Lab/check_lash_coverage.py",
+            "Tools/Release/photo_board.py",
+            "Tools/Release/controls_card.py",
+            "Tests/test_controls_card.py",
+            "Docs/Images/Afterform-Controls.jpg",
+            "Docs/Images/Afterform-Photo.jpg",
+            "Tests/test_guide_axes.py",
+            "Tests/LiveProof.py",
+            "Tests/test_live_proof.py",
+            "Tests/test_live_film.py",
+            "Tests/test_live_evidence.py",
+            "Tools/Release/live_film.py",
+            "Tools/Release/live_evidence.py",
+            "Docs/Validation/Live.json",
+            "Docs/Examples/Live.csv",
+            "Tests/test_quickstart.py",
+            "Tools/Lab/check_aperture.py",
+            "Tools/Lab/check_mist.py",
+            "Tools/Lab/check_strands.py",
+            "Tools/Lab/check_surface.py",
+            "Tools/Release/check_axes.py",
+            "Docs/Examples/DepthSide.csv",
+            "Docs/Examples/Depth.csv",
+        ]
+        for n in ("Mira", "Theo"):
+            required += [f"Content/Motion/{n}." + x for x in ("afm", "afc", "afg")] + [
+                f"Content/Lab/SK_{n}.uasset",
+                f"Content/Lab/Materials/SP_Complexion{n}.uasset",
+                f"SourceArt/Lab/SK_{n}.fbx",
+                f"SourceArt/Lab/SK_{n}.blend",
+                f"Content/Lab/Pool/SM_{n}Cap.uasset",
+                f"SourceArt/Pool/SM_{n}Cap.blend",
+                f"SourceArt/Pool/SM_{n}Cap.fbx",
+                f"Content/Lab/Pool/{n}Mist.uasset",
+                f"SourceArt/Pool/{n}Mist.png",
+                f"Content/Lab/Groom/GR_{n}.uasset",
+                f"Content/Lab/Groom/M_Strand{n}.uasset",
+                f"SourceArt/Groom/GR_{n}.abc",
+                f"SourceArt/Groom/GR_{n}.blend",
+            ]
+            for f in ("Base", "ShortBase", "RaceBase", "SwimBase"):
+                required.extend(
+                    [f"Content/Lab/Materials/M_{n}_Field{f}.uasset", f"SourceArt/Lab/Maps/{n}_{f}.png"]
+                )
+        assert not any("/Binaries/" in f or f.startswith("Binaries/") for f in files)
+    else:
+        required = [
+            "AfterformDynamics.uplugin",
+            "README.md",
+            "Source/AfterformDynamics/AfterformDynamics.Build.cs",
+            "Source/AfterformDynamics/Public/AFNetwork.inl",
+            "Source/AfterformDynamics/Public/AfterformComponent.h",
+            "Source/AfterformDynamics/Public/AfterformContact.h",
+            "Source/AfterformDynamics/Private/AfterformComponent.cpp",
+        ]
+        assert all(not x.startswith(("Content/", "Binaries/", "Intermediate/")) for x in files)
+    assert set(required) <= files, (name, sorted(set(required) - files))
+    print(
+        "PASS",
+        name,
+        len(files),
+        "files, required assets, permissions, paths, streaming CRC and privacy checks",
+    )

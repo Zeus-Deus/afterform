@@ -1,0 +1,10 @@
+# Optional analysis and editor-independent QA. The game itself has no Python dependency.
+numpy>=2.1
+scipy>=1.14
+embreex>=4.0
+pillow>=11
+opencv-python-headless>=4.10
+playwright>=1.50
+python-xlib>=0.33
+fonttools>=4.54
+brotli>=1.1

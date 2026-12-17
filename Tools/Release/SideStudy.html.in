@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Afterform · Grip and rebound</title>
+<style>
+:root{color-scheme:dark;--base:#0b1418;--box:#132025;--fg:#f1f6f7;--mute:#aec1c7;--line:#34464c;--mint:#78e6cf;--warm:#ffbd83;--ink:#071c18}
+*{box-sizing:border-box}html{background:var(--base);color:var(--fg);font:15px/1.48 Inter,'Segoe UI',Arial,sans-serif;font-variant-numeric:tabular-nums}body,h1,p,figure{margin:0}body{padding:0 clamp(14px,3vw,42px) 25px}main{max-width:1180px;margin:auto}button,select{background:var(--box);color:var(--fg);border:1px solid var(--line);border-radius:8px;cursor:pointer;min-height:44px;font:inherit;font-weight:600;line-height:1.13;padding:9px 13px}button:hover,select:hover{border-color:var(--mute);background:#24393e}button:disabled{opacity:.42;cursor:default}button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--warm);outline-offset:3px}button[aria-pressed=true]:not(#play){background:#173932;color:var(--mint);border-color:#549c8c}a{color:var(--mint);text-underline-offset:3px}svg{display:block}.row{display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{display:flex;align-items:center;gap:11px;font-size:17px;font-weight:770;letter-spacing:.07em}.brand svg{color:var(--mint)}header{min-height:68px;border-bottom:1px solid var(--line);margin-bottom:clamp(18px,3vh,34px)}.kicker{color:var(--mute);font-size:12px;font-weight:620;letter-spacing:.08em;text-transform:uppercase}.version{display:inline-block;font-size:12px;color:var(--mute);font-weight:550;letter-spacing:0;border-left:1px solid var(--line);padding-left:12px}.view{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:center;gap:clamp(22px,3.8vw,60px)}figure{min-width:0}.screen{position:relative;overflow:hidden;border-radius:12px;isolation:isolate;aspect-ratio:1;background:#17262c;cursor:ew-resize;touch-action:pan-y}.shot{position:absolute;inset:0;transform-origin:56% 52%}.shot img,.shot svg{position:absolute;inset:0;height:100%;width:100%;display:block;user-select:none;-webkit-user-drag:none}.screen.tight .shot{transform:scale(1.82)}.screen .hud{position:absolute;left:15px;right:15px;bottom:15px;justify-content:flex-end;gap:7px;flex-wrap:wrap}.hud button{background:#081519ed;font-size:14px;border:1px solid #728084;border-radius:7px;box-shadow:0 2px 6px #02050833}.hud button[aria-pressed=true]{background:#0b2621f7;border-color:var(--mint)}[hidden]{display:none!important}.frameid{margin-top:11px;font-size:13px;color:var(--mute)}.frameid b{font-weight:650;color:var(--fg)}.tools{min-width:0}.tools h1{font-size:clamp(27px,3.1vw,39px);line-height:1.12;letter-spacing:-.032em;margin:4px 0 10px}.intro{font-size:15px;color:var(--mute);max-width:51ch}.metric{margin:22px 0 18px;gap:12px;align-items:end}.metric output{font-size:clamp(32px,3.42vw,49px);letter-spacing:-.035em;font-weight:620;color:var(--mint);line-height:1.15}.metric output[data-sign=minus]{color:var(--warm)}.metric small{font-size:20px;color:var(--mute);margin-left:5px}.metric .time{text-align:right;font-size:15px;line-height:1.6}.metric .time strong{font-weight:640;font-size:18px}.metric .time span{white-space:nowrap;color:var(--mute)}.trace{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:11px 0 10px;margin-bottom:14px}.plot{display:grid;grid-template-columns:32px minmax(0,1fr);align-items:stretch;gap:8px;padding-right:6px}.marks{display:flex;flex-direction:column;justify-content:space-between;text-align:right;font-size:12px;padding:3px 0;color:var(--mute)}.axis{position:relative;min-width:0}#graph{width:100%;height:124px;overflow:visible;cursor:crosshair;touch-action:pan-y}.ticks{position:relative;height:21px;color:var(--mute);font-size:12px;margin:4px 5px 0 40px}.ticks .begin{position:absolute;left:0}.ticks .end{position:absolute;right:0}.ticks #release{position:absolute;transform:translateX(-50%);color:var(--fg)}.scrubber{display:grid;grid-template-columns:104px minmax(0,1fr) 92px;align-items:center;gap:12px}#scrub{margin:0;width:100%;min-width:0;height:44px;cursor:pointer;accent-color:var(--mint);touch-action:pan-y}#play{background:var(--mint);border-color:var(--mint);color:var(--ink);display:flex;gap:8px;align-items:center;justify-content:center}#play svg{width:14px;height:14px}#play:hover{background:#aff6e8}#speed{width:100%;padding:8px 7px}.steps{display:grid;grid-template-columns:44px repeat(4,minmax(0,1fr)) 44px;gap:6px;margin-top:8px}.steps button{padding:7px 3px;font-size:14px}.steps svg{width:17px;height:17px;margin:auto}.hint{margin-top:17px;color:var(--mute);font-size:14px}.hint b{color:var(--fg)}.bottom{border-top:1px solid var(--line);margin-top:clamp(20px,3vh,36px);padding-top:8px}details{font-size:14px;color:var(--mute)}summary{cursor:pointer;min-height:44px;padding:11px 0;font-weight:600;color:var(--fg)}.method{display:grid;grid-template-columns:1fr 1fr;gap:15px 34px;padding:5px 0 18px}.method h2{color:var(--fg);font-size:16px;margin:0 0 6px}.method a{display:inline-block;min-height:44px;padding-top:12px}.method kbd{font-family:inherit;font-weight:620;color:var(--fg)}
+@media (min-width:881px) and (max-width:1030px){.steps{grid-template-columns:44px repeat(4,minmax(0,1fr)) 44px;gap:4px}.steps button{font-size:12px}.metric{margin:15px 0}.metric .time{font-size:14px}.metric .time strong{font-size:16px}.view{gap:24px}.intro{font-size:14px}#graph{height:110px}}
+@media (max-width:880px){main{max-width:670px}header{min-height:58px;margin-bottom:16px}.view{display:flex;flex-direction:column;align-items:stretch;gap:0}.tools{display:contents}.tools .top{order:0}.view figure{order:1}.metric{order:2}.trace{order:5;margin:16px 0 0}.scrubber{order:3}.steps{order:4}.hint{order:6}.top h1{font-size:28px}.top .intro{font-size:14px;max-width:none;margin-bottom:13px}.screen{aspect-ratio:1.55;border-radius:9px}.shot{top:50%;bottom:auto;aspect-ratio:1;translate:0 -51%}.metric{margin:13px 0 10px}.metric .time strong{font-size:16px}.metric .time{font-size:14px}.metric output{font-size:36px}.method{grid-template-columns:1fr}.frameid{margin-top:8px}.bottom{margin-top:19px}.hud button{font-size:13px}.screen .hud{right:10px;bottom:10px}.version{display:none}}
+@media(max-width:515px){.brand{font-size:14px;gap:6px}.brand svg{width:25px}header .kicker{font-size:10px;letter-spacing:.04em}.top h1{font-size:25px;margin-bottom:6px}.top .intro{font-size:13px}.screen{aspect-ratio:1.16}.frameid{font-size:12px;gap:6px}.metric .time{font-size:13px}.metric .time strong{font-size:15px}.metric small{font-size:16px}.metric output{font-size:32px}.metric .kicker{font-size:10px}.metric{gap:6px}.scrubber{grid-template-columns:80px minmax(0,1fr) 72px;gap:7px}.scrubber button,.scrubber select{font-size:14px;padding:7px 4px}.steps{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.steps button{font-size:13px}.steps #back,.steps #next{grid-row:2;grid-column:span 2}.steps .arrow{display:flex;justify-content:center;align-items:center;gap:5px}.steps .arrow svg{margin:0}.steps #back:after{content:'Previous frame'}.steps #next:before{content:'Next frame'}.hint{font-size:13px;margin-top:14px}.hud button{font-size:12px;padding:7px 10px}.version{display:none}.trace{padding-top:6px}#graph{height:112px}.marks,.ticks{font-size:11px}.kicker{font-size:11px}.plot{grid-template-columns:26px minmax(0,1fr)}.ticks{margin-left:34px}.method{font-size:13px}}
+@media(max-width:350px){.steps button{font-size:12px}.frameid{font-size:11px}.metric output{font-size:30px}.metric .time{font-size:12px}.brand{font-size:13px}header .kicker{font-size:9px}.hud button{font-size:12px}}
+</style></head>
+<body><main>
+<header class="row"><div class="brand"><svg width="34" height="24" viewBox="0 0 34 24" aria-hidden="true"><path d="M2 21L11 4 M12 21L21 3 M22 21L31 2" stroke="currentColor" stroke-width="4"/></svg>AFTERFORM<span class="version">Movement Lab · 0.6</span></div><div class="kicker">Recorded in Unreal 5.9</div></header>
+<section class="view" aria-label="Side view of a single grab">
+<figure><div class="screen" id="screen"><div class="shot"><img id="scene" alt="Mira in profile on the track, showing the response of the teal training shirt" width="612" height="612" draggable="false"><svg viewBox="0 0 612 612" id="edge" hidden aria-hidden="true"><defs><polyline id="baseline" points="@@EDGE@@" fill="none" stroke-linejoin="round"/></defs><use href="#baseline" stroke="#081619" stroke-width="4.5" stroke-dasharray="6 5"/><use href="#baseline" stroke="#ffffff" stroke-width="2.1" stroke-dasharray="6 5"/></svg></div>
+<div class="row hud"><button id="outline" aria-pressed="false" title="Trace the shirt edge from the last saved frame">Resting outline</button><button id="detail" aria-pressed="false" title="Enlarge the surface at the grip">Zoom in</button></div></div>
+<figcaption class="row frameid"><span><b>Mira</b> · Training · Track</span><span id="step">Frame 01 / 25</span></figcaption></figure>
+<div class="tools">
+<div class="top"><h1>Grip and rebound</h1><p class="intro">Drag across the picture to go from a pull to a press. Watch the shirt spring back after release.</p></div>
+<div class="row metric"><div><div class="kicker">Surface offset</div><output id="offset" aria-label="Signed offset in millimetres">0.0</output><small>mm</small></div><div class="time"><strong id="grip">Held</strong><br><span id="clock"></span></div></div>
+<div class="trace"><div class="plot"><div class="marks" aria-hidden="true"><span>+40</span><span>0</span><span>−40</span></div><div class="axis"><svg id="graph" viewBox="0 0 1000 220" preserveAspectRatio="none" role="img" aria-label="Signed offset over time. Positive is out; negative is in. The dashed line marks release.">
+<defs><clipPath id="above"><rect width="1000" height="110"/></clipPath><clipPath id="below"><rect y="110" width="1000" height="110"/></clipPath></defs>
+<path d="M0 16H1000 M0 204H1000" fill="none" stroke="#30444b" vector-effect="non-scaling-stroke"/><path d="M0 110H1000" stroke="#587179" vector-effect="non-scaling-stroke"/>
+<path id="zero" stroke="#95aab2" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/><path id="positive" stroke="var(--mint)" clip-path="url(#above)" vector-effect="non-scaling-stroke" fill="none" stroke-width="2.6" stroke-linejoin="round"/><path id="negative" stroke="var(--warm)" clip-path="url(#below)" vector-effect="non-scaling-stroke" fill="none" stroke-width="2.6" stroke-linejoin="round"/>
+<path id="cursor" stroke="#e9f4f3" stroke-width="1.1" vector-effect="non-scaling-stroke"/><ellipse id="dot" rx="8" ry="8" fill="white" stroke="#11222a" stroke-width="1.7" vector-effect="non-scaling-stroke"/></svg></div></div>
+<div class="ticks"><span class="begin" id="begin"></span><span id="release">Release</span><span class="end" id="end"></span></div></div>
+<div class="scrubber"><button id="play" type="button" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" id="glyph" d="M3 1L15 8L3 15Z"/></svg><span id="playLabel">Play</span></button><input id="scrub" type="range" min="0" max="24" step="1" value="0" aria-label="Review the 25 recorded frames"><select id="speed" aria-label="Playback speed"><option value="0.1">0.1×</option><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1">1×</option></select></div>
+<div class="steps"><button id="back" class="arrow" aria-label="Previous frame" title="Previous frame (left arrow)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 3v14 M16 4L8 10L16 16Z" stroke="currentColor" stroke-width="1.8" fill="currentColor"/></svg></button><button id="pull">Pull</button><button id="press">Press</button><button id="bounce">Rebound</button><button id="rest">At rest</button><button id="next" class="arrow" aria-label="Next frame" title="Next frame (right arrow)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 3v14 M4 4L12 10L4 16Z" stroke="currentColor" stroke-width="1.8" fill="currentColor"/></svg></button></div>
+<p class="hint" id="result">Positive means outward. Negative means inward. The surface settled below 1 mm of travel <b id="timeToSettle"></b> after release.</p>
+</div></section>
+<div class="bottom"><details id="info"><summary>How to try this in the game · Recording details</summary><div class="method"><div><h2>Try a grab</h2><p>Press <kbd>G</kbd>. Hold the left mouse button on the athlete. Press <kbd>X</kbd> to focus, then right-drag to turn the camera. Scroll up to pull outward or down to press inward. Hold <kbd>Ctrl</kbd> to hide the hand. Pause with <kbd>P</kbd>, release the mouse, then press <kbd>F5</kbd> to advance one frame at a time. <kbd>F9</kbd> saves a clean image.</p></div>
+<div><h2>What you’re seeing</h2><p>This is playback, not live 3D. A mouse and keyboard test moved the camera before pausing and reversed the grip while paused. Each step is 1/30 s of simulation. The 25 images are lossless crops of the player’s PNGs. The graph shows all 97 samples from the first image to the last. The dashed resting edge follows the shirt in the last frame.</p>
+<p style="margin-top:9px">The clock reads zero when you let go. The offset shows how far the selected point moves out or in. It’s settled when it stays less than 1 mm from its starting position, including any sideways motion. The numbers describe the animation, not a real person or the strength of a grip. <span id="conditions"></span></p><a id="file" download="Afterform-Side.csv" href="data:text/csv;base64,@@CSV@@">Download the original CSV</a></div></div></details></div>
+</main><script>
+'use strict';
+const take=@@DATA@@;
+const $=id=>document.getElementById(id), max=take.shots.length-1, span=take.signal.length-1;
+const jumps={pull:0,press:12,bounce:14,rest:24};
+const x=i=>i*1000/span,y=v=>110-v*2.35,vLine=v=>`M${v} 1V219`;
+const ms=i=>Math.round((i-take.release)*1000/120);
+const curve=take.signal.map((v,i)=>(i?'L':'M')+x(i)+' '+y(v)).join(' ');
+for(const el of ['positive','negative'])$(el).setAttribute('d',curve);
+$('zero').setAttribute('d',vLine(x(take.release)));$('release').style.left=(100*take.release/span)+'%';
+$('begin').textContent=`−${Math.abs(ms(0))} ms`;$('end').textContent=`+${ms(span)} ms`;
+$('timeToSettle').textContent=take.ms+' ms';$('conditions').textContent=`Firmness ${take.firmness} / 100 · Force slider ${take.force} / 100.`;
+const frameBuffer=take.shots.map(src=>{let img=new Image();img.src=src;return img});
+let frame=0,playing=false,task=0;
+function show(n){
+ frame=Math.max(0,Math.min(max,Math.round(n)));const tick=frame*4,mm=take.signal[tick],time=ms(tick);
+ $('scene').src=frameBuffer[frame].src;$('step').textContent=`Frame ${String(frame+1).padStart(2,'0')} / ${max+1}`;
+ $('scrub').value=frame;$('offset').textContent=Math.abs(mm)<.05?'0.0':(mm<0?'−':'+')+Math.abs(mm).toFixed(1);
+ $('offset').dataset.sign=mm<=-.05?'minus':'plus';$('grip').textContent=tick<take.release?'Held':'Released';
+ $('clock').textContent=`${Math.abs(time)} ms ${time<0?'before':'after'} release`;
+ $('scrub').setAttribute('aria-valuetext',`${$('step').textContent}, ${$('offset').textContent} mm, ${$('clock').textContent}`);
+ $('cursor').setAttribute('d',vLine(x(tick)));$('dot').setAttribute('cx',x(tick));$('dot').setAttribute('cy',y(mm));$('dot').dataset.row=take.first+tick;
+ $('back').disabled=frame===0;$('next').disabled=frame===max;
+ for(const [id,f] of Object.entries(jumps))$(id).setAttribute('aria-pressed',String(frame===f));
+}
+function play(on){
+ clearTimeout(task);playing=on;$('play').setAttribute('aria-pressed',String(on));$('playLabel').textContent=on?'Pause':(frame===max?'Replay':'Play');
+ $('glyph').setAttribute('d',on?'M3 2H7V14H3Z M10 2H14V14H10Z':'M3 1L15 8L3 15Z');
+ if(!on)return;
+ if(frame===max)show(0);
+ const start=performance.now(),from=frame,unit=1000/(30*Number($('speed').value));
+ function advance(){if(!playing)return;show(frame+1);if(frame===max){play(false);return}task=setTimeout(advance,Math.max(1,start+(frame+1-from)*unit-performance.now()))}
+ task=setTimeout(advance,unit);
+}
+function go(n){show(n);play(false)}
+for(const [id,n] of Object.entries(jumps))$(id).onclick=()=>go(n);
+$('play').onclick=()=>play(!playing);$('scrub').oninput=e=>go(+e.target.value);$('back').onclick=()=>go(frame-1);$('next').onclick=()=>go(frame+1);
+$('speed').onchange=()=>{if(playing)play(true)};
+function toggle(id,fn){$(id).onclick=()=>{const on=$(id).getAttribute('aria-pressed')!=='true';$(id).setAttribute('aria-pressed',String(on));fn(on)}}
+toggle('outline',on=>{if(on)$('edge').removeAttribute('hidden');else $('edge').setAttribute('hidden','')});
+toggle('detail',on=>{$('screen').classList.toggle('tight',on);$('detail').textContent=on?'Zoom out':'Zoom in'});
+// Keep the plotted frame round at any viewport width.
+function sizeDot(){
+ const rect=$('graph').getBoundingClientRect();
+ if(rect.width>0 && rect.height>0){$('dot').setAttribute('rx',5000/rect.width);$('dot').setAttribute('ry',1100/rect.height)}
+}
+new ResizeObserver(sizeDot).observe($('graph'));sizeDot();
+let drag=null;
+$('screen').onpointerdown=e=>{
+ if(!e.isPrimary || e.button!==0 || e.target.closest('button'))return;
+ const screen=$('screen');screen.setPointerCapture(e.pointerId);
+ drag={id:e.pointerId,x:e.clientX,from:frame,w:screen.getBoundingClientRect().width};play(false);
+};
+$('screen').onpointermove=e=>{if(drag && drag.id===e.pointerId)go(drag.from+(e.clientX-drag.x)*max/drag.w)};
+$('screen').onlostpointercapture=()=>{drag=null};
+let chartPointer=null;
+function seek(e){const r=$('graph').getBoundingClientRect();go((e.clientX-r.left)*max/r.width)}
+$('graph').onpointerdown=e=>{if(!e.isPrimary || e.button!==0)return;chartPointer=e.pointerId;$('graph').setPointerCapture(e.pointerId);seek(e)};
+$('graph').onpointermove=e=>{if(e.pointerId===chartPointer)seek(e)};
+$('graph').onlostpointercapture=()=>{chartPointer=null};
+document.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.target.matches('select,input'))return;
+ if(['ArrowRight','ArrowLeft','Home','End'].includes(e.key)){e.preventDefault();go(e.key==='Home'?0:e.key==='End'?max:frame+(e.key==='ArrowRight'?1:-1))}
+ if(e.code==='Space'&&!e.target.matches('button,summary,a')){e.preventDefault();play(!playing)}
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)play(false)});go(0);
+</script></body></html>
