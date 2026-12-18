@@ -1,4 +1,6 @@
 #include "CoreMinimal.h"
+
+#include <limits>
 #include "Engine/World.h"
 #include "Modules/ModuleManager.h"
 #include "UObject/UObjectGlobals.h"
@@ -37,8 +39,9 @@ public:
         VERIFY_LAYER(UAfterformTouchLibrary::PressureOffset(Pads, Centre, Up, 0.f).IsNearlyZero());
         VERIFY_LAYER(UAfterformTouchLibrary::PressureOffset(Pads, FVector(NAN, 0, 0), Up, 3.f).IsNearlyZero());
         VERIFY_LAYER(UAfterformTouchLibrary::PressureOffset(Pads, Centre, FVector(0, NAN, 1), 3.f).IsNearlyZero());
-        VERIFY_LAYER(UAfterformTouchLibrary::PressureOffset(Pads, Centre, Up, TNumericLimits<float>::Infinity())
-                         .IsNearlyZero());
+        VERIFY_LAYER(
+            UAfterformTouchLibrary::PressureOffset(Pads, Centre, Up, std::numeric_limits<float>::infinity())
+                .IsNearlyZero());
         VERIFY_LAYER(UAfterformTouchLibrary::StaticClass()->FindFunctionByName(TEXT("FingerContacts")));
         UE_LOG(LogTemp, Display, TEXT("TOUCH PASS %s pads=%d contact=%.3fcm"), *World->GetPackage()->GetName(),
                Pads.Num(), Push.Z);
