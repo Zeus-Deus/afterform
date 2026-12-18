@@ -117,6 +117,11 @@ public:
     bool bFibreDetail = true, bStrandSupport = false;
     int32 StrandFrames = 0;
     uint32 CurveCounts[2] = {};
+    // The optional demonstration owns no persistent player settings.
+    TSharedPtr<struct FShoreLab> Shore;
+    UPROPERTY(Transient) TArray<TObjectPtr<UObject>> ShoreObjects;
+    bool OpenShore(int32 Mode);
+    void CloseShore();
     void InitFibreLayer();
     void UpdateFibreLayer();
     int32 CapMask = 5; // racing on, practice off, independently per athlete
@@ -334,6 +339,7 @@ private:
     bool bLastDown = false, bLastRight = false, bDirty = false;
     FVector2D LastMouse = {0, 0};
     TArray<int32> AnchorIndices;
+    friend struct FShoreLab;
     TArray<FVector> JointPositions;
     float LastShape[7] = {};
     float Blink = 0, Flinch = 0;

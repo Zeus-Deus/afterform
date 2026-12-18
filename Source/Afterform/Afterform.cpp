@@ -1,3 +1,178 @@
 #include "CoreMinimal.h"
 #include "Modules/ModuleManager.h"
-IMPLEMENT_PRIMARY_GAME_MODULE(FDefaultGameModuleImpl, Afterform, "Afterform");
+#if AF_WITH_RELAY && __has_include("PlayRelayPawn.h")
+#include "PlayRelayPawn.h"
+#include "ShoreLab.h"
+#endif
+
+// Development-only player actions. No console, file paths, raw keys or editor commands.
+class FAfterformGame : public FDefaultGameModuleImpl
+{
+#if defined(PLAYRELAY_PAWN_EXTENSIONS)
+    FDelegateHandle Registered;
+    static void RegisterLab(APawn& Pawn, PlayRelay::FPawnWorld& Driver, PlayRelay::FSession& Session)
+    {
+        using namespace PlayRelay;
+        TWeakObjectPtr<ALabPawn> Weak(Cast<ALabPawn>(&Pawn));
+        if (!Weak.IsValid())
+            return;
+        Driver.Objective = [Weak]() -> FString
+        {
+            if (Weak.IsValid() && Weak->Shore)
+                return Weak->Shore->Status();
+            if (const auto* L = Weak.Get())
+                return FString::Printf(
+                    TEXT("%s | studio %d | %s | %s | %s"), L->Athlete ? TEXT("Theo") : TEXT("Mira"), L->Stage,
+                    !L->Tissue->bSimulate ? TEXT("animation")
+                    : L->Tissue->bNeural  ? TEXT("neural")
+                                          : TEXT("spring"),
+                    L->bPaused ? TEXT("paused") : TEXT("playing"), L->bLoading ? TEXT("warming") : TEXT("ready"));
+            return TEXT("No athlete");
+        };
+        FMechanic Lab{
+            TEXT("afterform.lab"),
+            1,
+            {{TEXT("studio"),
+              TEXT("Choose a Movement Lab location"),
+              true,
+              TEXT("choice"),
+              {TEXT("track"), TEXT("gym"), TEXT("deck"), TEXT("cove")}},
+             {TEXT("lab_view"),
+              TEXT("Frame the selected athlete"),
+              true,
+              TEXT("choice"),
+              {TEXT("front"), TEXT("side"), TEXT("back"), TEXT("portrait"), TEXT("panel")}},
+             {TEXT("transport"),
+              TEXT("Control the lab clock or movement"),
+              true,
+              TEXT("choice"),
+              {TEXT("pause"), TEXT("play"), TEXT("frame"), TEXT("walk"), TEXT("run"), TEXT("idle"), TEXT("jump")}},
+             {TEXT("response"),
+              TEXT("Select a tissue path"),
+              true,
+              TEXT("choice"),
+              {TEXT("neural"), TEXT("spring"), TEXT("animation")}},
+             {TEXT("study"),
+              TEXT("Enter or restart a Waterline study, or return to the lab"),
+              true,
+              TEXT("choice"),
+              {TEXT("exit"), TEXT("fasteners"), TEXT("hair"), TEXT("pressure"), TEXT("stride"), TEXT("return")}},
+             {TEXT("pattern"),
+              TEXT("Mira in Fasteners: fit the stock vest or the exported two-bone cape"),
+              true,
+              TEXT("choice"),
+              {TEXT("vest"), TEXT("cape")}},
+             {TEXT("seam"),
+              TEXT("In Waterline, choose a closure, apply the test pull, or restore the seam"),
+              true,
+              TEXT("choice"),
+              {TEXT("zip"), TEXT("tie"), TEXT("tear"), TEXT("pull"), TEXT("reset")}},
+             {TEXT("layers"),
+              TEXT("Waterline: select live or animation-only, or toggle a named layer"),
+              true,
+              TEXT("choice"),
+              {TEXT("animation"), TEXT("live"), TEXT("cloth"), TEXT("guides"), TEXT("water"), TEXT("tissue"),
+               TEXT("wind"), TEXT("soak"), TEXT("feedback"), TEXT("shell"), TEXT("transmission"), TEXT("debug")}},
+             {TEXT("profile"),
+              TEXT("Choose maximum physics detail in Waterline"),
+              true,
+              TEXT("choice"),
+              {TEXT("lite"), TEXT("balanced"), TEXT("hero")}},
+             {TEXT("lens"),
+              TEXT("Choose a Waterline camera"),
+              true,
+              TEXT("choice"),
+              {TEXT("follow"), TEXT("front"), TEXT("side"), TEXT("rear"), TEXT("detail"), TEXT("face"),
+               TEXT("surface")}},
+             {TEXT("athlete"),
+              TEXT("Select a fitted athlete"),
+              true,
+              TEXT("choice"),
+              {TEXT("mira"), TEXT("theo")}}},
+            [Weak](IWorld& World, const FString& Name, const FString& Target) -> PlayRelay::FEvent
+            {
+                auto* L = Weak.Get();
+                if (!L || !static_cast<FPawnWorld&>(World).CanAct() || !L->bReady || L->bLoading || L->bCapture
+                    || L->bDemo || L->bTest)
+                    return PlayRelay::FEvent::Refuse(TEXT("input_blocked"), Target);
+                if (Name == TEXT("study"))
+                {
+                    if (Target != TEXT("return") && Target != TEXT("exit") && Target != TEXT("fasteners")
+                        && Target != TEXT("hair") && Target != TEXT("pressure") && Target != TEXT("stride"))
+                        return PlayRelay::FEvent::Refuse(TEXT("invalid_target"), Target);
+                    if (Target == TEXT("return"))
+                    {
+                        if (!L->Shore)
+                            return PlayRelay::FEvent::Refuse(TEXT("not_in_study"), Target);
+                        L->CloseShore();
+                    }
+                    else if (!L->OpenShore(Target == TEXT("exit")        ? 0
+                                           : Target == TEXT("fasteners") ? 1
+                                           : Target == TEXT("hair")      ? 2
+                                           : Target == TEXT("pressure")  ? 3
+                                                                         : 4))
+                        return PlayRelay::FEvent::Refuse(TEXT("study_unavailable"), Target);
+                }
+                else if (L->Shore)
+                {
+                    if (!L->Shore->Relay(Name, Target))
+                        return PlayRelay::FEvent::Refuse(TEXT("not_available_here"), Target);
+                }
+                else if (Name == TEXT("studio"))
+                {
+                    if (Target != TEXT("track") && Target != TEXT("gym") && Target != TEXT("deck")
+                        && Target != TEXT("cove"))
+                        return PlayRelay::FEvent::Refuse(TEXT("invalid_target"), Target);
+                    L->Act(Target == TEXT("track")  ? 39
+                           : Target == TEXT("gym")  ? 40
+                           : Target == TEXT("deck") ? 41
+                                                    : 42);
+                }
+                else if (Name == TEXT("lab_view"))
+                {
+                    if (Target != TEXT("front") && Target != TEXT("side") && Target != TEXT("back")
+                        && Target != TEXT("portrait") && Target != TEXT("panel"))
+                        return PlayRelay::FEvent::Refuse(TEXT("invalid_target"), Target);
+                    L->Act(Target == TEXT("front")      ? 46
+                           : Target == TEXT("side")     ? 47
+                           : Target == TEXT("back")     ? 48
+                           : Target == TEXT("portrait") ? 57
+                                                        : 19);
+                }
+                else if (Name == TEXT("athlete"))
+                    L->Act(Target == TEXT("theo") ? 11 : 10);
+                else if (Name == TEXT("transport"))
+                {
+                    if (Target == TEXT("pause") || Target == TEXT("play"))
+                    {
+                        if (L->bPaused != (Target == TEXT("pause")))
+                            L->Act(21);
+                    }
+                    else
+                        L->Act(Target == TEXT("frame")  ? 68
+                               : Target == TEXT("walk") ? 13
+                               : Target == TEXT("run")  ? 14
+                               : Target == TEXT("idle") ? 12
+                                                        : 15);
+                }
+                else if (Name == TEXT("response"))
+                {
+                    if (L->Tissue->bSimulate != (Target != TEXT("animation")))
+                        L->Act(16);
+                    if (L->Tissue->bSimulate && L->Tissue->bNeural != (Target == TEXT("neural")))
+                        L->Act(27);
+                }
+                else
+                    return PlayRelay::FEvent::Refuse(TEXT("unsupported"), Target);
+                return PlayRelay::FEvent{TEXT("selected"), Target, {}, Name};
+            }};
+        if (!Session.Register(MoveTemp(Lab)))
+            UE_LOG(LogTemp, Error, TEXT("AF failed to register lab controls"));
+    }
+
+public:
+    virtual void StartupModule() override { Registered = PlayRelay::OnPawnBinding().AddStatic(&RegisterLab); }
+    virtual void ShutdownModule() override { PlayRelay::OnPawnBinding().Remove(Registered); }
+#endif
+};
+IMPLEMENT_PRIMARY_GAME_MODULE(FAfterformGame, Afterform, "Afterform");

@@ -57,6 +57,14 @@ try:
         if Path("/tmp/.X11-unix/X" + str(idno)).exists():
             break
         time.sleep(0.025)
+    if server.poll() is not None or not Path("/tmp/.X11-unix/X" + str(idno)).exists():
+        raise RuntimeError("Private display failed to initialize")
+    if os.getenv("AF_TEST") in ("waterline", "waterline_live"):
+        # Tools/view.sh emits WIDTH and HEIGHT before the forced -ResX/-ResY.
+        # An inherited film resolution can be taller than our private display.
+        env.update(WIDTH="1440", HEIGHT="810")
+        layout=os.getenv("AF_LAYOUT","us");assert layout in ("us","be")
+        subprocess.run(["setxkbmap","-display",newdisplay,"-model","pc105","-layout",layout],check=True,env=env)
     d = display.Display(newdisplay)
     root = d.screen().root
     with open(dest / "game.log", "w") as stream:
@@ -158,13 +166,21 @@ try:
             d.sync()
             time.sleep(0.46)
 
-        for i in range(10):
+        # A visible X window can precede UE's first rendered frame by tens of seconds on a cold cache.
+        for i in range(60):
+            if game.poll() is not None or server.poll() is not None:
+                raise RuntimeError("Private player exited before first frame")
             time.sleep(1.0)
             screen = snap("load%02d" % i)
             avg = screen.crop((w // 3, 200, w - 230, h - 142)).resize((1, 1)).getpixel((0, 0))
             if sum(avg) > 160:
                 break
+        else:
+            raise RuntimeError("No rendered player image; not sending inputs")
         time.sleep(1.25)
+        if os.getenv("AF_TEST") in ("waterline", "waterline_live"):
+            geo=window.get_geometry();left,top,w,h=geo.x,geo.y,geo.width,geo.height
+            assert (w,h)==(1440,810) and left>=0 and top>=0 and left+w<=1600 and top+h<=900,geo
         snap("start")
 
         def click(x, y):
@@ -195,6 +211,14 @@ try:
             snap(label + "After")
 
         subset = os.getenv("AF_TEST", "all")
+        if subset == "waterline_live":
+            sys.path.insert(0, str(BASE / "Tests/Shore"))
+            from live_input import record
+            record(d, window, game, dest, server, newdisplay, BIN, mouse, key)
+        if subset=="waterline":
+            sys.path.insert(0,str(BASE/"Tests/Shore"))
+            from player_input import exercise
+            exercise(d,window,game,dest,w,h,snap,mouse,click,key,layout)
         if subset in ("halter", "halter_restore"):
             def photo_kit(label):
                 mouse(1110,345)

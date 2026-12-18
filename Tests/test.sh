@@ -12,3 +12,6 @@ ${CXX:-clang++} -std=c++20 -O2 -Wall -Wextra -Werror -IPlugins/AfterformDynamics
 Saved/Lab/TestLoad
 ${CXX:-clang++} -std=c++20 -O2 -Wall -Wextra -Werror -ISource/Afterform Tests/ReturnTest.cpp -o Saved/Lab/TestReturn
 Saved/Lab/TestReturn
+${CXX:-clang++} -std=c++20 -O2 -Wall -Wextra -Werror -IPlugins/AfterformCore/Source/AfterformCore/Public \
+    -IPlugins/AfterformCloth/Source/AfterformCloth/Public Tests/Shore/CordContact.cpp -o Saved/Lab/TestCordContact
+Saved/Lab/TestCordContact

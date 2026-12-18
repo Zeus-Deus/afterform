@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data:; media-src blob:; base-uri 'none'; form-action 'none'">
+<title>Waterline · Afterform 0.7.0 · Recorded comparisons</title>
+<style>
+/* @@LICENSE@@ */
+@font-face{font-family:Afterform;src:url(data:font/ttf;base64,@@FONT@@) format('truetype');font-weight:100 900;font-display:swap}
+:root{color-scheme:dark;--base:#0b1418;--panel:#142329;--line:#34474a;--cream:#f6f2e7;--mute:#aec1c2;--teal:#83e5cf;--coral:#ffa28c;--mono:'SFMono-Regular',Consolas,'Liberation Mono',monospace}
+*{box-sizing:border-box}
+body{margin:0 auto;width:min(93%,1460px,max(1010px,147svh));color:var(--cream);background:var(--base);font:15px/1.53 Afterform,Arial,sans-serif;font-variant-numeric:tabular-nums;padding-bottom:24px}
+button,input,select{font:inherit;color:inherit;cursor:pointer;margin:0;padding:0;min-height:44px;min-width:44px;background:transparent;border:none}
+button:hover,select:hover{background:#213237}
+:focus-visible{outline:2px solid var(--coral);outline-offset:3px}
+[hidden]{display:none!important}
+header,.brand,h1,.kicker,nav button,.controls,.shortcuts{display:flex;align-items:center}
+header{justify-content:space-between;padding:clamp(16px,2.4svh,32px) 0;border-bottom:1px solid var(--line);gap:8px}
+h1,h2,h3,p,dl,dd{margin:0}
+h1{font:italic 32px/1 Georgia,'Liberation Serif',serif;gap:17px}
+.brand{gap:10px;font:780 19px/1 Afterform,Arial,sans-serif;letter-spacing:.045em;border-right:1px solid #536365;padding-right:17px}
+.brand svg,.kicker svg{color:var(--teal)}
+small,.eyebrow,.kicker{font:600 11px/1.4 Afterform,Arial,sans-serif;letter-spacing:.13em;text-transform:uppercase;color:var(--mute)}
+small{letter-spacing:.06em;margin-left:-7px;align-self:end;margin-bottom:3px}
+.kicker{gap:10px}
+nav{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border-bottom:1px solid var(--line);margin-bottom:clamp(16px,2.7svh,34px)}
+nav button{gap:clamp(8px,1vw,16px);padding:clamp(10px,1.7svh,18px) 10px;color:var(--mute);font-weight:560;text-align:left;line-height:1.2}
+nav img{width:clamp(56px,5.1vw,80px);height:auto;aspect-ratio:10/7;border-radius:4px;opacity:.76}
+nav button:hover img,nav [aria-pressed=true] img{opacity:1}
+nav [aria-pressed=true]{color:var(--teal);box-shadow:inset 0 -3px var(--teal);background:#122328}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(280px,26%,370px);gap:clamp(24px,3vw,54px);align-items:start}
+.player{min-width:0}
+#deck{border-radius:8px;background:var(--panel);overflow:hidden;box-shadow:0 0 0 1px #28383c}
+.stage{display:grid;position:relative;background:#0f191d}
+video{display:block;width:100%;aspect-ratio:1.54;object-fit:contain;cursor:pointer}
+#notice{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:16px;background:var(--panel);pointer-events:none}
+.controls{gap:15px;padding:12px 16px;border-top:1px solid var(--line)}
+.controls button{display:grid;place-items:center;border-radius:50%}
+#play{background:var(--teal);color:#11201e}
+#play:hover{background:#b4ffed}
+#clock{font:500 13px/1 var(--mono);white-space:nowrap}
+#duration,.shortcuts{color:var(--mute)}
+#seek{flex:1;min-width:0;width:100%;accent-color:var(--teal);touch-action:none}
+select{font-size:14px;font-weight:600;background:var(--panel);border-radius:4px;padding:0 6px}
+#deck:fullscreen{display:flex;flex-direction:column;border-radius:0}
+#deck:fullscreen .stage{flex:1;min-height:0}
+#deck:fullscreen video{position:absolute;height:100%}
+.shortcuts{gap:10px;justify-content:center;margin-top:16px;font-size:12px}
+kbd{display:inline-block;font:600 12px/1.55 var(--mono);padding:0 5px;color:var(--cream);border:1px solid #485d61;border-radius:4px;min-width:21px;text-align:center;background:#18262b}
+.shortcuts kbd:nth-of-type(2){margin-left:10px}
+.touch{display:none}
+@media(pointer:coarse){
+  .touch{display:block;color:var(--mute);font-size:12px;text-align:center;margin-top:12px}
+  .player .shortcuts{margin-top:7px}
+}
+.eyebrow{color:var(--teal);margin-top:8px}
+h2{font:normal clamp(38px,3.8vw,60px)/1.07 Georgia,'Liberation Serif',serif;letter-spacing:-.036em;margin:10px 0 14px}
+#note{color:var(--mute);text-wrap:pretty;max-width:47ch}
+dl{margin-top:20px}
+dl>div{display:grid;grid-template-columns:68px auto;align-items:baseline;margin:8px 0}
+dt{color:var(--teal);font:600 11px/1.4 Afterform,Arial,sans-serif;text-transform:uppercase;letter-spacing:.11em}
+dl>div+div dt{color:var(--coral)}
+dl>div:nth-child(2):not(:last-child) dt{color:#8accf7}
+dd{font-weight:560;font-size:15px}
+.live{margin-top:clamp(24px,4svh,50px);border-top:1px solid var(--line);padding-top:22px}
+h3{font-size:18px;font-weight:610;letter-spacing:-.02em}
+code{display:block;font:14px/1.6 var(--mono);color:var(--teal);margin:10px 0 14px;user-select:all}
+code::before{content:'$ ';color:var(--mute)}
+.live p{font-size:14px;color:var(--mute);line-height:1.96;text-wrap:pretty}
+#common{margin-top:12px}
+@media (max-width:1080px),(max-height:760px){
+  header{padding:13px 0}
+  nav{margin-bottom:16px}
+  nav button{padding:10px 7px;gap:10px;font-size:14px}
+  nav img{width:55px}
+  .controls{gap:10px;padding:8px 12px}
+  .live{margin-top:20px;padding-top:16px}
+  h2{font-size:38px}
+  dl{margin-top:14px}
+}
+@media (max-width:940px){
+  body{max-width:800px}
+  main{grid-template-columns:100%;gap:24px}
+  aside{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+  .live,.eyebrow{margin-top:0}
+  .live{border:0;padding:0}
+  nav img{width:44px}
+  .shortcuts{margin-top:12px}
+}
+@media (min-width:721px){
+  nav{grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:16px}
+  nav button{padding:5px 9px;gap:12px}
+  nav img{width:53px}
+  video{max-height:calc(100svh - 290px)}
+  #deck:fullscreen video{max-height:none}
+}
+@media (min-width:721px) and (max-width:880px){
+  nav img{width:45px}
+  nav button{gap:7px;padding:4px 5px;font-size:13px}
+}
+@media (min-width:1350px) and (min-height:800px){
+  nav{grid-template-columns:repeat(8,minmax(0,1fr))}
+  nav button{font-size:14px;gap:8px;padding:12px 6px}
+  nav img{width:48px}
+  video{max-height:calc(100svh - 265px)}
+}
+@media (max-width:720px){
+  body{width:94%;font-size:14px}
+  .brand{gap:6px;padding-right:11px;font-size:15px}
+  .brand svg{width:25px;height:23px}
+  h1{gap:11px;font-size:26px}
+  small{font-size:10px;margin-bottom:2px;margin-left:-4px}
+  .kicker{font-size:10px;letter-spacing:.08em}
+  .kicker svg{display:none}
+  nav{grid-auto-flow:row;grid-template-columns:1fr 1fr;margin-bottom:12px}
+  nav button{padding:6px;gap:9px;font-size:13px}
+  nav button{min-height:44px;padding-block:4px}
+  nav img{width:49px}
+  aside{grid-template-columns:1fr;gap:20px;padding:0 6px}
+  h2{margin:6px 0 10px;font-size:35px}
+  #note{max-width:none}
+  dl>div{margin:4px 0}
+  dl>div:last-child{margin-bottom:0}
+  dd{font-size:14px}
+  .live{border-top:1px solid var(--line);padding-top:16px}
+}
+@media (max-width:540px){
+  .kicker{display:none}
+  h1{width:100%}
+  small{margin-left:auto}
+  .eyebrow::after{content:'  ·  Recorded playback';color:var(--mute)}
+  .controls{display:grid;grid-template-columns:auto 1fr auto auto;gap:0 8px;padding:0 10px 9px}
+  #seek{grid-row:1;grid-column:1/-1}
+  #clock{font-size:12px;justify-self:center}
+  .shortcuts{gap:6px;font-size:11px}
+  .shortcuts kbd:nth-of-type(2){margin-left:4px}
+  header{padding-block:12px}
+}
+@media (max-width:380px){
+  .brand{font-size:13px;padding-right:8px}
+  h1{gap:8px;font-size:23px}
+  nav button{font-size:12px;gap:6px;padding-inline:4px}
+  nav img{width:38px}
+  .controls{padding-inline:7px;column-gap:4px}
+  select{padding-inline:2px}
+  #clock{font-size:11px}
+}
+@media (orientation:landscape) and (max-height:520px){
+  body{max-width:820px}
+  video{max-height:calc(100svh - 72px)}
+  #deck:fullscreen video{max-height:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="brand"><svg viewBox="0 0 40 30" width="34" height="28" fill="none" aria-hidden="true"><path d="M3 27 12 9M14 27 24 6M25 27 36 3" stroke="currentColor" stroke-width="5.1"/></svg>AFTERFORM</span>Waterline <small>0.7.0</small></h1>
+  <span class="kicker"><svg width="21" height="18" viewBox="0 0 21 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="1" y="1" width="19" height="16" rx="2"/><path d="M5 1v16M16 1v16M1 6h4m11 0h4M1 12h4m11 0h4"/></svg>Recorded comparisons</span>
+</header>
+<nav aria-label="Recordings"></nav>
+<main>
+  <section class="player" aria-label="Recording player">
+    <div id="deck">
+      <div class="stage">
+        <video playsinline muted preload="auto" aria-describedby="note sides"></video>
+        <p id="notice" role="status">Loading recording…</p>
+      </div>
+      <div class="controls">
+        <button id="play" aria-label="Play" aria-keyshortcuts="Space"><svg width="22" height="22" viewBox="0 0 22 22" fill="currentColor" aria-hidden="true"><path id="symbol" d="M6 3L19 11 6 19Z"/></svg></button>
+        <div id="clock"><span id="elapsed">0:00</span><span id="duration"></span></div>
+        <input id="seek" type="range" min="0" max="1" step="any" value="0" aria-label="Playback position" aria-keyshortcuts="ArrowLeft ArrowRight">
+        <select id="speed" aria-label="Playback speed" title="Playback speed">
+          <option value="0.25">0.25×</option><option value="0.5">0.5×</option><option selected value="1">1×</option><option value="1.5">1.5×</option>
+        </select>
+        <button id="expand" aria-label="Full screen" title="Full screen"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 7V2h5m6 0h5v5M2 13v5h5m6 0h5v-5"/></svg></button>
+      </div>
+    </div>
+    <p class="touch">Tap the video to pause or play. Drag the timeline to scrub.</p>
+    <p class="shortcuts"><kbd>Space</kbd> Play / pause <kbd>←</kbd><kbd>→</kbd> Seek 1 s</p>
+    <noscript>Enable JavaScript to play the embedded recordings.</noscript>
+  </section>
+  <aside aria-label="Study notes">
+    <section aria-live="polite" aria-atomic="true">
+      <p class="eyebrow" id="study"></p>
+      <h2></h2>
+      <p id="note"></p>
+      <dl id="sides"></dl>
+    </section>
+    <section class="live">
+      <h3>Try it live on Linux</h3>
+      <code></code>
+      <p id="keys"></p>
+      <p id="common"><kbd>H</kbd> Hide or restore panels<br><kbd>F10</kbd> Return to Movement Lab</p>
+    </section>
+  </aside>
+</main>
+@@MEDIA@@
+<script>
+'use strict';
+const previews = @@PREVIEWS@@;
+const fasteners = '<kbd>K</kbd> Drawcord &nbsp; <kbd>J</kbd> Zip &nbsp; <kbd>U</kbd> Tear<br>Drag a cord end, the tab or the fabric.<br><kbd>Backspace</kbd> Reattach';
+const studies = {
+  'Waterline-compare': {
+    title:'Pool exit', sides:['Animation only', 'Live cloth, hair and water'],
+    note:'Compare the water around Mira’s shoulders, then the wet hem and tracks on the deck. The left side is animation only, not a Chaos comparison.',
+    keys:'<kbd>B</kbd> Toggle reference<br><kbd>8</kbd> Dive view &nbsp; <kbd>R</kbd> Restart'
+  },
+  'Cord-study': {
+    title:'Drawcord', note:'Follow the two cord ends as the tie comes loose. Watch how they swing and settle against the fabric. The bow is a release latch, not a simulated knot.', keys:fasteners
+  },
+  'Zipper-and-seam': {
+    title:'Zipper & seam', sides:['Reversible zipper', 'Progressive breakaway seam'],
+    note:'The zipper closes again. The seam gives way stitch by stitch and stays open. Both recordings run for the same length of time.', keys:fasteners
+  },
+  'Hair-Guide': {
+    title:'Hair turn', sides:['Head-attached hair', 'Simulated hair guides'],
+    note:'Watch the ponytail tip when Mira changes direction. On the right, the guides let it keep moving after her head turns.',
+    keys:'<kbd>3</kbd> Hair turn &nbsp; <kbd>G</kbd> Show guides<br><kbd>Tab</kbd> Switch athlete. Only Mira has long hair.<br><kbd>8</kbd> Soak &nbsp; <kbd>9</kbd> Wind'
+  },
+  'Bring-your-own': {
+    title:'Artist cape', sides:['Training vest · 29 pairs', 'Blender cape · 19 pairs'],
+    note:'The same pull opens two different garments. The teal cape uses its own two-bone rig, UVs and stitch layout.',
+    keys:'<kbd>C</kbd> Switch cape and vest<br><kbd>K</kbd> Drawcord &nbsp; <kbd>J</kbd> Zip &nbsp; <kbd>U</kbd> Tear<br><kbd>Enter</kbd> Play the gesture'
+  },
+  'Hands-on': {
+    title:'Hands-on', note:'An uncut recording of two mouse drags in the Linux player. The ring marks the recorded pointer position. Orange means the button is down.', keys:fasteners
+  },
+  'Wet-fabric': {
+    title:'Wet fabric', sides:['Cotton knit', 'Water-repellent shell'],
+    note:'The same climb with two outer fabrics. Watch the moisture readings after Mira leaves the water. Skin and hair dry independently. The presets are artistic approximations.',
+    keys:'<kbd>X</kbd> Cotton or shell<br><kbd>R</kbd> Restart the climb<br><kbd>O</kbd> Allow or suppress light transmission through the wet vest'
+  },
+  'Three-closures': {
+    title:'Blender seam', sides:['Drawcord', 'Zipper', 'Breakaway seam'],
+    note:'One closed mesh. In Blender, 18 selected edges become 19 stitch pairs on a copy. Each view shows the same export in Unreal. Watch which closure can fasten again.',
+    keys:'Try the related TideCape in the player.<br><kbd>K</kbd> Tie &nbsp; <kbd>J</kbd> Zip &nbsp; <kbd>U</kbd> Tear<br><kbd>Enter</kbd> Play the gesture<br>For the conversion, open Crew.blend in the plugin kit.'
+  }
+};
+const $ = selector => document.querySelector(selector);
+const video = $('video'), play = $('#play'), seek = $('#seek'), speed = $('#speed');
+const notice = $('#notice'), deck = $('#deck'), expand = $('#expand');
+const urls = new Map();
+function recording(id) {
+  if (!urls.has(id)) {
+    const source = document.getElementById(id);
+    const text = source.textContent;
+    let bytes;
+    if (Uint8Array.fromBase64) bytes = Uint8Array.fromBase64(text);
+    else {
+      const raw = atob(text);
+      bytes = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+    }
+    urls.set(id, URL.createObjectURL(new Blob([bytes], {type:'video/mp4'})));
+    source.remove();
+  }
+  return urls.get(id);
+}
+function show(message) {
+  notice.textContent = message;
+  notice.hidden = !message;
+}
+function clock(seconds) {
+  return `${Math.floor(seconds/60)}:${String(Math.floor(seconds%60)).padStart(2,'0')}`;
+}
+function updateTime() {
+  if (!Number.isFinite(video.duration)) return;
+  seek.max = video.duration;
+  seek.value = video.currentTime;
+  $('#elapsed').textContent = clock(video.currentTime);
+  $('#duration').textContent = ' / ' + clock(video.duration);
+  seek.setAttribute('aria-valuetext', `${video.currentTime.toFixed(1)} of ${video.duration.toFixed(1)} seconds`);
+}
+let raf;
+function progress() {
+  updateTime();
+  if (!video.paused) raf = requestAnimationFrame(progress);
+}
+function updatePlay() {
+  const paused = video.paused;
+  play.setAttribute('aria-label', paused ? 'Play' : 'Pause');
+  $('#symbol').setAttribute('d', paused ? 'M6 3L19 11 6 19Z' : 'M5 3h4v16H5zM13 3h4v16h-4z');
+  cancelAnimationFrame(raf);
+  progress();
+}
+function toggle() {
+  if (!video.paused) return video.pause();
+  video.play().catch(error => {
+    if (error.name !== 'AbortError') show('Cannot play this recording. Use a browser with H.264 support.');
+  });
+}
+function openStudy(id, index) {
+  const {title, note, sides, keys} = studies[id];
+  const buttons = document.querySelectorAll('nav button');
+  buttons.forEach((b, i) => b.setAttribute('aria-pressed', i === index));
+  $('#study').textContent = `Study ${String(index+1).padStart(2,'0')} / ${String(buttons.length).padStart(2,'0')}`;
+  $('h2').textContent = title;
+  $('#note').textContent = note;
+  const columns = sides?.length === 3 ? ['Left','Middle','Right'] : ['Left','Right'];
+  $('#sides').innerHTML = sides ? sides.map((s,i) => `<div><dt>${columns[i]}</dt><dd>${s}</dd></div>`).join('') : '';
+  $('code').textContent = (id === 'Bring-your-own' || id === 'Three-closures') ? 'bash Play.sh --cape' : keys === fasteners ? 'bash Play.sh --fasteners' : 'bash Play.sh --waterline';
+  $('#keys').innerHTML = keys;
+  video.pause();
+  video.setAttribute('aria-label', title);
+  show('Loading recording…');
+  video.src = recording(id);
+  video.playbackRate = Number(speed.value);
+  seek.value = 0;
+  $('#elapsed').textContent = '0:00';
+  $('#duration').textContent = '';
+}
+video.onloadedmetadata = updateTime;
+video.onloadeddata = () => { show(''); updateTime(); };
+video.onerror = () => show('Cannot decode this recording. Use a browser with H.264 support.');
+video.onplay = video.onpause = video.onended = updatePlay;
+video.ontimeupdate = updateTime;
+video.onclick = play.onclick = toggle;
+speed.onchange = () => { video.defaultPlaybackRate = video.playbackRate = Number(speed.value); };
+seek.oninput = () => {
+  if (Number.isFinite(video.duration)) video.currentTime = Number(seek.value);
+  updateTime();
+};
+expand.hidden = !(document.fullscreenEnabled || video.webkitEnterFullscreen);
+expand.onclick = () => {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else if (document.fullscreenEnabled) deck.requestFullscreen();
+  else video.webkitEnterFullscreen();
+};
+document.onfullscreenchange = () => {
+  expand.title = document.fullscreenElement ? 'Exit full screen' : 'Full screen';
+  expand.setAttribute('aria-label', expand.title);
+};
+document.addEventListener('keydown', event => {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.target === speed) return;
+  if (event.key === ' ' && !event.target.matches('button')) {
+    event.preventDefault();
+    if (!event.repeat) toggle();
+  } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    event.preventDefault();
+    if (Number.isFinite(video.duration)) {
+      video.currentTime = Math.min(video.duration, Math.max(0, video.currentTime + (event.key === 'ArrowLeft' ? -1 : 1)));
+      updateTime();
+    }
+  }
+});
+Object.keys(previews).forEach((id, i) => {
+  const button = document.createElement('button');
+  const img = document.createElement('img');
+  img.alt = '';
+  img.src = 'data:image/jpeg;base64,' + previews[id];
+  button.append(img, studies[id].title);
+  button.onclick = () => {
+    if (button.getAttribute('aria-pressed') !== 'true') openStudy(id, i);
+    if (!button.matches(':focus-visible')) play.focus({preventScroll:true});
+  };
+  $('nav').append(button);
+});
+openStudy('Waterline-compare', 0);
+</script>
+</body>
+</html>

@@ -8,6 +8,9 @@
 *.afg binary
 *.afc binary
 *.afm binary
+*.afa binary
+*.afw binary
+*.afu binary
 *.hdr binary
 *.ttf binary
 *.png binary

@@ -37,3 +37,7 @@ Dist/
 /Releases/
 /Local/
 /Private/
+# Local development adapter and seat metadata. Run playrelay init explicitly.
+/.playrelay/
+/Plugins/PlayRelay/
+/compile_commands.json

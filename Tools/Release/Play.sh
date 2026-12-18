@@ -16,9 +16,22 @@ for arg in "$@"; do
   if [[ $arg == -ResX=* || $arg == -fullscreen || $arg == -Fullscreen ]]; then options=(-nosplash -nocrashreports);fi
 done
 mkdir -p -- "$userdir"
-if [[ ${1:-} == --guide ]]; then exec xdg-open "$here/Start.html";fi
+if [[ ${1:-} == --guide ]]; then exec xdg-open "$here/Waterline.html";fi
+if [[ ${1:-} == --lab-guide ]]; then exec xdg-open "$here/Start.html";fi
 if [[ ${1:-} == --stills ]]; then mkdir -p -- "$userdir/Saved/Stills";exec xdg-open "$userdir/Saved/Stills";fi
 if [[ ${1:-} == --measurements ]]; then mkdir -p -- "$userdir/Saved/Measurements";exec xdg-open "$userdir/Saved/Measurements";fi
-if [[ ${1:-} == --compact ]]; then options=(-windowed -ResX=1280 -ResY=720 -nosplash -nocrashreports);shift;fi
-if [[ ${1:-} == --fullscreen ]]; then options=(-fullscreen -nosplash -nocrashreports);shift;fi
-exec "$exe" Afterform "${options[@]}" "-UserDir=$userdir" "$@"
+args=()
+for arg in "$@"; do
+  case "$arg" in
+    --compact) options=(-windowed -ResX=1280 -ResY=720 -nosplash -nocrashreports) ;;
+    --fullscreen) options=(-fullscreen -nosplash -nocrashreports) ;;
+    --waterline) args+=(-AFShore=0) ;;
+    --fasteners) args+=(-AFShore=1 -AFClosure=1) ;;
+    --cape) args+=(-AFShore=1 -AFClosure=1 -AFCape) ;;
+    --lite) args+=(-AFQuality=1 -AFHDR) ;;
+    --hero) args+=(-AFQuality=3 -AFLumen) ;;
+    -UserDir=*) ;;
+    *) args+=("$arg") ;;
+  esac
+done
+exec "$exe" Afterform "${options[@]}" "-UserDir=$userdir" "${args[@]}"

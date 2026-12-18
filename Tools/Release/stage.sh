@@ -10,9 +10,14 @@ if [[ -e $D || -e $L ]]; then
    exit 2
 fi
 [[ -x $src/Afterform/Binaries/Linux/Afterform-Linux-Shipping ]]
-mkdir -p "$D/Plugins/AfterformDynamics" "$L"
+mkdir -p "$D/Plugins" "$L"
 cp -a --reflink=auto Config Content Source SourceArt Tools Afterform.uproject "$D/"
-cp -a --reflink=auto Plugins/AfterformDynamics/{Source,AfterformDynamics.uplugin} "$D/Plugins/AfterformDynamics/"
+for module in Afterform{Core,Cloth,Hair,Environment,Interaction,Dynamics}; do
+  mkdir -p "$D/Plugins/$module"
+  cp -a --reflink=auto "Plugins/$module/Source" "Plugins/$module/$module.uplugin" "$D/Plugins/$module/"
+done
+# The repository may opt in to a local development adapter. Never distribute it.
+python -B Tools/Release/archive.py descriptor
 cp -a --reflink=auto "$src"/{Afterform,Afterform.sh,Engine,NOTICES.txt} "$L/"
 cp Tools/Release/AfterformArtTools.* Tools/Release/AfterformAxisCheck.* "$D/Source/Afterform/"
 PATH=/usr/bin:/bin bash "$D/Tools/build.sh"
@@ -26,4 +31,15 @@ env PATH=/usr/bin:/bin blender -b --factory-startup --python-exit-code 1 --pytho
 env PATH=/usr/bin:/bin blender -b --factory-startup --python-exit-code 1 --python "$D/Tools/Lab/check_strand_blends.py"
 bash "$D/Tools/ue.sh" Lab/check_strands
 cp "$D/Saved/Logs/Afterform.log" "$PWD/Saved/Lab/last-groom.log"
+python - "$D" <<'PY'
+import hashlib, json, sys
+from pathlib import Path
+root = Path(sys.argv[1])
+files = {}
+for path in [root / "Afterform.uproject", *sorted((root / "Content").rglob("*")), *sorted((root / "SourceArt").rglob("*"))]:
+    if path.is_file() and not path.is_symlink():
+        rel = path.relative_to(root)
+        files[rel.as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
+(root / ".afterform-stage-manifest.json").write_text(json.dumps({"version": 1, "files": files}, sort_keys=True) + "\n")
+PY
 python Tests/test_distribution.py "$D"

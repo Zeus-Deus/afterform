@@ -1,4 +1,21 @@
-Afterform / Movement Lab    0.6.1     •     Linux x86-64
+Afterform / Waterline    0.7.0     •     Linux x86-64 / Vulkan
+
+Extract the whole Afterform-Linux directory, then open a terminal there.
+  bash Play.sh --waterline          Follow the climb out of the pool
+  bash Play.sh --fasteners          Pull a drawcord, or press Enter for a demonstration
+  bash Play.sh --cape               Try the two-bone garment exported from Blender
+  bash Play.sh --waterline --lite --compact    Lower-cost 720p preset
+  bash Play.sh --waterline --hero   Lumen lighting and full-detail layers
+  bash Play.sh --guide              Offline Waterline comparison (recorded, not 3D)
+
+In Waterline, press 1 through 5 for Pool exit, Fasteners, Hair turn, Pressure
+and Stride. B switches between animation and live layers; R restarts. Try
+J / K / U for zip, tie and tear. Drag the tab, an orange cord end or a seam;
+Backspace repairs. Try C in Mira’s Fasteners to switch cape and vest.
+O toggles fabric transmission; E exports up to 600 recent study samples. F10 or Escape
+returns to Movement Lab. H hides or restores panels. See Waterline.md.
+
+Movement Lab (the original controls below apply outside Waterline)
 
 1. Extract the entire folder, not just the executable. No Unreal Editor required.
 2. In this folder, run:  bash Play.sh

@@ -22,7 +22,12 @@ expected = {
     for p in (root / "SourceArt").rglob("*")
     if p.suffix in (".png", ".hdr") and "FaceDetail" not in p.parts
 }
-assert set(assets) == expected and len(assets) == 85, (
+# This is a separate, Blender-only colour mask referenced by Mira-Halter.blend.
+# UE imports the baked Base/N/Rough/Optics maps, not this mask.
+artist_only = root / "SourceArt/Lab/Maps/Mira_Halter_Fabric.png"
+assert artist_only.is_file() and artist_only in expected
+expected.remove(artist_only)
+assert set(assets) == expected and len(assets) == len(expected) == 88, (
     len(assets),
     expected - set(assets),
     set(assets) - expected,

@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Portable solver and import checks; needs C++20, NumPy/SciPy and Blender 5.x.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+unset PYTHONPATH DISPLAY WAYLAND_DISPLAY XAUTHORITY
+export OPENBLAS_NUM_THREADS=1
+PY=${PY:-python3}
+BUILD=Saved/Shore/Tests
+mkdir -p "$BUILD"
+incs=()
+for layer in Core Cloth Hair Interaction Environment;do
+    incs+=("-IPlugins/Afterform$layer/Source/Afterform$layer/Public")
+done
+for source in Tests/Shore/*.cpp;do
+    name=$(basename "$source" .cpp)
+    "${CXX:-clang++}" -std=c++20 -O2 -Wall -Wextra -Werror "${incs[@]}" "$source" -o "$BUILD/$name"
+    "$BUILD/$name"
+done
+for actor in Mira Theo;do "$BUILD/ClearCord" "Content/Motion/$actor.afw";done
+for check in layers install_layers pattern artist_uv transfer artist_cape blender_addon starter archive_scope kit capture_checks;do
+    "$PY" -B "Tests/Shore/test_$check.py"
+done
+"$PY" -B Tests/test_ascent.py
+printf 'PASS portable Afterform tests, both wearers and the imported garment\n'

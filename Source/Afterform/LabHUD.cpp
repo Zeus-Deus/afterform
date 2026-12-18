@@ -1,4 +1,5 @@
 #include "LabPawn.h"
+#include "ShoreLab.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "Engine/Font.h"
@@ -101,6 +102,76 @@ void ALabHUD::DrawHUD()
         Rect(W * .5f - 143, H * .5f + 108, 286, 3, Col(0x2C414B, A));
         float U = (FMath::Sin((FPlatformTime::Seconds() - L->StartTime) * 3.2) + 1) * .5f;
         Rect(W * .5f - 143 + U * 210, H * .5f + 108, 76, 3, Col(0x78E6CF, A));
+        return;
+    }
+    if(L->Shore){
+        auto& D=*L->Shore;if(!L->bPanel)return;
+        using F=FShoreLab;
+        float xx=X,yy=Y+7.f;
+        Round(xx,yy,268,620,16,Panel);
+        Text(TEXT("AFTERFORM    /    07"),xx+20,yy+29,15,Accent,true);
+        Text(TEXT("Waterline"),xx+19,yy+64,30,White,true);
+        if(D.Mode==F::Fitting&&L->Athlete==0)Button(F::PatternStudy,D.bArtist?TEXT("Vest / C"):TEXT("Cape / C"),xx+163,yy+46,87,34,D.bArtist);
+        Text(D.bArtist?TEXT("IMPORTED PATTERN"):TEXT("STUDY"),xx+20,yy+106,13,Quiet,true);
+        const TCHAR* Names[]={TEXT("Pool exit"),TEXT("Fasteners"),TEXT("Hair turn"),TEXT("Pressure"),TEXT("Stride")};
+        for(int i=0;i<5;i++)Button(F::Pool+i,Names[i],xx+18+(i%2)*119,yy+122+(i/2)*41,113,35,D.Mode==i);
+        Button(F::Actor,L->Athlete?TEXT("Theo   /  Tab"):TEXT("Mira   /  Tab"),xx+137,yy+204,113,35);
+        Text(TEXT("CLOSURE"),xx+20,yy+264,13,Quiet,true);
+        for(int i=0;i<3;i++) Button(F::Slider+i,i==0?TEXT("Zip"):i==1?TEXT("Tie"):TEXT("Tear"),xx+18+79*i,yy+280,74,35,D.Fastening==i);
+        Button(F::Pull,D.Mode==F::Pressure?TEXT("Press / Enter"):TEXT("Pull / Enter"),xx+18,yy+322,113,35);Button(F::Mend,TEXT("Reset seam"),xx+137,yy+322,113,35);
+        Text(TEXT("LAYERS"),xx+20,yy+384,13,Quiet,true);
+        Button(F::Cloth,TEXT("Cloth"),xx+18,yy+400,113,35,D.Enabled(af::Fabric));Button(F::Guides,D.bLong?TEXT("Hair"):TEXT("Short hair"),xx+137,yy+400,113,35,D.Enabled(af::Guides)&&D.bLong);
+        Button(F::Water,TEXT("Water"),xx+18,yy+441,113,35,D.Enabled(af::Water));Button(F::Feedback,TEXT("Feedback"),xx+137,yy+441,113,35,D.bFeedback&&D.Enabled(af::Fabric)&&D.Enabled(af::Tissue));
+        Button(F::Tissue,TEXT("Tissue"),xx+18,yy+482,113,35,D.Enabled(af::Tissue));Button(F::Shell,D.bTechnical?TEXT("Shell"):TEXT("Cotton"),xx+137,yy+482,113,35);
+        Button(F::Reference,D.bBaseline?TEXT("Motion / B"):TEXT("Live / B"),xx+18,yy+533,113,39,!D.bBaseline);
+        Button(F::Quality,D.Level==1?TEXT("Lite"):D.Level==2?TEXT("Balanced"):TEXT("Hero"),xx+137,yy+533,113,39);
+        Button(F::Back,TEXT("Movement Lab   /   F10"),xx+18,yy+581,232,30);
+        // A narrow transport column keeps the hem, shoe contact and waterline unobstructed.
+        float xf=W-276;
+        Round(xf,yy,254,183,14,Panel);
+        Text(D.bBaseline?TEXT("ANIMATION ONLY"):D.Tier()==af::Tier::Dormant?TEXT("SLEEPING"):TEXT("LIVE LAYERS"),xf+18,yy+25,14,Accent,true);
+        Text(FString::Printf(TEXT("%.2f s"),D.Seconds),xf+235,yy+25,14,Quiet,true,1.f);
+        Text(FString::Printf(TEXT("%d closed    /    %.1f cm gap"),D.Garment->ClosedStitches(),D.Opening),xf+18,yy+55,15,White);
+        int Rows=int(D.Garment->Cloth.stitches.size());
+        for(int I=0;I<Rows;I++){
+            float Unit=218.f/Rows;
+            Rect(xf+18+Unit*I,yy+75,FMath::Max(1.f,Unit-2.f),5,D.Garment->Cloth.seam.closed(I)?Accent:Hair);
+        }
+        Text(FString::Printf(TEXT("Fabric   %.0f%% wet"),D.Damp*100.f),xf+18,yy+103,15,White);
+        if(D.bLong)Text(FString::Printf(TEXT("Hair   %.0f%%"),D.HairFilm.moisture*100.f),xf+235,yy+103,15,White,false,1.f);
+        Text(FString::Printf(TEXT("Hem   %.1f cm"),D.Hem),xf+18,yy+131,15,White);
+        if(D.bLong)Text(FString::Printf(TEXT("Tip   %.1f cm"),D.HairLag),xf+235,yy+131,15,White,false,1.f);
+        Text(FString::Printf(TEXT("Layer CPU    %.2f ms"),D.CpuMs+D.DrawMs),xf+18,yy+159,14,Quiet);
+        const float Bar=yy+195;
+        Round(xf,Bar,254,262,14,Panel);
+        Text(TEXT("PLAYBACK"),xf+18,Bar+23,13,Quiet,true);
+        Button(F::Replay,TEXT("Replay / R"),xf+16,Bar+43,107,34);
+        Button(F::Pause,L->bPaused?TEXT("Play / P"):TEXT("Pause / P"),xf+131,Bar+43,107,34,L->bPaused);
+        Button(F::Slow,TEXT("0.35x / T"),xf+16,Bar+84,107,34,L->bSlow);
+        Button(F::StepFrame,TEXT("Step / F5"),xf+131,Bar+84,107,34);
+        Button(F::Wind,TEXT("Wind / 9"),xf+16,Bar+125,107,34,D.bWind);
+        Button(F::Drip,D.Mode==F::Exit?TEXT("Dive / 8"):TEXT("Soak / 8"),xf+131,Bar+125,107,34,D.Mode==F::Exit?D.Lens==6:D.bWet);
+        const TCHAR* Views[]={TEXT("Follow"),TEXT("Front"),TEXT("Side"),TEXT("Rear"),TEXT("Detail"),TEXT("Face"),TEXT("Surface")};
+        const auto LensLabel=FString::Printf(TEXT("%s / V"),Views[D.Lens]);
+        Button(F::Camera,*LensLabel,xf+16,Bar+166,107,34);
+        if(D.bLong)Button(F::DrawDebug,TEXT("Guides / G"),xf+131,Bar+166,107,34,D.bDebug);
+        else Button(F::CycleLight,TEXT("Light / F6"),xf+131,Bar+166,107,34);
+        Button(F::Hud,TEXT("Hide controls   /   H"),xf+16,Bar+207,222,37);
+        const float Hint=Bar+274;
+        Round(xf,Hint,254,120,14,Panel);
+        Text(D.bBaseline?TEXT("B   /   Return to live"):
+            D.Mode==F::Pressure?TEXT("Drag the probes"):
+            D.Mode==F::Swing?TEXT("R   /   Repeat the head turn"):
+            D.Mode==F::Exit?TEXT("8   /   Underwater camera"):
+            D.Fastening==1?TEXT("Pull a cord end sideways"):D.Fastening==0?TEXT("Drag the zip up or down"):TEXT("Pull across the seam"),xf+17,Hint+22,15,Accent,true);
+        Text(TEXT("Left drag    Move fabric"),xf+17,Hint+50,15,White);
+        Text(TEXT("Right drag    Orbit"),xf+17,Hint+75,15,White);
+        Text(TEXT("Wheel    Zoom or pull"),xf+17,Hint+99,15,White);
+        if(L->MessageTTL<=0.f){
+            Round(xf,Hint+132,254,39,10,Panel);
+            Text(TEXT("E   Export CSV     F9   Still"),xf+127,Hint+151,14,Quiet,true,.5f);
+        }
+        if(L->MessageTTL>0.f){Round(xf,Hint+132,254,41,10,Panel);Text(L->Note,xf+127,Hint+152,13,Accent,true,.5f);}
         return;
     }
     auto Cursor = [&]()
@@ -287,6 +358,7 @@ void ALabHUD::DrawHUD()
     }
     Rect(X + 21, Y + 626, 296, 1, Hair);
     Text(TEXT("MOTION PREVIEW"), X + 21, Y + 651, 13, Quiet, true);
+    Button(70,TEXT("Waterline / F10"),X+166,Y+635,152,32);
     Button(12, TEXT("Idle"), X + 20, Y + 674, 65, 37, L->JumpPhase < 0 && L->Preview == 0 && L->Speed <= 4);
     Button(13, TEXT("Walk"), X + 91, Y + 674, 70, 37,
            L->JumpPhase < 0 && (L->Preview == 1 || (L->Speed > 4 && L->RunFrac < .5)));

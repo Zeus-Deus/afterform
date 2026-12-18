@@ -1,4 +1,6 @@
 #include "LabPawn.h"
+#include "ShoreLab.h"
+#include "ShorePool.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/RectLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -181,11 +183,13 @@ void ALabPawn::UpdateSurfaceLight(float Dt)
             {
                 const int Index = Twin * 4 + Side * 2 + I;
                 auto* Patch = Patches[Index].Get();
-                const float H = FMath::Max(0., Heights[I]);
-                const float Weight = (Bare ? .54f : .63f) * FMath::Exp(-H * .27f);
+                const bool OnSteps=Shore&&Shore->Mode==FShoreLab::Exit;
+                const double DeckZ=OnSteps?FShorePool::Floor(Origin.X):0.;
+                const float H = FMath::Max(0., Heights[I]-DeckZ);
+                const float Weight = (OnSteps ? .79f : Bare ? .54f : .63f) * FMath::Exp(-H * .27f);
                 Highest = FMath::Max(Highest, Weight);
                 MinLift = FMath::Min(MinLift, H);
-                const bool Visible = Show && Weight > .005f;
+                const bool Visible = Show && Weight > .005f && (!OnSteps||DeckZ>=0);
                 Patch->SetVisibility(Visible);
                 if (!Visible)
                     continue;
@@ -193,7 +197,7 @@ void ALabPawn::UpdateSurfaceLight(float Dt)
                 FVector Center = Origin
                                  + Rotation.RotateVector(FVector((Side ? -1. : 1.) * (I ? .78 : .03), Long,
                                                                  -(Bare ? 6.86 : 8.09) * Scale));
-                Center.Z = Stage == 0 ? .33 : Stage == 1 ? .2 : .12;
+                Center.Z = Stage == 0 ? .33 : Stage == 1 ? .2 : OnSteps ? .31 : .12;
                 const double Size = (Bare ? .89 : 1.) * Scale;
                 const double Width = (I ? 26. : 22.) * Size + H * 1.52;
                 const double Length = (I ? 37.5 : 33.) * Size + H * 1.32;

@@ -8,7 +8,7 @@ for rel in ("Docs/Manual.md", "Tools/Release/READ-ME.txt", "Tools/Release/Inspec
     text = (root / rel).read_text()
     plain = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", text).replace("**", "")).lower()
     for key in (
-        "0.6.1",
+        "0.6.1" if rel.endswith("Inspector.html.in") else "0.7.0",
         "bash play.sh",
         "f2",
         "f3",

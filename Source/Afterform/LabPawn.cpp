@@ -1,4 +1,5 @@
 #include "LabPawn.h"
+#include "ShoreLab.h"
 #include "AfterformPoseFit.h"
 #include "Camera/CameraTypes.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -240,6 +241,8 @@ void ALabPawn::BeginPlay()
     int32 Look = 0;
     if (FParse::Value(Cmd, TEXT("AFKit="), Look))
         ChooseKit(Look);
+    int32 ShoreMode=0;
+    if(FParse::Value(Cmd,TEXT("AFShore="),ShoreMode)||FParse::Param(Cmd,TEXT("AFShore")))OpenShore(ShoreMode);
     Simulate(Step);
     UpdateComparison();
     if (bCapture && FParse::Param(Cmd, TEXT("AFHeadshot")))
@@ -249,8 +252,9 @@ void ALabPawn::BeginPlay()
 }
 void ALabPawn::EndPlay(const EEndPlayReason::Type Reason)
 {
-    if (bDirty && !bTest && !bCapture && !bDemo)
+    if (bDirty && !bTest && !bCapture && !bDemo && !Shore)
         ProfileIO(true);
+    Shore.Reset();
     Super::EndPlay(Reason);
 }
 void ALabPawn::ProfileIO(bool Save)
@@ -544,6 +548,7 @@ void ALabPawn::ShowNote(const FString& Text)
 }
 void ALabPawn::Act(int32 Code)
 {
+    if(Code==70){OpenShore(FShoreLab::Fitting);return;}
     if (Code == 10 || Code == 11)
     {
         if (Code - 10 != Athlete)
@@ -852,7 +857,7 @@ void ALabPawn::AimAtPortraitLens(float Dt)
 void ALabPawn::Simulate(float Dt)
 {
     Clock += Dt;
-    Move(Dt, Wanted, bSprint);
+    if (!Shore || Shore->Mode!=FShoreLab::Exit)Move(Dt, Wanted, bSprint);
     // Integrate frequency, rather than multiplying the entire elapsed time by a changing speed.
     BreathPhase = FMath::Fmod(BreathPhase + Dt * (2.03 + MotionSpeed * .004), 2. * UE_DOUBLE_PI);
     auto& L = Library[Athlete];
@@ -904,6 +909,7 @@ void ALabPawn::Simulate(float Dt)
             .GetNormalized();
     TickContact(Dt);
     BalancePose(Pose, Dt);
+    if(Shore)Shore->PrePose(Pose,Dt);
     L.Evaluate(Pose, Anim->Transforms, JointPositions);
     JointRotation = Pose.Rotation;
     const FQuat Turn = FRotator(0., Heading - 90., 0.).Quaternion();
@@ -923,9 +929,11 @@ void ALabPawn::Simulate(float Dt)
                              : 0.;
             Extra = (Turn * Pose.Rotation[J]).UnrotateVector(LoadVector) * Mix;
         }
+        if(Shore && Shore->Loads.IsValidIndex(I))Extra+=(Turn*Pose.Rotation[J]).UnrotateVector(Shore->Loads[I]);
         Sample.Add(FAfterformSample{At + Turn.RotateVector(Centre), Turn * Pose.Rotation[J], Extra});
     }
     Tissue->Advance(Dt, Sample);
+    if(Shore)Shore->Simulate(Dt);
     PeakJump = FMath::Max(PeakJump, float(Pose.Translation.Z));
     CamLift = Gain(FMath::Max(0., .78 * Pose.Translation.Z - 2.), CamLift, 14, Dt);
     for (int I = 0; I < 9; ++I)
@@ -1047,6 +1055,7 @@ void ALabPawn::CalcCamera(float Dt, FMinimalViewInfo& V)
     PP.ColorSaturation = FVector4(1., 1., 1., Stage == 1 ? .94 : .97);
     PP.bOverride_AmbientOcclusionIntensity = true;
     PP.AmbientOcclusionIntensity = 1.16f;
+    if(Shore&&Shore->bReady)Shore->FrameCamera(V,Aspect);
 }
 void ALabPawn::Tick(float RealDt)
 {
@@ -1079,11 +1088,14 @@ void ALabPawn::Tick(float RealDt)
     if (bMeasurePerformance && ViewFrame >= 0)
     {
         double Now = FPlatformTime::Seconds();
-        if (LastMark > 0)
+        if (LastMark > 0){
             Intervals.Add((Now - LastMark) * 1000.);
+            if(Shore)Shore->Intervals.Add(Intervals.Last());
+        }
         LastMark = Now;
     }
-    if (bCapture && ViewFrame >= RecordFrames)
+    const bool ReachedTime=Shore&&bMeasurePerformance&&Shore->MeasureSeconds>0&&Shore->Seconds>=Shore->MeasureSeconds;
+    if (bCapture && (ViewFrame >= RecordFrames||ReachedTime))
     {
         if (!FScreenshotRequest::IsScreenshotRequested())
         {
@@ -1162,6 +1174,7 @@ void ALabPawn::Tick(float RealDt)
             for (int32 I = 0; I < CapturedReturns.Num(); ++I)
                 Report.Appendf(TEXT("%s%d"), I ? TEXT(",") : TEXT(""), CapturedReturns[I]);
             Report += TEXT("]}");
+            if(Shore)Shore->Report(Report);
             if (!bMeasurePerformance && !bProbe)
                 SaveHistory(FPaths::ProjectSavedDir() / TEXT("Takes") / Take / TEXT("series.csv"));
             FFileHelper::SaveStringToFile(
@@ -1219,6 +1232,7 @@ void ALabPawn::Tick(float RealDt)
     if (PoolSurface)
         PoolSurface->SetScalarParameterValue(TEXT("PoolTime"), float(Clock));
     UpdateFibreLayer();
+    if(Shore)Shore->Presentation();
     FocusBlend = Gain(bFocused ? 1.f : 0.f, FocusBlend, 13, Dt);
     PortraitBlend = Gain(bHeadshot ? 1.f : 0.f, PortraitBlend, 13, Dt);
     if (PortraitBlend < .0001f)

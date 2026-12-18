@@ -1,4 +1,6 @@
 #include "LabPawn.h"
+#include "ShoreLab.h"
+#include "ShorePool.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/RectLightComponent.h"
 #include "Components/SkyLightComponent.h"
@@ -76,6 +78,8 @@ void ALabPawn::SelectLook(int32 Index, bool User)
         Drag = -1;
     PhotoLook[Stage] = Index;
     UpdateLights();
+    if (Shore && Shore->Hall && Shore->Hall->bInPool)
+        Shore->Hall->Mount(true);
     // Discard the previous light history but leave the pose and grip intact.
     CutView();
     if (User)

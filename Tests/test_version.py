@@ -4,15 +4,17 @@ from pathlib import Path
 import json, sys
 
 root = Path(__file__).resolve().parents[1]
-version = "0.6.1"
+version = "0.7.0"
 assert ("ProjectVersion=" + version) in (root / "Config/DefaultGame.ini").read_text(), (
     "Unmarked follow-up to 0.5.0"
 )
 meta = json.loads((root / "Plugins/AfterformDynamics/AfterformDynamics.uplugin").read_bytes())
-assert meta["VersionName"] == "0.6.0" and meta["Version"] == 5
+assert meta["VersionName"] == version and meta["Version"] == 6
 for path in ("Docs/Manual.md", "Tools/Release/READ-ME.txt", "Tools/Release/Inspector.html.in"):
     text = (root / path).read_text()
-    assert all(k in text for k in (version, "F6", "Window", "Dusk", "Rim")), path
+    # The original Movement Lab inspector replays 0.6.x evidence, not the new sample.
+    expected = "0.6.1" if path.endswith("Inspector.html.in") else version
+    assert all(k in text for k in (expected, "F6", "Window", "Dusk", "Rim")), path
     assert "0.5.0" not in text
 for path in (
     "Tools/Lab/brow_motion.py",
@@ -31,4 +33,4 @@ for tag in ("BareLens", "StillBrow", "Window", "Dusk", "Rim"):
     assert tag in plan, tag
 for name in ("light_looks", "brow_take", "eye_render"):
     assert name in (root / "Tools/Release/capture.sh").read_text()
-print("PASS: 0.6.1 wardrobe and unchanged 0.6.0 plugin; lighting and facial studies available to rebuild")
+print("PASS: 0.7.0 Waterline with legacy Movement Lab guide; lighting and facial studies available to rebuild")

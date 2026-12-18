@@ -5,7 +5,7 @@ Run `python Tools/Release/archive.py linux plugin source` after `stage.sh`.
 """
 
 from pathlib import Path
-import sys, stat, zipfile, os, shutil, subprocess
+import sys, stat, zipfile, os, shutil, subprocess, json, hashlib
 
 BASE = Path(__file__).resolve().parents[2]
 STAGE = BASE / "Saved/Lab/PostProcess"
@@ -63,31 +63,175 @@ def tree(p):
         yield str(rel), f
 
 
-def plugin():
-    p = BASE / "Plugins/AfterformDynamics"
-    for file in ("AfterformDynamics.uplugin", "README.md"):
-        yield file, p / file
-    for n, f in tree(p / "Source"):
-        yield "Source/" + n, f
+MODULES = {"Afterform" + n for n in ("Core", "Hair", "Cloth", "Dynamics", "Interaction", "Environment")}
+
+
+def reviewed_paths():
+    """Use the reviewed index, never an indiscriminate working-tree walk."""
+    if (BASE / ".git").exists():
+        data = subprocess.check_output(["git", "ls-files", "-z", "--cached"], cwd=BASE)
+        names = {os.fsdecode(n) for n in data.split(b"\0") if n}
+        subprocess.run(["git", "diff", "--quiet", "--"], cwd=BASE, check=True)
+    else:
+        names = set((BASE / "Tools/Release/files.txt").read_text().splitlines())
+    for rel in names:
+        path = Path(rel)
+        if (
+            path.is_absolute()
+            or ".." in path.parts
+            or set(path.parts) & (EXCLUDED | {"Binaries", ".playrelay", "PlayRelay"})
+            or "\\" in rel
+            or any(c in rel for c in "\n\r")
+        ):
+            raise ValueError("Unexpected path in release inventory: " + rel)
+        if (
+            (BASE / rel).is_symlink()
+            or not (BASE / rel).is_file()
+            or not (BASE / rel).resolve().is_relative_to(BASE)
+        ):
+            raise ValueError("Missing or redirected file: " + rel)
+    return names
+
+
+def module_files(scope):
+    for rel in sorted(scope):
+        path = Path(rel)
+        parts = path.parts
+        if len(parts) < 3 or parts[0] != "Plugins" or parts[1] not in MODULES:
+            continue
+        if parts[2] not in ("Source", "README.md", "LICENSE", parts[1] + ".uplugin"):
+            continue
+        disk = BASE / path
+        if disk.is_symlink() or disk.resolve() != disk or not disk.is_file():
+            raise ValueError("Bad plugin member: " + rel)
+        yield rel, disk
+
+
+def kit():
+    scope = reviewed_paths()
+    yield from module_files(scope)
+    for rel in (
+        "Docs/Integration.md",
+        "Docs/Garments.md",
+        "Docs/Credits.md",
+        "Docs/Waterline.md",
+        "Tools/Shore/install.py",
+        "Tools/Shore/blender_addon.py",
+        "Tools/Shore/make_addon.py",
+        "Tests/Shore/test_blender_addon.py",
+        "Tools/Shore/export_garment.py",
+        "Tools/Shore/pattern.py",
+        "Tools/Shore/example_garment.py",
+        "Tools/Shore/closed_example.py",
+        "Tests/Shore/test_starter.py",
+        "Tests/Shore/test_install_layers.py",
+        "Tests/Shore/test_transfer.py",
+        "Tests/Shore/test_artist_cape.py",
+        "Tests/Shore/test_artist_uv.py",
+        "Tests/Shore/Drawcord.cpp",
+        "Tests/Shore/Placket.cpp",
+        "Tests/Shore/ClearCord.cpp",
+        "Docs/Notices/Inter-OFL.txt",
+    ):
+        if rel not in scope:
+            raise ValueError("Missing reviewed kit member: " + rel)
+        yield rel, BASE / rel
+    for suffix in ("blend", "afw", "afu"):
+        rel = ("SourceArt/Shore/" if suffix == "blend" else "Content/Motion/") + "TideCape." + suffix
+        if rel not in scope:
+            raise ValueError("Missing reviewed example: " + rel)
+        yield "Examples/" + Path(rel).name, BASE / rel
+    if "SourceArt/Shore/Crew.blend" not in scope:
+        raise ValueError("Missing closed starter")
+    yield "Examples/Crew.blend", BASE / "SourceArt/Shore/Crew.blend"
+    if "Tools/Release/Kit.md" not in scope:
+        raise ValueError("Missing kit instructions")
+    yield "README.md", BASE / "Tools/Release/Kit.md"
+    # The installable add-on is built from exactly the same three scripts supplied loose.
+    import tempfile
+
+    with tempfile.TemporaryDirectory(dir=DIST) as tmp:
+        add = Path(tmp) / "Afterform-Blender.zip"
+        subprocess.run([sys.executable, "-B", str(BASE / "Tools/Shore/make_addon.py"), str(add)], check=True)
+        add.replace(DIST / add.name)
+    yield "Afterform-Blender.zip", DIST / "Afterform-Blender.zip"
+
+
+def stage_descriptor():
+    """Keep the working project intact, and exclude the local-only test adapter."""
+    import json
+
+    path = STAGE / "Afterform.uproject"
+    if path.resolve() != path or STAGE == BASE or not STAGE.is_relative_to(BASE) or path.stat().st_nlink != 1:
+        raise ValueError("Not an independent descriptor in staging")
+    source = BASE / path.name
+    if path.read_bytes() != source.read_bytes():
+        raise ValueError("Descriptor did not match the reviewed project")
+    desc = json.loads(path.read_bytes())
+    desc["Plugins"] = [v for v in desc["Plugins"] if v["Name"] != "PlayRelay"]
+    path.write_text(json.dumps(desc, indent=2) + "\n")
+
+
+def staged_manifest_matches(rel, disk):
+    """Ensure a post-scrub stage file has not changed after staging."""
+    manifest_path = STAGE / ".afterform-stage-manifest.json"
+    if not manifest_path.is_file():
+        raise ValueError("Missing post-scrub staging manifest")
+    manifest = json.loads(manifest_path.read_text())
+    expected = manifest.get("files", {}).get(rel)
+    if not expected:
+        return False
+    return hashlib.sha256(disk.read_bytes()).hexdigest() == expected
 
 
 def source():
-    subprocess.run([sys.executable, str(BASE / "Tests/test_distribution.py"), str(STAGE)], check=True)
+    art_root = STAGE if STAGE.exists() else BASE
+    subprocess.run([sys.executable, str(BASE / "Tests/test_distribution.py"), str(art_root)], check=True)
     subprocess.run([sys.executable, str(BASE / "Tests/test_docs.py")], check=True)
-    # The temporary import metadata helper is NOT a game module and is never linked here.
-    for file in (
-        "Afterform.uproject",
-        "README.md",
-        ".clang-format",
-        ".gitignore",
-    ):
-        yield file, BASE / file
-    for part in ("Tools", "Source", "Config", "Docs", "Tests", "Content", "SourceArt"):
-        where = STAGE if part in ["Content", "SourceArt"] else BASE
-        for n, f in tree(where / part):
-            yield part + "/" + n, f
-    for n, f in plugin():
-        yield "Plugins/AfterformDynamics/" + n, f
+    scope = reviewed_paths()
+    selected = {
+        n
+        for n in scope
+        if Path(n).parts[0]
+        in (
+            "Tools",
+            "Source",
+            "Config",
+            "Docs",
+            "Tests",
+            "Content",
+            "SourceArt",
+            "Afterform.uproject",
+            "README.md",
+            ".clang-format",
+            ".gitattributes",
+            ".gitignore",
+        )
+    }
+    selected.discard("Tools/Release/files.txt")
+    for rel in sorted(selected):
+        folder = STAGE if STAGE.exists() and Path(rel).parts[0] in ("Content", "SourceArt", "Afterform.uproject") else BASE
+        disk = folder / rel
+        assert disk.is_file() and disk.resolve() == disk and not disk.is_symlink(), rel
+        if rel == "Afterform.uproject":
+            # The staged descriptor was stripped by stage_descriptor(). Refuse to
+            # package a local adapter even if someone invokes archive.py directly.
+            descriptor = json.loads(disk.read_text())
+            expected = json.loads((BASE / rel).read_text())
+            expected["Plugins"] = [v for v in expected.get("Plugins", []) if v.get("Name") != "PlayRelay"]
+            if descriptor != expected:
+                raise ValueError("Staged descriptor differs from reviewed project")
+            if any(p.get("Name") == "PlayRelay" for p in descriptor.get("Plugins", [])):
+                raise ValueError("Source archive still references local PlayRelay")
+        elif STAGE.exists() and Path(rel).parts[0] in ("Content", "SourceArt"):
+            if not staged_manifest_matches(rel, disk):
+                raise ValueError("Staged bytes differ from post-scrub manifest: " + rel)
+        yield rel, disk
+    modules = list(module_files(scope))
+    yield from modules
+    manifest = DIST / "files.txt"
+    manifest.write_text("\n".join(sorted(selected | {n for n, _ in modules})) + "\n")
+    yield "Tools/Release/files.txt", manifest
 
 
 def linux():
@@ -96,7 +240,7 @@ def linux():
             yield n, f
     for file in ("Play.sh", "READ-ME.txt"):
         yield file, BASE / "Tools/Release" / file
-    for file in ("Start.html", "Credits.md", "Notices/Inter-OFL.txt"):
+    for file in ("Waterline.html", "Waterline.md", "Start.html", "Credits.md", "Notices/Inter-OFL.txt"):
         yield file, BASE / "Docs" / file
     for name in notices:
         yield "Notices/" + name, LIC / name
@@ -130,11 +274,15 @@ def pack(label, folder, entries):
 
 if __name__ == "__main__":
     for target in sys.argv[1:] or ("plugin", "linux", "source"):
-        if target == "linux":
-            pack("Afterform-0.6.1-Linux", "Afterform-Linux", linux())
+        if target == "descriptor":
+            stage_descriptor()
+        elif target == "linux":
+            pack("Afterform-0.7.0-Linux", "Afterform-Linux", linux())
         elif target == "plugin":
-            pack("AfterformDynamics-0.6.0", "AfterformDynamics", plugin())
+            pack("Afterform-0.7.0-Plugins", "Afterform-Kit", kit())
         elif target == "source":
-            pack("Afterform-0.6.1-UE59-source", "Afterform", source())
+            pack("Afterform-0.7.0-UE59-source", "Afterform", source())
         else:
-            raise SystemExit("Use: archive.py [linux] [plugin] [source]")
+            raise SystemExit(
+                "Use: archive.py [linux] [plugin] [source] or archive.py descriptor during staging"
+            )

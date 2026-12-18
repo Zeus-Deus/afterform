@@ -46,6 +46,10 @@ void ALabPawn::InitFibreLayer()
         Hair->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         Hair->SetCanEverAffectNavigation(false);
         Hair->SetVisibility(false);
+        // The short undercoat uses the head joint. The independent, long bundle
+        // is driven by Afterform Hair on the lab clock, never a second solver.
+        Hair->SimulationSettings.bOverrideSettings = true;
+        Hair->SimulationSettings.SolverSettings.bEnableSimulation = false;
         Hair->RegisterComponent();
         Hair->SetEnableSimulation(false);
         HairLayers.Add(Hair);

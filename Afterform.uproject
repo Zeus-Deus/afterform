@@ -2,7 +2,7 @@
   "FileVersion": 3,
   "EngineAssociation": "5.9",
   "Category": "Animation",
-  "Description": "Afterform | Movement Lab",
+  "Description": "Afterform | Modular real-time character physics and interaction for Unreal Engine.",
   "Plugins": [
     {
       "Name": "PythonScriptPlugin",
@@ -29,11 +29,46 @@
     {
       "Name": "AlembicHairImporter",
       "Enabled": true,
-      "TargetAllowList": ["Editor"]
+      "TargetAllowList": [
+        "Editor"
+      ]
     },
     {
       "Name": "AndroidFileServer",
       "Enabled": false
+    },
+    {
+      "Name": "AfterformCore",
+      "Enabled": true
+    },
+    {
+      "Name": "AfterformCloth",
+      "Enabled": true
+    },
+    {
+      "Name": "AfterformHair",
+      "Enabled": true
+    },
+    {
+      "Name": "AfterformInteraction",
+      "Enabled": true
+    },
+    {
+      "Name": "AfterformEnvironment",
+      "Enabled": true
+    },
+    {
+      "Name": "ProceduralMeshComponent",
+      "Enabled": true
+    },
+    {
+      "Name": "PlayRelay",
+      "Enabled": true,
+      "Optional": true,
+      "TargetConfigurationDenyList": [
+        "Shipping",
+        "Test"
+      ]
     }
   ],
   "Modules": [

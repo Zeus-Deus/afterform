@@ -1,0 +1,23 @@
+{
+  "FileVersion": 3,
+  "Version": 1,
+  "VersionName": "0.7.0",
+  "FriendlyName": "Afterform Interaction",
+  "Description": "Bounded contact manifolds for fingertips and tools.",
+  "Category": "Animation",
+  "EnabledByDefault": false,
+  "CanContainContent": false,
+  "Modules": [
+    {
+      "Name": "AfterformInteraction",
+      "Type": "Runtime",
+      "LoadingPhase": "Default"
+    }
+  ],
+  "Plugins": [
+    {
+      "Name": "AfterformCore",
+      "Enabled": true
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 #include "LabPawn.h"
+#include "ShoreLab.h"
 #include "GameFramework/PlayerController.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
@@ -77,6 +78,13 @@ void ALabPawn::Input(APlayerController* PC)
 {
     auto Tap = [PC](FKey K) { return PC->WasInputKeyJustPressed(K); };
     auto On = [PC](FKey K) { return PC->IsInputKeyDown(K); };
+    if(Tap(EKeys::F10)){if(Shore)CloseShore();else OpenShore(FShoreLab::Fitting);return;}
+    if(Shore){
+        if(Tap(EKeys::Escape)){CloseShore();return;}
+        Shore->Input(PC);
+        if(Shore->bBackRequested)CloseShore();
+        return;
+    }
     // Momentary inspection, not a tool change. Never drop or rebase a grip here.
     bClearSight = On(EKeys::LeftControl) || On(EKeys::RightControl);
     if (Tap(EKeys::G))
@@ -208,7 +216,7 @@ void ALabPawn::Input(APlayerController* PC)
 }
 void ALabPawn::RecordStep()
 {
-    if (ViewFrame < 0)
+    if (ViewFrame < 0 || Shore)
         return;
     const float T = ViewFrame / float(FPS);
     if (bRelightDemo)

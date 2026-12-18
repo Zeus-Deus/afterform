@@ -1,12 +1,15 @@
 """Freshly extracted archives only. No studio build cache, capture state, usernames or dev paths."""
 
 from pathlib import Path
-import sys, zipfile, re, stat, os, hashlib
+import sys, zipfile, stat, os
 
 src = Path(sys.argv[1])
 assert src.is_file(), f"No deliverable at {src}"
 print(src.name, src.stat().st_size)
 roots = {
+    "Afterform-0.7.0-Linux.zip": "Afterform-Linux",
+    "Afterform-0.7.0-UE59-source.zip": "Afterform",
+    "Afterform-0.7.0-Plugins.zip": "Afterform-Kit",
     "Afterform-0.6.1-Linux.zip": "Afterform-Linux",
     "Afterform-0.6.1-UE59-source.zip": "Afterform",
     "AfterformDynamics-0.6.0.zip": "AfterformDynamics",
@@ -32,6 +35,8 @@ with zipfile.ZipFile(src) as z:
                 "DerivedDataCache",
                 ".git",
                 ".hermes",
+                ".playrelay",
+                "PlayRelay",
                 ".env",
                 "Local",
                 "__pycache__",
@@ -75,11 +80,14 @@ with zipfile.ZipFile(src) as z:
         required = [
             "Afterform.uproject",
             "Source/Afterform/Interaction.cpp",
-            "Tools/Lab/halter.py", "Tools/Lab/import_halter.py",
-            "Tests/test_halter.py", "Tests/test_halter_live.py", "Tests/test_guide_halter.py",
+            "Tools/Lab/halter.py",
+            "Tools/Lab/import_halter.py",
+            "Tests/test_halter.py",
+            "Tests/test_halter_live.py",
+            "Tests/test_guide_halter.py",
             "Content/Lab/Materials/M_Mira_FieldHalterBase.uasset",
-            *[f"SourceArt/Lab/Maps/Mira_Halter{k}.png" for k in ("Base","Rough","Optics","N")],
-            *[f"Content/Lab/Maps/Mira_Halter{k}.uasset" for k in ("Base","Rough","Optics","N")],
+            *[f"SourceArt/Lab/Maps/Mira_Halter{k}.png" for k in ("Base", "Rough", "Optics", "N")],
+            *[f"Content/Lab/Maps/Mira_Halter{k}.uasset" for k in ("Base", "Rough", "Optics", "N")],
             "Source/Afterform/Framing.cpp",
             "Source/Afterform/SurfaceLight.cpp",
             "Source/Afterform/GroomLayer.cpp",
@@ -183,6 +191,21 @@ with zipfile.ZipFile(src) as z:
                     [f"Content/Lab/Materials/M_{n}_Field{f}.uasset", f"SourceArt/Lab/Maps/{n}_{f}.png"]
                 )
         assert not any("/Binaries/" in f or f.startswith("Binaries/") for f in files)
+    elif name == "Afterform-Kit":
+        required = [
+            "README.md",
+            "Docs/Integration.md",
+            "Docs/Garments.md",
+            "Tools/Shore/install.py",
+            "Tools/Shore/export_garment.py",
+            "Examples/Crew.blend",
+            "Tests/Shore/test_starter.py",
+            "Afterform-Blender.zip",
+        ]
+        assert not any(
+            set(Path(f).parts).intersection({"Content", "Binaries", "Intermediate", "SourceArt"})
+            for f in files
+        )
     else:
         required = [
             "AfterformDynamics.uplugin",
@@ -194,6 +217,30 @@ with zipfile.ZipFile(src) as z:
             "Source/AfterformDynamics/Private/AfterformComponent.cpp",
         ]
         assert all(not x.startswith(("Content/", "Binaries/", "Intermediate/")) for x in files)
+    if src.name.startswith("Afterform-0.7.0-"):
+        if name != "Afterform-Linux":
+            for k in ("Core", "Hair", "Cloth", "Environment", "Interaction", "Dynamics"):
+                m = "Afterform" + k
+                required += [f"Plugins/{m}/{m}.uplugin", f"Plugins/{m}/Source/{m}/{m}.Build.cs"]
+        if name == "Afterform":
+            required += [
+                "Content/Motion/TideCape.afu",
+                "Content/Motion/TideCape.afw",
+                "SourceArt/Shore/TideCape.blend",
+                "SourceArt/Shore/Crew.blend",
+                "Content/Hall/Shore/M_Cape.uasset",
+                "Source/Afterform/ShoreLab.cpp",
+                "Source/Afterform/ShorePool.cpp",
+                "Docs/Waterline.html",
+                "Tools/Release/files.txt",
+                "Content/Hall/Shore/M_Voile.uasset",
+                "Content/Hall/Shore/SM_Natatorium.uasset",
+                "Tools/Shore/install.py",
+            ]
+            required += [f"Content/Motion/{n}.{k}" for n in ("Mira", "Theo") for k in ("afa", "afw", "afu")]
+            assert b'"PlayRelay"' not in z.read("Afterform/Afterform.uproject")
+        if name == "Afterform-Linux":
+            required += ["Waterline.html", "Waterline.md"]
     assert set(required) <= files, (name, sorted(set(required) - files))
     print(
         "PASS",

@@ -15,21 +15,28 @@ struct Coefficients
         auto fit = [](double x) { return float(2. * std::clamp(x, 0., 1.) - 1.); };
         float input[8] = {fit(p.size), fit(p.firmness), fit(p.support), 0, 0, 0, 0, 0};
         input[3 + std::clamp(int(p.region), 0, 4)] = 1;
-        auto dense =
-            [](int cols, int rows, const float* x, const float* w, const float* b, float* y, bool nonlinear)
+        // Interleave independent neurons to overlap multiply-add latency. Each dot product
+        // still visits its inputs in order, and all weights stay in the generated layout.
+        auto dense = []<int Cols, int Rows, int Count>(const float (&x)[Cols], const float (&w)[Count],
+                                                       const float (&b)[Rows], float (&y)[Rows], bool nonlinear)
         {
-            for (int i = 0; i < rows; ++i)
+            static_assert(Count == Cols * Rows && Rows % 2 == 0);
+            for (int i = 0; i < Rows; i += 2)
             {
-                float sum = b[i];
-                for (int j = 0; j < cols; ++j)
-                    sum += w[cols * i + j] * x[j];
-                y[i] = nonlinear ? std::tanh(sum) : sum;
+                float first = b[i], second = b[i + 1];
+                for (int j = 0; j < Cols; ++j)
+                {
+                    first += w[Cols * i + j] * x[j];
+                    second += w[Cols * (i + 1) + j] * x[j];
+                }
+                y[i] = nonlinear ? std::tanh(first) : first;
+                y[i + 1] = nonlinear ? std::tanh(second) : second;
             }
         };
         float t[40], h[40], y[18];
-        dense(8, 40, input, W0, B0, t, true);
-        dense(40, 40, t, W1, B1, h, true);
-        dense(40, 18, h, W2, B2, y, false);
+        dense(input, W0, B0, t, true);
+        dense(t, W1, B1, h, true);
+        dense(h, W2, B2, y, false);
         Coefficients out;
         constexpr double Dc0[3] = {.00065, .00014, .00064}, WInit[3] = {43., 71., 43.};
         for (int i = 0; i < 3; ++i)
@@ -59,6 +66,15 @@ struct NeuralModel
     Params last;
     bool loaded = false;
     Vec surface;
+    // One transition per mode for the last positive step. Cache only the expensive
+    // terms; equilibrium and the state update still run for every input sample.
+    struct Transition
+    {
+        double cs, sn;
+    };
+    Transition transition[9]{};
+    double transitionDt = 0., transitionZeta = 0.;
+
     void reset() { *this = NeuralModel{}; }
     Vec step(double dt, Vec input, const Params& p)
     {
@@ -78,19 +94,31 @@ struct NeuralModel
             coef = Coefficients::predict(p);
             last = p;
             loaded = true;
+            transitionDt = 0.; // New frequencies, even if dt and damping stayed the same.
         }
         // Closed-form state transition for piecewise constant acceleration. The previous displacement
         // and velocity survive between steps, including when a user changes material or size mid-stride.
         const double zeta = .17 + .47 * std::clamp(p.damping, 0., 1.) + .10 * std::clamp(p.support, 0., 1.);
-        const double beta = std::sqrt(1. - zeta * zeta);
+        // Use exact dt and live zeta, not last: even sub-threshold support changes affect damping.
+        if (dt != transitionDt || zeta != transitionZeta)
+        {
+            const double beta = std::sqrt(1. - zeta * zeta);
+            for (int i = 0; i < 9; ++i)
+            {
+                const double w = coef.omega[i], wd = beta * w, k = zeta * w, e = std::exp(-k * dt);
+                transition[i] = {e * std::cos(wd * dt), e * std::sin(wd * dt) / wd};
+            }
+            transitionDt = dt;
+            transitionZeta = zeta;
+        }
         const Vec a = input.clampLength(3800.);
         const double f[] = {a.x, a.y, a.z};
         double sum[3] = {};
         for (int i = 0; i < 9; ++i)
         {
             auto& m = state[i];
-            double w = coef.omega[i], wd = beta * w, k = zeta * w, e = std::exp(-k * dt),
-                   cs = e * std::cos(wd * dt), sn = e * std::sin(wd * dt) / wd;
+            const double w = coef.omega[i], k = zeta * w;
+            const auto [cs, sn] = transition[i];
             const double equilibrium = coef.compliance[i] * f[i / 3];
             double d = m.x - equilibrium;
             m.x = equilibrium + d * cs + (m.v + k * d) * sn;
