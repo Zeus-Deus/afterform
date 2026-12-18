@@ -4,7 +4,7 @@ from pathlib import Path
 import json, sys
 
 root = Path(__file__).resolve().parents[1]
-version = "0.7.0"
+version = "0.8.0"
 assert ("ProjectVersion=" + version) in (root / "Config/DefaultGame.ini").read_text(), (
     "Unmarked follow-up to 0.5.0"
 )
@@ -33,4 +33,4 @@ for tag in ("BareLens", "StillBrow", "Window", "Dusk", "Rim"):
     assert tag in plan, tag
 for name in ("light_looks", "brow_take", "eye_render"):
     assert name in (root / "Tools/Release/capture.sh").read_text()
-print("PASS: 0.7.0 Waterline with legacy Movement Lab guide; lighting and facial studies available to rebuild")
+print("PASS: 0.8.0 Waterline with legacy Movement Lab guide; lighting and facial studies available to rebuild")

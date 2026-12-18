@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data:; media-src blob:; base-uri 'none'; form-action 'none'">
-<title>Waterline · Afterform 0.7.0 · Recorded comparisons</title>
+<title>Waterline · Afterform 0.8.0 · Recorded comparisons</title>
 <style>
 /* @@LICENSE@@ */
 @font-face{font-family:Afterform;src:url(data:font/ttf;base64,@@FONT@@) format('truetype');font-weight:100 900;font-display:swap}
@@ -155,7 +155,7 @@ code::before{content:'$ ';color:var(--mute)}
 </head>
 <body>
 <header>
-  <h1><span class="brand"><svg viewBox="0 0 40 30" width="34" height="28" fill="none" aria-hidden="true"><path d="M3 27 12 9M14 27 24 6M25 27 36 3" stroke="currentColor" stroke-width="5.1"/></svg>AFTERFORM</span>Waterline <small>0.7.0</small></h1>
+  <h1><span class="brand"><svg viewBox="0 0 40 30" width="34" height="28" fill="none" aria-hidden="true"><path d="M3 27 12 9M14 27 24 6M25 27 36 3" stroke="currentColor" stroke-width="5.1"/></svg>AFTERFORM</span>Waterline <small>0.8.0</small></h1>
   <span class="kicker"><svg width="21" height="18" viewBox="0 0 21 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="1" y="1" width="19" height="16" rx="2"/><path d="M5 1v16M16 1v16M1 6h4m11 0h4M1 12h4m11 0h4"/></svg>Recorded comparisons</span>
 </header>
 <nav aria-label="Recordings"></nav>

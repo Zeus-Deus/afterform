@@ -6,7 +6,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 PLUGINS = {
-    s.lower(): "Afterform" + s for s in ("Core", "Dynamics", "Hair", "Cloth", "Interaction", "Environment")
+    s.lower(): "Afterform" + s
+    for s in ("Core", "Dynamics", "Hair", "Cloth", "Interaction", "Environment", "Extensions")
 }
 
 
@@ -113,7 +114,7 @@ def run(project, modules, apply, undo):
         chosen = {PLUGINS[m.lower()] for m in modules}
     except KeyError as e:
         raise ValueError("Unknown module " + str(e)) from None
-    if chosen - {"AfterformDynamics"}:
+    if chosen - {"AfterformDynamics", "AfterformExtensions"}:
         chosen.add("AfterformCore")
     items = {}
     refs = config.setdefault("Plugins", [])

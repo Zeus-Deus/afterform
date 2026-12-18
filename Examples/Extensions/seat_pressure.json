@@ -1,0 +1,6 @@
+{
+  "id": "seat_pressure",
+  "version": 1,
+  "capabilities": ["contact", "tissue"],
+  "providers": ["seat_contact", "garment_compression"]
+}

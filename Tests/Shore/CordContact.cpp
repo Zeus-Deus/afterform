@@ -16,5 +16,7 @@ int main()
     assert(descending > 0);
     const float ascending = contact.push({.25f, .25f, 0}, {.25f, .25f, 10});
     assert(ascending == 0);
+    const float tangent = contact.push({.25f, .25f, .44f}, {.25f, .25f, .44f});
+    assert(tangent > .05f);
     std::puts("PASS cord-contact depth chooses the minimum over a clipped segment");
 }

@@ -13,6 +13,7 @@ for path in (
     "Docs/Garments.md",
     "Docs/Validation.md",
     "Docs/Contact.md",
+    "Docs/Extensions.md",
     "Docs/Credits.md",
     "Docs/Torso.md",
     "Plugins/AfterformDynamics/README.md",

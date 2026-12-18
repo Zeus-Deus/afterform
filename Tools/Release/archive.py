@@ -63,7 +63,7 @@ def tree(p):
         yield str(rel), f
 
 
-MODULES = {"Afterform" + n for n in ("Core", "Hair", "Cloth", "Dynamics", "Interaction", "Environment")}
+MODULES = {"Afterform" + n for n in ("Core", "Hair", "Cloth", "Dynamics", "Interaction", "Environment", "Extensions")}
 
 
 def reviewed_paths():
@@ -112,10 +112,12 @@ def kit():
     yield from module_files(scope)
     for rel in (
         "Docs/Integration.md",
+        "Docs/Extensions.md",
         "Docs/Garments.md",
         "Docs/Credits.md",
         "Docs/Waterline.md",
         "Tools/Shore/install.py",
+        "Tools/Afterform/extensions.py",
         "Tools/Shore/blender_addon.py",
         "Tools/Shore/make_addon.py",
         "Tests/Shore/test_blender_addon.py",
@@ -125,6 +127,7 @@ def kit():
         "Tools/Shore/closed_example.py",
         "Tests/Shore/test_starter.py",
         "Tests/Shore/test_install_layers.py",
+        "Tests/test_extensions.py",
         "Tests/Shore/test_transfer.py",
         "Tests/Shore/test_artist_cape.py",
         "Tests/Shore/test_artist_uv.py",
@@ -144,6 +147,10 @@ def kit():
     if "SourceArt/Shore/Crew.blend" not in scope:
         raise ValueError("Missing closed starter")
     yield "Examples/Crew.blend", BASE / "SourceArt/Shore/Crew.blend"
+    if "Examples/Extensions/animal_fur.json" not in scope or "Examples/Extensions/seat_pressure.json" not in scope:
+        raise ValueError("Missing extension examples")
+    yield "Examples/Extensions/animal_fur.json", BASE / "Examples/Extensions/animal_fur.json"
+    yield "Examples/Extensions/seat_pressure.json", BASE / "Examples/Extensions/seat_pressure.json"
     if "Tools/Release/Kit.md" not in scope:
         raise ValueError("Missing kit instructions")
     yield "README.md", BASE / "Tools/Release/Kit.md"
@@ -201,6 +208,7 @@ def source():
             "Tests",
             "Content",
             "SourceArt",
+            "Examples",
             "Afterform.uproject",
             "README.md",
             ".clang-format",
@@ -277,11 +285,11 @@ if __name__ == "__main__":
         if target == "descriptor":
             stage_descriptor()
         elif target == "linux":
-            pack("Afterform-0.7.0-Linux", "Afterform-Linux", linux())
+            pack("Afterform-0.8.0-Linux", "Afterform-Linux", linux())
         elif target == "plugin":
-            pack("Afterform-0.7.0-Plugins", "Afterform-Kit", kit())
+            pack("Afterform-0.8.0-Plugins", "Afterform-Kit", kit())
         elif target == "source":
-            pack("Afterform-0.7.0-UE59-source", "Afterform", source())
+            pack("Afterform-0.8.0-UE59-source", "Afterform", source())
         else:
             raise SystemExit(
                 "Use: archive.py [linux] [plugin] [source] or archive.py descriptor during staging"

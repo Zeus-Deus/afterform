@@ -7,9 +7,9 @@ src = Path(sys.argv[1])
 assert src.is_file(), f"No deliverable at {src}"
 print(src.name, src.stat().st_size)
 roots = {
-    "Afterform-0.7.0-Linux.zip": "Afterform-Linux",
-    "Afterform-0.7.0-UE59-source.zip": "Afterform",
-    "Afterform-0.7.0-Plugins.zip": "Afterform-Kit",
+    "Afterform-0.8.0-Linux.zip": "Afterform-Linux",
+    "Afterform-0.8.0-UE59-source.zip": "Afterform",
+    "Afterform-0.8.0-Plugins.zip": "Afterform-Kit",
     "Afterform-0.6.1-Linux.zip": "Afterform-Linux",
     "Afterform-0.6.1-UE59-source.zip": "Afterform",
     "AfterformDynamics-0.6.0.zip": "AfterformDynamics",
@@ -195,10 +195,14 @@ with zipfile.ZipFile(src) as z:
         required = [
             "README.md",
             "Docs/Integration.md",
+            "Docs/Extensions.md",
             "Docs/Garments.md",
             "Tools/Shore/install.py",
+            "Tools/Afterform/extensions.py",
             "Tools/Shore/export_garment.py",
             "Examples/Crew.blend",
+            "Examples/Extensions/animal_fur.json",
+            "Examples/Extensions/seat_pressure.json",
             "Tests/Shore/test_starter.py",
             "Afterform-Blender.zip",
         ]
@@ -217,9 +221,9 @@ with zipfile.ZipFile(src) as z:
             "Source/AfterformDynamics/Private/AfterformComponent.cpp",
         ]
         assert all(not x.startswith(("Content/", "Binaries/", "Intermediate/")) for x in files)
-    if src.name.startswith("Afterform-0.7.0-"):
+    if src.name.startswith("Afterform-0.8.0-"):
         if name != "Afterform-Linux":
-            for k in ("Core", "Hair", "Cloth", "Environment", "Interaction", "Dynamics"):
+            for k in ("Core", "Hair", "Cloth", "Environment", "Interaction", "Dynamics", "Extensions"):
                 m = "Afterform" + k
                 required += [f"Plugins/{m}/{m}.uplugin", f"Plugins/{m}/Source/{m}/{m}.Build.cs"]
         if name == "Afterform":

@@ -10,13 +10,13 @@ if "PlayRelay" in enabled:
     relay = enabled["PlayRelay"]
     assert relay.get("Optional") is True, "a clean clone must build without the local adapter"
     assert {"Shipping", "Test"} <= set(relay.get("TargetConfigurationDenyList", []))
-for short in ("Core", "Hair", "Cloth", "Interaction", "Environment", "Dynamics"):
+for short in ("Core", "Hair", "Cloth", "Interaction", "Environment", "Dynamics", "Extensions"):
     name = "Afterform" + short
     base = root / "Plugins" / name
     assert name in enabled and (base / (name + ".uplugin")).is_file(), "Missing opt-in " + name
     desc = json.loads((base / (name + ".uplugin")).read_text())
     assert desc["Modules"][0]["Name"] == name and desc["Modules"][0]["Type"] == "Runtime"
-    expected = set() if short in ("Core", "Dynamics") else {"AfterformCore"}
+    expected = set() if short in ("Core", "Dynamics", "Extensions") else {"AfterformCore"}
     deps = {v["Name"] for v in desc.get("Plugins", []) if v.get("Enabled")}
     rule = (base / "Source" / name / (name + ".Build.cs")).read_text()
     libs = set(re.findall(r'"([A-Za-z0-9_]+)"', rule))

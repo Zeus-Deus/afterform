@@ -1,7 +1,7 @@
 {
   "FileVersion": 3,
   "Version": 1,
-  "VersionName": "0.7.0",
+  "VersionName": "0.8.0",
   "FriendlyName": "Afterform Environment",
   "Description": "Waterline, moisture, drying, wind, splash and wake response.",
   "Category": "Animation",

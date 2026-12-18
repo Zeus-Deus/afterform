@@ -19,6 +19,7 @@ LAYERS = {
     "interaction": ("Touch", "TOUCH", ("AfterformCore", "AfterformInteraction")),
     "core": ("Budget", "BUDGET", ("AfterformCore",)),
     "dynamics": ("Dynamics", "DYNAMICS", ("AfterformDynamics",)),
+    "extensions": ("Extensions", "EXTENSIONS", ("AfterformExtensions",)),
 }
 EXPECTED = set(LAYERS["environment"][2])
 
@@ -123,6 +124,9 @@ public class Tide : ModuleRules
     )
     fixture = Path(__file__).with_name("ConsumerFixtures") / (fixture_name + ".cpp")
     (src / "Tide/Tide.cpp").write_bytes(fixture.read_bytes())
+    header = fixture.with_suffix(".h")
+    if header.is_file():
+        (src / "Tide" / header.name).write_bytes(header.read_bytes())
 
 
 def sandbox(run):

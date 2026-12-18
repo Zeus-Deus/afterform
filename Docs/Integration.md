@@ -1,6 +1,8 @@
-# Connect a project to Afterform · 0.7.0
+# Connect a project to Afterform · 0.8.0
 
-The sample uses all six modules. **A consumer does not need the sample.** Use a UE 5.9 C++ project, or add a C++ class to a Blueprint-only project to get build targets. Linux x86-64 is the tested platform. No editor Python, training framework or inference service is required at runtime.
+The optional `AfterformExtensions` plugin provides a formal project-owned extension contract. Keep the official modules stock, register custom providers in a separate game plugin, and use one explicit fixed-step owner. See [Extensions](Extensions.md).
+
+The sample uses all seven modules. **A consumer does not need the sample.** Use a UE 5.9 C++ project, or add a C++ class to a Blueprint-only project to get build targets. Linux x86-64 is the tested platform. No editor Python, training framework or inference service is required at runtime.
 
 ## Install only the layers you need
 
@@ -23,6 +25,7 @@ Alternatively, copy just the named `Plugins/Afterform…` directories (including
 | `interaction` | AfterformInteraction | Core | `FingerContacts` or `PressureOffset` |
 | `environment` | AfterformEnvironment | Core | Afterform Water → `Impact`, `AdvanceWaves`, `SurfaceAt` |
 | `core` | AfterformCore | Standalone | `ChooseQuality`, `AssignBudget` or a group budget component |
+| `extensions` | AfterformExtensions | Standalone | `UAfterformExtensionSubsystem` / `IAfterformExtensionProvider` |
 
 **Core** in the dependency column means AfterformCore. It is installed automatically when required. Dynamics does not depend on it. No optional module needs the other optional solvers. Waterline's room, models, materials, hand graphics and UI are sample content, not plugin dependencies.
 

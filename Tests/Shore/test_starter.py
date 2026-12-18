@@ -4,7 +4,7 @@ from pathlib import Path
 import sys, subprocess as sp, tempfile, os, struct, shutil
 
 root = Path(__file__).resolve().parents[2]
-file = root / "Examples/Crew.blend" if (root / "Examples").is_dir() else root / "SourceArt/Shore/Crew.blend"
+file = root / "Examples/Crew.blend" if (root / "Examples/Crew.blend").is_file() else root / "SourceArt/Shore/Crew.blend"
 if len(sys.argv) > 1:
     file = Path(sys.argv[1]).resolve()
 assert file.exists(), "No artist-ready closed mesh"

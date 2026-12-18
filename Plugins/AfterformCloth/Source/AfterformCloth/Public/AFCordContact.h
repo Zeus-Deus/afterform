@@ -90,8 +90,10 @@ struct CordContact
             const float d0 = t.b.z * u + t.c.z * v - r.z;
             const float slope = t.b.z * du + t.c.z * dv - delta.z;
             const float depth = d0 + slope * (slope < 0.f ? farT : nearT);
+            // Keep a small outward clearance so an exact-threshold tangent cannot
+            // slip through after link relaxation and re-enter the authored cloth.
             if (depth < 7.f)
-                amount = std::max(amount, depth + .44f);
+                amount = std::max(amount, depth + .50f);
         }
         return std::min(amount, 3.f);
     }

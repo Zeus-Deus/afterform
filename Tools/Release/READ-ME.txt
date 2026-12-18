@@ -1,4 +1,4 @@
-Afterform / Waterline    0.7.0     •     Linux x86-64 / Vulkan
+Afterform / Waterline    0.8.0     •     Linux x86-64 / Vulkan
 
 Extract the whole Afterform-Linux directory, then open a terminal there.
   bash Play.sh --waterline          Follow the climb out of the pool

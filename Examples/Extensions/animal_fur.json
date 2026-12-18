@@ -1,0 +1,6 @@
+{
+  "id": "animal_fur",
+  "version": 1,
+  "capabilities": ["guides", "contact"],
+  "providers": ["quadruped_fur", "tail_contact"]
+}

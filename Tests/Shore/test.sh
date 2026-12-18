@@ -20,5 +20,6 @@ for actor in Mira Theo;do "$BUILD/ClearCord" "Content/Motion/$actor.afw";done
 for check in layers install_layers pattern artist_uv transfer artist_cape blender_addon starter archive_scope kit capture_checks;do
     "$PY" -B "Tests/Shore/test_$check.py"
 done
+"$PY" -B Tests/test_extensions.py
 "$PY" -B Tests/test_ascent.py
 printf 'PASS portable Afterform tests, both wearers and the imported garment\n'

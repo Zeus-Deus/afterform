@@ -1,4 +1,4 @@
-# Afterform Dynamics 0.7.0 · Unreal Engine 5.9
+# Afterform Dynamics 0.8.0 · Unreal Engine 5.9
 
 A source-only runtime component for secondary motion on a **prepared** skeletal mesh. One shared model covers five region classes. A character can have many independent bindings, including separate left and right regions. No GPU inference service, Python, downloaded weights, or network connection is required at runtime.
 

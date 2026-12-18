@@ -1,7 +1,7 @@
 {
   "FileVersion": 3,
   "Version": 1,
-  "VersionName": "0.7.0",
+  "VersionName": "0.8.0",
   "FriendlyName": "Afterform Cloth",
   "Description": "Mesh-based fabric constraints, closures, drape and two-way contact.",
   "Category": "Animation",

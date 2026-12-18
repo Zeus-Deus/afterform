@@ -1,4 +1,4 @@
-# Waterline · Afterform 0.7.0
+# Waterline · Afterform 0.8.0
 
 The new studies share the same project and player as Movement Lab. The fitted racing suit underneath is **always opaque**. The outer garment has its own moving surface. Nothing is being cut out of the character mesh.
 

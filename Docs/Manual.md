@@ -1,6 +1,6 @@
 # Afterform · User guide
 
-**Unreal Engine 5.9 · Linux x86-64 · 0.7.0**
+**Unreal Engine 5.9 · Linux x86-64 · 0.8.0**
 
 **[Waterline](Waterline.md)** is the new study. Run `bash Play.sh --waterline` or press **F10** from the lab. Try the [recorded comparisons](Waterline.html). The rest of this page describes the original Movement Lab; its guide and historical measurements are preserved.
 
@@ -12,7 +12,7 @@ Move two fictional adult athletes, change their proportions and clothing, and te
 
 [Mouse and keyboard reference](Images/Afterform-Controls.jpg) · [Scrub the rebound](Rebound.html) · [Compare two recorded pushes](Start.html#repeat) · [Outfits and lighting](Start.html#studio)
 
-For the packaged application extract all of `Afterform-0.7.0-Linux.zip`. In the extracted `Afterform-Linux` folder:
+For the packaged application extract all of `Afterform-0.8.0-Linux.zip`. In the extracted `Afterform-Linux` folder:
 
 ```bash
 bash Play.sh                    # windowed

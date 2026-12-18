@@ -20,6 +20,6 @@ Close the editor. Preview a cloth-only install, then repeat with `--apply` and r
 python3 Tools/Shore/install.py /path/to/Game.uproject cloth
 ```
 
-This selects `AfterformCloth` and `AfterformCore`. [Prepare a garment](Docs/Garments.md) or [choose other layers](Docs/Integration.md). For body motion alone, use [AfterformDynamics](Plugins/AfterformDynamics/README.md).
+This selects `AfterformCloth` and `AfterformCore`. [Prepare a garment](Docs/Garments.md), [choose other layers](Docs/Integration.md), or add a project-owned provider through [Afterform Extensions](Docs/Extensions.md). For body motion alone, use [AfterformDynamics](Plugins/AfterformDynamics/README.md).
 
 [Waterline controls](Docs/Waterline.md) · [Movement Lab](Docs/Manual.md) · [Credits and asset terms](Docs/Credits.md)

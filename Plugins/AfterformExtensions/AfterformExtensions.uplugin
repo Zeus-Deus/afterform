@@ -1,0 +1,17 @@
+{
+  "FileVersion": 3,
+  "Version": 1,
+  "VersionName": "0.8.0",
+  "FriendlyName": "Afterform Extensions",
+  "Description": "Project-owned extension contract and explicit fixed-step provider registry.",
+  "Category": "Animation",
+  "EnabledByDefault": false,
+  "CanContainContent": false,
+  "Modules": [
+    {
+      "Name": "AfterformExtensions",
+      "Type": "Runtime",
+      "LoadingPhase": "Default"
+    }
+  ]
+}
