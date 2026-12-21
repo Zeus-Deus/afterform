@@ -78,6 +78,7 @@ void ALabPawn::Input(APlayerController* PC)
 {
     auto Tap = [PC](FKey K) { return PC->WasInputKeyJustPressed(K); };
     auto On = [PC](FKey K) { return PC->IsInputKeyDown(K); };
+    if (Tap(EKeys::F7)) { OpenShoal(0); return; }
     if(Tap(EKeys::F10)){if(Shore)CloseShore();else OpenShore(FShoreLab::Fitting);return;}
     if(Shore){
         if(Tap(EKeys::Escape)){CloseShore();return;}

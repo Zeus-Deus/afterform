@@ -3,6 +3,7 @@
 #if AF_WITH_RELAY && __has_include("PlayRelayPawn.h")
 #include "PlayRelayPawn.h"
 #include "ShoreLab.h"
+#include "ShoalStudy.h"
 #endif
 
 // Development-only player actions. No console, file paths, raw keys or editor commands.
@@ -18,6 +19,8 @@ class FAfterformGame : public FDefaultGameModuleImpl
             return;
         Driver.Objective = [Weak]() -> FString
         {
+            if (Weak.IsValid() && Weak->Shoal)
+                return Weak->Shoal->Status();
             if (Weak.IsValid() && Weak->Shore)
                 return Weak->Shore->Status();
             if (const auto* L = Weak.Get())
@@ -57,6 +60,19 @@ class FAfterformGame : public FDefaultGameModuleImpl
               true,
               TEXT("choice"),
               {TEXT("exit"), TEXT("fasteners"), TEXT("hair"), TEXT("pressure"), TEXT("stride"), TEXT("return")}},
+             {TEXT("shoal"), TEXT("Open a live coast, drop an impact, drive the water clock or return to the lab"),
+              true, TEXT("choice"), {TEXT("swell"), TEXT("still"), TEXT("drop"), TEXT("pause"), TEXT("play"),
+                                      TEXT("step"), TEXT("reset"), TEXT("return")}},
+             {TEXT("water_view"), TEXT("In Shoal: change camera, hide or restore the instrument strip"), true,
+              TEXT("choice"), {TEXT("shore"), TEXT("float"), TEXT("aerial"), TEXT("drift"), TEXT("impact"), TEXT("wash"), TEXT("hud"), TEXT("clean")}},
+             {TEXT("water_light"), TEXT("Change coastal light without advancing or restarting water"), true,
+              TEXT("choice"), {TEXT("day"), TEXT("dawn")}},
+             {TEXT("water_cast"), TEXT("Restart with a moored buoy or with no buoy and no hidden wake"), true,
+              TEXT("choice"), {TEXT("buoy"), TEXT("empty")}},
+             {TEXT("water_optics"), TEXT("Change rendering without resetting the water or moving the clock"), true,
+              TEXT("choice"), {TEXT("linked"), TEXT("low"), TEXT("medium"), TEXT("high")}},
+             {TEXT("water_budget"), TEXT("Restart Shoal at a chosen simulation resolution"), true,
+              TEXT("choice"), {TEXT("low"), TEXT("medium"), TEXT("high")}},
              {TEXT("pattern"),
               TEXT("Mira in Fasteners: fit the stock vest or the exported two-bone cape"),
               true,
@@ -79,7 +95,7 @@ class FAfterformGame : public FDefaultGameModuleImpl
               TEXT("choice"),
               {TEXT("lite"), TEXT("balanced"), TEXT("hero")}},
              {TEXT("lens"),
-              TEXT("Choose a Waterline camera"),
+              TEXT("Choose a Waterline camera; surface requires Pool exit"),
               true,
               TEXT("choice"),
               {TEXT("follow"), TEXT("front"), TEXT("side"), TEXT("rear"), TEXT("detail"), TEXT("face"),
@@ -95,7 +111,20 @@ class FAfterformGame : public FDefaultGameModuleImpl
                 if (!L || !static_cast<FPawnWorld&>(World).CanAct() || !L->bReady || L->bLoading || L->bCapture
                     || L->bDemo || L->bTest)
                     return PlayRelay::FEvent::Refuse(TEXT("input_blocked"), Target);
-                if (Name == TEXT("study"))
+                if (Name == TEXT("shoal") || Name == TEXT("water_view") || Name == TEXT("water_budget")
+                    || Name == TEXT("water_cast") || Name == TEXT("water_light") || Name == TEXT("water_optics"))
+                {
+                    if (!L->Shoal && Name == TEXT("shoal") && (Target == TEXT("swell") || Target == TEXT("still")))
+                        L->OpenShoal(0);
+                    if (!L->Shoal || !L->Shoal->Command(Name, Target))
+                        return PlayRelay::FEvent::Refuse(TEXT("water_unavailable"), Target);
+                    if (L->Shoal->bExit && !L->CloseShoal())
+                        return PlayRelay::FEvent::Refuse(L->Shoal->Hold == FShoalStudy::EHold::Assets
+                                                            ? TEXT("room_assets") : TEXT("room_budget"), Target);
+                }
+                else if (L->Shoal)
+                    return PlayRelay::FEvent::Refuse(TEXT("return_from_shoal_first"), Target);
+                else if (Name == TEXT("study"))
                 {
                     if (Target != TEXT("return") && Target != TEXT("exit") && Target != TEXT("fasteners")
                         && Target != TEXT("hair") && Target != TEXT("pressure") && Target != TEXT("stride"))

@@ -97,6 +97,8 @@ private:
         FAfterformExtensionDescriptor Descriptor;
     };
 
+    // Reject nested ticks and structural mutation during provider callbacks, including Blueprint events.
+    bool bDispatching = false;
     void RemoveInvalidProviders();
     TArray<FRegisteredProvider> Providers;
 };

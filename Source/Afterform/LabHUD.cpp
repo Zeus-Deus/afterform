@@ -1,5 +1,6 @@
 #include "LabPawn.h"
 #include "ShoreLab.h"
+#include "ShoalStudy.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "Engine/Font.h"
@@ -24,7 +25,7 @@ void ALabHUD::DrawHUD()
         return;
     if (!L->bReady)
     {
-        DrawText(TEXT("Afterform: athlete or motion data missing. Check Content/Motion."), FLinearColor::Red, 40,
+        DrawText(TEXT("Afterform: athlete or motion data missing. Check Content/Motion.  /  Esc to quit"), FLinearColor::Red, 40,
                  50);
         return;
     }
@@ -90,6 +91,37 @@ void ALabHUD::DrawHUD()
         Round(x, y, w, h, 7, On ? Accent : (Hover ? Col(0x3E535B) : Pill));
         Text(Word, x + w * .5f, y + h * .5f, 15, On ? Ink : White, true, .5f);
     };
+    if (L->Shoal)
+    {
+        const auto& Water = *L->Shoal;
+        if (!Water.bHud || L->bLoading) return;
+        const float Bar = W * .5f - 620;
+        Round(Bar, H - 115, 1240, 95, 14, Col(0x102326, .955f));
+        Text(TEXT("AFTERFORM    /    SHOAL"), Bar + 18, H - 90, 17, Accent, true);
+        Text(Water.Readout(), Bar + 246, H - 90, 17, White);
+        // The retry button stays visible; briefly acknowledge photos before
+        // returning to the persistent reason that the studio did not open.
+        const FString Hint = L->MessageTTL > 0.f ? L->Note :
+            Water.Hold == FShoalStudy::EHold::Assets ? TEXT("Check lab data  /  F7 retry lab  /  Esc quit") :
+            Water.RoomHeld() ? TEXT("Low GPU memory  /  F7 retry lab  /  Esc quit") :
+            FString::Printf(TEXT("Drag water  /  RMB look  /  M float  /  L light  /  P photo  /  O optics: %s"), Water.DrawingLabel());
+        Text(Hint, Bar + 1222, H - 90, 16, Water.RoomHeld() || L->MessageTTL > 0.f ? Accent : Quiet, false, 1.f);
+        const TCHAR* Views[] = {TEXT("Shore"), TEXT("Float"), TEXT("Aerial"), TEXT("Drift"), TEXT("Impact"), TEXT("Wash")};
+        for (int I = 0; I < 6; ++I)
+            Button(12 + I, Views[I], Bar + 16 + I * 68, H - 70, 63, 37, Water.View == I);
+        Button(4, Water.bPaused ? TEXT("Play") : TEXT("Pause"), Bar + 438, H - 70, 74, 37);
+        Button(5, TEXT("Step"), Bar + 517, H - 70, 67, 37);
+        Button(6, Water.bCalm ? TEXT("Add swell") : TEXT("Still water"), Bar + 589, H - 70, 93, 37);
+        Button(7, TEXT("Drop"), Bar + 687, H - 70, 70, 37);
+        Button(8, TEXT("Reset"), Bar + 762, H - 70, 71, 37);
+        const TCHAR* Tier[] = {TEXT("Low detail"), TEXT("Medium detail"), TEXT("High detail")};
+        Button(9, Tier[Water.Quality], Bar + 851, H - 70, 141, 37);
+        Button(10, TEXT("Hide   H"), Bar + 1010, H - 70, 91, 37);
+        Button(11, Water.RoomHeld() ? TEXT("Retry   F7") : TEXT("Lab   Esc"), Bar + 1106, H - 70, 116, 37);
+        // Buttons win first-match hit testing. The rest of the drawn strip still consumes input.
+        Hit(INDEX_NONE, Bar, H - 115, 1240, 95);
+        return;
+    }
     if (L->bLoading || L->LoadFade > 0.f)
     {
         const float A = L->LoadFade;
@@ -428,7 +460,7 @@ void ALabHUD::DrawHUD()
     {
         Button(33, TEXT("1-piece"), tx + 14, ty + 362, 77, 32, Outfit == 2);
         Button(34, TEXT("2-piece"), tx + 95, ty + 362, 77, 32, Outfit == 3);
-        Button(70, TEXT("Halter"), tx + 176, ty + 362, 77, 32, Outfit == 4);
+        Button(71, TEXT("Blue/white"), tx + 176, ty + 362, 77, 32, Outfit == 4);
     }
     else
     {
@@ -480,7 +512,7 @@ void ALabHUD::DrawHUD()
     Button(44, TEXT("Punch   /   I"), tx + 137, ty + 563, 116, 29, L->HandMode == 5);
     Round(tx, ty + 612, 267, 125, 12, Panel);
     Text(TEXT("LOCATION / M"), tx + 16, ty + 635, 13, Quiet, true);
-    Button(51, L->UseLumen() ? TEXT("Lumen  /  Y") : TEXT("HDR  /  Y"), tx + 137, ty + 620, 116, 26, L->UseLumen());
+    Button(51, L->bLightRoom ? TEXT("HDR  /  Lite") : L->UseLumen() ? TEXT("Lumen  /  Y") : TEXT("HDR  /  Y"), tx + 137, ty + 620, 116, 26, L->UseLumen());
     Button(39, TEXT("Track"), tx + 14, ty + 650, 116, 32, L->Stage == 0);
     Button(40, TEXT("Daylight"), tx + 137, ty + 650, 116, 32, L->Stage == 1);
     Button(41, TEXT("Pool deck"), tx + 14, ty + 689, 116, 32, L->Stage == 2);

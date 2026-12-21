@@ -60,7 +60,7 @@ bool FAfterformExtensionDescriptor::IsValid(FString* Error) const
             *Error = TEXT("extension version must be positive");
         return false;
     }
-    if (Capabilities.IsEmpty() || Capabilities.Num() > 5
+    if (Capabilities.IsEmpty() || Capabilities.Num() > 6
         || !SetUniqueTokens(Capabilities, TEXT("capability"), Error))
         return false;
     for (const FString& Capability : Capabilities)
@@ -69,7 +69,8 @@ bool FAfterformExtensionDescriptor::IsValid(FString* Error) const
             && !Capability.Equals(TEXT("tissue"), ESearchCase::CaseSensitive)
             && !Capability.Equals(TEXT("guides"), ESearchCase::CaseSensitive)
             && !Capability.Equals(TEXT("fasteners"), ESearchCase::CaseSensitive)
-            && !Capability.Equals(TEXT("materials"), ESearchCase::CaseSensitive))
+            && !Capability.Equals(TEXT("materials"), ESearchCase::CaseSensitive)
+            && !Capability.Equals(TEXT("water"), ESearchCase::CaseSensitive))
         {
             if (Error)
                 *Error = TEXT("unknown extension capability");
@@ -83,6 +84,9 @@ bool FAfterformExtensionDescriptor::IsValid(FString* Error) const
 
 bool UAfterformExtensionSubsystem::RegisterProvider(UObject* Provider)
 {
+    if (bDispatching)
+        return false;
+    TGuardValue<bool> Guard(bDispatching, true);
     RemoveInvalidProviders();
     if (!IsValid(Provider)
         || !Provider->GetClass()->ImplementsInterface(UAfterformExtensionProvider::StaticClass()))
@@ -91,7 +95,7 @@ bool UAfterformExtensionSubsystem::RegisterProvider(UObject* Provider)
     const FAfterformExtensionDescriptor Descriptor =
         IAfterformExtensionProvider::Execute_DescribeAfterformExtension(Provider);
     FString Error;
-    if (!Descriptor.IsValid(&Error))
+    if (!IsValid(Provider) || !Descriptor.IsValid(&Error))
         return false;
 
     for (const FRegisteredProvider& Existing : Providers)
@@ -107,6 +111,9 @@ bool UAfterformExtensionSubsystem::RegisterProvider(UObject* Provider)
 
 bool UAfterformExtensionSubsystem::UnregisterProvider(UObject* Provider)
 {
+    if (bDispatching)
+        return false;
+    TGuardValue<bool> Guard(bDispatching, true);
     if (!Provider)
         return false;
     const int32 Index = Providers.IndexOfByPredicate([Provider](const FRegisteredProvider& Candidate)
@@ -140,6 +147,9 @@ bool UAfterformExtensionSubsystem::HasExtension(FString ExtensionId) const
 
 bool UAfterformExtensionSubsystem::AdvanceExtensions(float Seconds)
 {
+    if (bDispatching)
+        return false;
+    TGuardValue<bool> Guard(bDispatching, true);
     if (!FMath::IsFinite(Seconds) || Seconds <= 0.f || Seconds > .125f)
         return false;
     RemoveInvalidProviders();
@@ -149,13 +159,21 @@ bool UAfterformExtensionSubsystem::AdvanceExtensions(float Seconds)
             || !IAfterformExtensionProvider::Execute_CanAdvanceAfterformExtension(Provider.Object.Get(), Seconds))
             return false;
     }
+    // Commit callbacks must not destroy participants. Refuse an unavailable preflight cohort before
+    // committing; skip invalidated targets defensively if a provider violates its lifetime contract.
+    if (Providers.ContainsByPredicate([](const FRegisteredProvider& Item) { return !Item.Object.IsValid(); }))
+        return false;
     for (const FRegisteredProvider& Provider : Providers)
-        IAfterformExtensionProvider::Execute_AdvanceAfterformExtension(Provider.Object.Get(), Seconds);
+        if (UObject* Target = Provider.Object.Get())
+            IAfterformExtensionProvider::Execute_AdvanceAfterformExtension(Target, Seconds);
     return true;
 }
 
 void UAfterformExtensionSubsystem::ResetExtensions()
 {
+    if (bDispatching)
+        return;
+    TGuardValue<bool> Guard(bDispatching, true);
     for (const FRegisteredProvider& Provider : Providers)
     {
         if (Provider.Object.IsValid()

@@ -47,6 +47,8 @@ with tempfile.TemporaryDirectory(dir=os.getenv("TMPDIR")) as tmp:
     found = MODULE.read_manifests(folder)
     assert [item["id"] for item in found] == ["animal_fur", "seat_response"]
     assert MODULE.validate_manifest(base_manifest) == base_manifest
+    water = {**base_manifest, "id": "estuary", "capabilities": ["water", "materials"], "providers": ["survey_current"]}
+    assert MODULE.validate_manifest(water) == water
 
     write(folder / "bad.json", {**base_manifest, "id": "../escape"})
     try:
@@ -106,7 +108,7 @@ with tempfile.TemporaryDirectory(dir=os.getenv("TMPDIR")) as tmp:
         raise AssertionError("dangling extension root symlink was accepted")
 
 examples = MODULE.read_manifests(ROOT / "Examples/Extensions")
-assert [item["id"] for item in examples] == ["animal_fur", "seat_pressure"]
+assert [item["id"] for item in examples] == ["animal_fur", "estuary", "seat_pressure"]
 
 with tempfile.TemporaryDirectory(dir=os.getenv("TMPDIR")) as tmp:
     project = Path(tmp) / "Project.uproject"

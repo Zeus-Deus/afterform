@@ -14,7 +14,7 @@ def frame(shot,i=11):
     assert state['athlete']=='Mira' and state['kit']==('3'if shot=='Sport' else '4')
     return Image.open(p/f'frame{i:05d}.png').convert('RGB')
 img=Image.new('RGB',(1912,1292),bg);d=header(img,'Halter  /  Mira','POOL DECK      •      LUMEN      /      0.6.1')
-for j,(name,title,copy)in enumerate([('FrontDry','Front','Black stretch knit'),('Side','Profile','High leg and slim side straps'),('BackDry','Back','Halter loop and tied band'),('Cap','Pool','Wet finish and cap')]):
+for j,(name,title,copy)in enumerate([('FrontDry','Front','Pale-blue/white horizontal stripes'),('Side','Profile','Triangle cups and side ties'),('BackDry','Back','White halter loop and tied band'),('Cap','Pool','Wet finish and cap')]):
     x=40+j*462;src=frame(name);t=src.crop((738,0,1182,1080));img.paste(t,(x,119))
     label(d,x,1231,title,22,mint,660);label(d,x,1264,copy,18,quiet,510)
 img.save(out/'Afterform-Halter.jpg',quality=96,subsampling=0);(R/'Docs/Images/Halter.jpg').write_bytes((out/'Afterform-Halter.jpg').read_bytes())

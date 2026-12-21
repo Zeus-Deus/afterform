@@ -22,6 +22,8 @@ cp -a --reflink=auto "$src"/{Afterform,Afterform.sh,Engine,NOTICES.txt} "$L/"
 cp Tools/Release/AfterformArtTools.* Tools/Release/AfterformAxisCheck.* "$D/Source/Afterform/"
 PATH=/usr/bin:/bin bash "$D/Tools/build.sh"
 AF_ART_COPY="$D" bash "$D/Tools/ue.sh" Release/portable_art
+bash "$D/Tools/ue.sh" Water/check_shoal
+cp "$D/Saved/Logs/Afterform.log" "$PWD/Saved/Lab/last-shoal.log"
 bash "$D/Tools/ue.sh" Release/check_axes
 cp "$D/Saved/Logs/Afterform.log" "$PWD/Saved/Lab/last-axes.log"
 bash "$D/Tools/ue.sh" Release/check_textures

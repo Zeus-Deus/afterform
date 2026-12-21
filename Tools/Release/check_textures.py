@@ -1,6 +1,7 @@
 """Verify ALL delivered texture sources resolve in a new project with their own relative import records."""
 
 from pathlib import Path
+
 import unreal as u
 
 root = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())).resolve()
@@ -27,7 +28,26 @@ expected = {
 artist_only = root / "SourceArt/Lab/Maps/Mira_Halter_Fabric.png"
 assert artist_only.is_file() and artist_only in expected
 expected.remove(artist_only)
-assert set(assets) == expected and len(assets) == len(expected) == 88, (
+survey = {
+    root / "SourceArt/Shoal" / (n + ".png")
+    for n in (
+        "Shelf",
+        "Swell",
+        "Ledge",
+        "Horizon",
+        "Sunrise",
+        "ShelfDawn",
+        "Contour",
+        "Shingle",
+        "Mineral",
+        "CapeRockColor",
+        "CapeRockDetail",
+        "BasaltColor",
+        "BasaltDetail",
+    )
+}
+assert survey <= expected and len(expected - survey) == 88
+assert set(assets) == expected and len(assets) == len(expected), (
     len(assets),
     expected - set(assets),
     set(assets) - expected,

@@ -17,7 +17,7 @@ for source in Tests/Shore/*.cpp;do
     "$BUILD/$name"
 done
 for actor in Mira Theo;do "$BUILD/ClearCord" "Content/Motion/$actor.afw";done
-for check in layers install_layers pattern artist_uv transfer artist_cape blender_addon starter archive_scope kit capture_checks;do
+for check in layers consumer_inputs install_layers update_layers counterflow pattern artist_uv transfer artist_cape blender_addon starter archive_scope kit capture_checks shoal_film;do
     "$PY" -B "Tests/Shore/test_$check.py"
 done
 "$PY" -B Tests/test_extensions.py

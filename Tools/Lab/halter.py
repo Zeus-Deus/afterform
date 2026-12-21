@@ -1,5 +1,8 @@
-"""Mira's fitted black halter. Pattern in rest metres; no separate undressed texture.
-Run via textiles.py --halter on a checkout containing the atlas cache and MPFB inputs.
+"""Mira's image-gen-inspired horizontal blue-and-white string halter.
+
+The existing compatible string-bikini coverage is retained, but its authored textile is
+not a default look: the player selects kit 4 explicitly. The pattern uses two bound
+triangle cups, narrow white string ties, and matching cheeky side-tie bottoms.
 """
 import numpy as np
 import cv2 as cv
@@ -8,23 +11,23 @@ from PIL import Image
 
 def sew(X,Y,q,arm,knit,noise,pack,dest,ok,ind,smooth):
     x=np.abs(X)
-    # Fully lined panels narrowing to the neck; keep the two sides joined below the V.
-    inner=.835+.148*smooth(.0,.071,x)
-    # Across the rib cage use arc length rather than X alone. At the side seam
-    # the tape tapers into the band instead of ending in a squared off wing.
-    arc=x+.84*np.maximum(Y+.119,0.)
-    outer=.587+.388*smooth(.218,.063,arc)
-    plunge=np.minimum(inner,outer)
-    high=(q<plunge)&(q>.55)&(Y<-.017)&(arm<.24)
-    wings=(q>.561)&(q<.598+.12*smooth(-.015,-.086,Y))&(Y<-.015)&(arm<.22)
-    # From the tips of the panels, the folded tape crosses the shoulders and loops behind the neck.
+    # Two separate triangle cups: the lower edge is broad at the bust and each
+    # cup tapers toward its own halter apex. This avoids the previous solid V panel.
+    cup_center=.052
+    cup_width=.010+.075*smooth(.96,.58,q)
+    cups=(q>.58)&(q<.98)&(Y<-.017)&(arm<.24)&(abs(x-cup_center)<cup_width)
+    bridge=(x<.018)&(q>.58)&(q<.67)&(Y<-.017)&(arm<.22)
+    # From the outside cup tips, narrow white straps cross the shoulders and loop behind the neck.
     strapX=.078-.024*smooth(.90,1.18,q)
     shoulder=(abs(x-strapX)<.0062)&(q>.895)&(q<1.195)&(Y<-.044)&(arm<.19)
     collarHeight=1.158+.078*smooth(-.069,.018,Y)
-    nape=(abs(q-collarHeight)<.016)&(Y>=-.057)&(x<.080)&(arm<.17)
-    edge=.572+.03*smooth(-.039,.028,Y)+.011*smooth(.132,.0,x)
-    under=(abs(q-edge)<.014+.014*smooth(.003,-.108,Y))&(arm<.22)
-    # Narrow black ribbon tied at the centre back. Two offset loops and tapered tails.
+    nape=(abs(q-collarHeight)<.010)&(Y>=-.057)&(x<.080)&(arm<.17)
+    # The concept uses separate cup ties rather than a continuous front band;
+    # retain only the side landing strings and the small center bridge.
+    edge=.615+.018*smooth(-.039,.028,Y)+.006*smooth(.132,.0,x)
+    under=(abs(q-edge)<.007+.005*smooth(.003,-.108,Y))&(arm<.22)&(x>.058)
+    under|=bridge&(q<.635)
+    # Narrow white ribbon tied at the centre back. Two offset loops and tapered tails.
     bow=np.zeros_like(q);base=.613
     sel=(Y>.002)&(q>.305)&(q<.72)&(x<.084)&(arm<.12)
     sx=X[sel];sz=(q[sel]-base)*.435; field=np.zeros_like(sx)
@@ -40,22 +43,35 @@ def sew(X,Y,q,arm,knit,noise,pack,dest,ok,ind,smooth):
         ribbon([(0,0),(.035*sign,-.036),(.012*sign,-.072),(.031*sign,-.096-.014*sign)],.0047,.73)
     field=np.maximum(field,smooth(1,.48,np.hypot(sx/.011,sz/.0085)))
     bow[sel]=field
-    top=high|wings|shoulder|nape|under|(bow>.035)
-    # A medium-coverage V panel with a high leg and a slim continuous side band.
-    # Give the rear a broader sweep. The bridge between the legs always stays covered.
+    top=cups|bridge|shoulder|nape|under|(bow>.035)
+    # Low-rise, high-leg front panel with reduced centre coverage and narrow tie sides.
+    # The rear sweeps a little wider for a stable compatible rig mapping.
     rear=smooth(-.064,.026,Y)
-    rise=.062+.072*smooth(.016,.16,x)+.017*rear
-    cut=-.318-.012*rear+(.47+.006*rear)*smooth(.032+.015*rear,.146+.012*rear,x)
+    rise=.045+.048*smooth(.016,.16,x)+.014*rear
+    cut=-.190-.012*rear+(.32+.006*rear)*smooth(.032+.015*rear,.146+.012*rear,x)
     hip=(q<rise)&(q>np.minimum(cut,rise-.0295))&(arm<.13)
     fabric=top|hip
-    essential=((Y<-.088)&(q>.584)&(q<.812)&(x<.105)&(arm<.1))|((x<.046)&(q>-.26)&(q<.042)&(arm<.12))
+    essential=(cups|bridge|shoulder|nape|under|hip)&(Y<-.088)
     assert np.all(fabric[essential]), int((essential & ~fabric).sum())
     assert not np.any(fabric[(q>.24)&(q<.33)&(arm<.15)])
-    # Subtle charcoal bound edges, black woven panels and cord highlights.
     mask=fabric[ind].astype('uint8');inside=cv.distanceTransform(mask,cv.DIST_L2,5)[ok]
     hem=smooth(5.5,1.0,inside);stitch=np.exp(-((inside-5.8)/.77)**2)*(.6+.4*np.sin(q*540+X*1420))
     seam=(.27*hem+.069*stitch+.43*bow+.029*knit+.009*noise)
-    dye=np.array([24,26,32],dtype='f')+(.5*noise+1.6*knit+3*hem+2.6*stitch+14*bow)[:,None]
+    # The concept has horizontal pale-blue/white textile bands on both panels.
+    # q is the fitted vertical rest coordinate, so bands stay horizontal on the
+    # triangle cups and bottom even when the body pose changes. Keep the ties and
+    # the rolled perimeter white, matching the generated reference's binding.
+    blue = np.array([126, 192, 230], dtype='f')
+    white = np.array([244, 248, 244], dtype='f')
+    band = ((np.floor((q + .31) / .055).astype('i') & 1) == 0)
+    dye = np.where(band[:, None], blue[None, :], white[None, :])
+    dye *= (1. + (.5 * noise + 1.6 * knit)[:, None] / 255.)
+    binding = np.clip(hem * 1.28, 0., 1.)
+    cord = shoulder | nape | under | (bow > .035)
+    # At the outer hip the material edge is the visible side-tie landing.
+    cord |= hip & (x > .092) & (q < .082) & (Y < .01)
+    dye = dye * (1. - binding[:, None]) + white[None, :] * binding[:, None]
+    dye[cord] = white + noise[cord, None] * 1.3
     rough=157+4.5*noise+4*knit-13*hem-13*bow
     pack('Halter',dye,seam,rough,~fabric,False)
     # Keep the original finish for the face, extremities, and every common exposed patch

@@ -34,6 +34,12 @@ public:
         VERIFY_LAYER(Probe);
         const auto Descriptor = Probe->DescribeAfterformExtension_Implementation();
         VERIFY_LAYER(Descriptor.IsValid());
+        auto Mixed = Descriptor;
+        Mixed.Capabilities = {TEXT("water"),     TEXT("contact"), TEXT("tissue"),
+                              TEXT("materials"), TEXT("guides"),  TEXT("fasteners")};
+        VERIFY_LAYER(Mixed.IsValid());
+        Mixed.Capabilities[0] = TEXT("commands");
+        VERIFY_LAYER(!Mixed.IsValid());
         VERIFY_LAYER(Registry->RegisterProvider(Probe));
         Probe->bUseAlternateProvider = true;
         VERIFY_LAYER(Registry->HasExtension(TEXT("animal_fur"))
@@ -58,7 +64,9 @@ public:
         Rejector->bRejectStep = true;
         VERIFY_LAYER(!Registry->AdvanceExtensions(1.f / 120.f) && Probe->Steps == 0 && Rejector->Steps == 0);
         Rejector->bRejectStep = false;
+        Probe->Nested = Registry;
         VERIFY_LAYER(Registry->AdvanceExtensions(1.f / 120.f) && Probe->Steps == 1 && Rejector->Steps == 1);
+        VERIFY_LAYER(!Probe->bEnteredTwice);
         VERIFY_LAYER(Registry->AdvanceExtensions(1.f / 120.f) && Probe->Steps == 2 && Rejector->Steps == 2);
         Registry->ResetExtensions();
         VERIFY_LAYER(Probe->Steps == 0 && Rejector->Steps == 0 && Probe->Resets == 1 && Rejector->Resets == 1);
@@ -96,6 +104,11 @@ void UTideExtensionProbe::AdvanceAfterformExtension_Implementation(float Seconds
 {
     check(FMath::IsFinite(Seconds) && Seconds > 0.f && Seconds <= .125f);
     ++Steps;
+    if (UAfterformExtensionSubsystem* Registry = Nested.Get())
+    {
+        Nested.Reset(); // one guarded retry request, never unbounded recursion
+        bEnteredTwice = Registry->AdvanceExtensions(Seconds);
+    }
 }
 
 void UTideExtensionProbe::ResetAfterformExtension_Implementation()

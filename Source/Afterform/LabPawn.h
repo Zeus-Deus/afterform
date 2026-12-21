@@ -119,6 +119,15 @@ public:
     uint32 CurveCounts[2] = {};
     // The optional demonstration owns no persistent player settings.
     TSharedPtr<struct FShoreLab> Shore;
+    TSharedPtr<struct FShoalStudy> Shoal;
+    UPROPERTY(Transient) TArray<TObjectPtr<UObject>> ShoalObjects;
+    bool OpenShoal(int32 View);
+    bool CloseShoal(bool bReturnToLab = true);
+    // Direct coast launches need no rigs, wardrobes, room probes or movement clips.
+    bool PrepareLabAssets();
+    void StartMovementLab();
+    int32 LabAssets() const;
+    bool bDeferredLab = false, bLightRoom = false; // Runtime only, never persisted.
     UPROPERTY(Transient) TArray<TObjectPtr<UObject>> ShoreObjects;
     bool OpenShore(int32 Mode);
     void CloseShore();
@@ -151,7 +160,7 @@ public:
     float SolePeak = 0, SoleFlight = 1;
     bool bGlint = true;
     int32 Stage = 0, LightingMask = 1;
-    bool UseLumen() const { return (LightingMask & (1 << Stage)) != 0; }
+    bool UseLumen() const { return !bLightRoom && (LightingMask & (1 << Stage)) != 0; }
     void CutView();
     static constexpr int32 LookCount = 4;
     int32 PhotoLook[4] = {};
@@ -216,6 +225,7 @@ public:
     void SetAngle(int32 NewView);
     bool bBindingsVerified = true;
     bool bLightDemo = false;
+    void DisableGalleryLights();
     void InitRooms();
     void ChangeStage(int32 Index, bool User = true);
     FVector ClampCourse(FVector Point) const;

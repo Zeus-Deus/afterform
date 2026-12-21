@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 _NAME = re.compile(r"[A-Za-z0-9_.:-]{1,64}\Z")
-_CAPABILITIES = frozenset({"contact", "tissue", "guides", "fasteners", "materials"})
+_CAPABILITIES = frozenset({"contact", "tissue", "guides", "fasteners", "materials", "water"})
 _MAX_FILES = 32
 _MAX_BYTES = 64 * 1024
 

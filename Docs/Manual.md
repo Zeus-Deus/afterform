@@ -1,10 +1,12 @@
 # Afterform · User guide
 
-**Unreal Engine 5.9 · Linux x86-64 · 0.8.0**
+**Unreal Engine 5.9 · Linux x86-64 · 0.9.0**
 
-**[Waterline](Waterline.md)** is the new study. Run `bash Play.sh --waterline` or press **F10** from the lab. Try the [recorded comparisons](Waterline.html). The rest of this page describes the original Movement Lab; its guide and historical measurements are preserved.
+**Shoal.** Press **F7** or use `bash Play.sh --shoal` for the live [coastal simulation](Hydro.md). Click or drag over the water. Right-drag looks around, the wheel zooms, **V** changes lens, **Space** pauses, **F5** advances one water tick, **B** resets to still water or swell, **Enter** drops an impact and **F2** restarts at a different detail level. **M** restarts with or without the float. **L** changes the light. **H** hides the controls, **P** takes a clean photo. **Esc** returns to the lab. [Six lenses and film export](Shoal.md).
 
-**Movement Lab: [Mira’s black halter](Images/Halter.jpg).** Choose **Halter** in Outfit or press **L** once after Two-piece. The top has a wraparound neck loop and a center back ribbon. The high-cut briefs have narrow side bands and a wider rear panel than the reference. This is a fitted opaque material with raised binding and a tied ribbon detail, not loose, simulated strings. Both pieces switch together. Use **6** for the back or **4** for the front. Try **Wardrobe → Halter** in the guide to compare dry and wet from either angle. The older example footage and benchmark tables are from the 0.6.0 base. For the new component interfaces see [integration](Integration.md). The original torso study remains available.
+**[Waterline](Waterline.md)** is the character study. Run `bash Play.sh --waterline` or press **F10** from the lab. Try the [recorded comparisons](Waterline.html). The rest of this page describes the original Movement Lab; its guide and historical measurements are preserved.
+
+**Movement Lab: Mira’s blue-and-white striped string halter.** Choose **Blue/white** in Outfit or press **L** once after Two-piece. The top uses two tapered triangle cups, a small center bridge, side landing strings and a white neck loop/ribbon. The low-rise bottom uses matching horizontal bands and white hip ties. It is an authored compatible material pattern on the existing rig, not a purchased or automatically reconstructed garment. Both pieces switch together. Use **6** for the back or **4** for the front. Try **Wardrobe → Halter** in the guide to compare dry and wet from either angle. The older example footage and benchmark tables are from the 0.6.0 base. For the new component interfaces see [integration](Integration.md). The original torso study remains available.
 
 Move two fictional adult athletes, change their proportions and clothing, and test how a point on the moving surface responds to a hand gesture. The controls work on both a walking character and a stationary one. [Open the guide](Start.html) to replay recorded examples, [compare outfits and light](Start.html#studio) or [inspect a CSV](Start.html#inspect). The guide runs offline. The interactive 3D scene is in the Linux player and Unreal project.
 
@@ -12,7 +14,7 @@ Move two fictional adult athletes, change their proportions and clothing, and te
 
 [Mouse and keyboard reference](Images/Afterform-Controls.jpg) · [Scrub the rebound](Rebound.html) · [Compare two recorded pushes](Start.html#repeat) · [Outfits and lighting](Start.html#studio)
 
-For the packaged application extract all of `Afterform-0.8.0-Linux.zip`. In the extracted `Afterform-Linux` folder:
+For the packaged application extract all of `Afterform-0.9.0-Linux.zip`. In the extracted `Afterform-Linux` folder:
 
 ```bash
 bash Play.sh                    # windowed

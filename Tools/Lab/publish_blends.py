@@ -23,7 +23,7 @@ def author(name):
     rig["Outfit"] = 0
     rig.id_properties_ui("Outfit").update(
         min=0, max=4 if name == "Mira" else 3, soft_min=0, soft_max=4 if name == "Mira" else 3,
-        description="0 Training / 1 Shorts / 2 Racing / 3 Athletic swim" + (" / 4 Halter" if name == "Mira" else "")
+        description="0 Training / 1 Shorts / 2 Racing / 3 Athletic swim" + (" / 4 Blue-white striped string halter" if name == "Mira" else "")
     )
 
     def drive(prop, attr, expr):
@@ -71,7 +71,7 @@ def author(name):
             # Switch colour, normal, roughness and coverage in lockstep. Each kit is complete by itself.
             sets = [["", "Training"], ["Short", "Shorts"], ["Race", "Racing"], ["Swim", "Swimming"]]
             if name == "Mira":
-                sets.append(["Halter", "Black halter"])
+                sets.append(["Halter", "Blue-white striped string halter"])
             for k, slot in enumerate(("Base", "N", "Rough", "Foot mask")):
                 current = None
                 y = 1100 - 530 * k
@@ -179,7 +179,7 @@ def author(name):
     intro = b.data.texts.new("About the athlete")
     intro.write(
         "Select the armature. In Object Properties > Custom Properties choose Outfit: 0 Training, 1 Shorts, 2 Racing, 3 Athletic swim. "
-        + ("4 Black halter. " if name == "Mira" else "")
+        + ("4 Blue-white striped string halter. " if name == "Mira" else "")
         + "Use Material Preview or F12. The complete shape key set is on SK_"
         + name
         + ". The real-time solver is in Unreal and does not run in this working file."

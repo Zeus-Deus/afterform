@@ -1,0 +1,349 @@
+#define AF_BASE(P) cove.beach(P,Field,FieldSampler,Layout)
+#define AF_WAKE(P) cove.disturbance(P,Field,FieldSampler,Layout)
+#define AF_LEVEL(P) cove.water(P,Field,FieldSampler,Layout)
+#define AF_STONE(P) cove.headland(P,Shelf,ShelfSampler)
+#define AF_SKY(D,M) cove.environment(D,M,Horizon,HorizonSampler,Solar.w)
+#define AF_WIND(P,M) Swell.SampleLevel(SwellSampler,P,M)
+#define AF_REEF(P) cove.profile(P,Contour,ContourSampler)
+
+float opticalPass=Look.x, clockSec=Look.w, chop=Options.x, budget=Options.w;
+float2 p=Film;
+float3 pos=float3(p,AF_LEVEL(p));
+float3 dir=normalize(pos-Eye.xyz);
+float hit=length(pos-Eye.xyz);
+float3 result=0.;
+float3 sun=normalize(Solar.xyz);
+float3 direct=lerp(float3(2.46,2.08,1.54),float3(3.41,1.33,.44),Solar.w);
+float3 lamp=lerp(float3(1.,.884,.68),float3(1.48,.561,.148),Solar.w);
+float3 marker=float3(1.35,-.85,Across.w);
+float4 base=AF_BASE(p);
+float4 survey=AF_STONE(p);
+float2 wake=AF_WAKE(p)*smoothstep(.001,.025,base.g);
+float depth=max(0.,base.g+wake.x);
+float bed=base.r-base.g;
+float level=bed+depth;
+float wetMemory=base.b;
+float4 section=AF_REEF(p);
+float shoreDist=cove.shoreClearance(section,level);
+float shelter=1.-smoothstep(.0,.44,shoreDist);
+float toe=1.-smoothstep(.0,.118,abs(shoreDist));
+float light=survey.a;
+float footprint=max(1.,hit*.82*Eye.w/max(.17,-dir.z));
+float lod=clamp(log2(footprint*.76),0.,7.);
+float3 airLight=lerp(float3(.314,.422,.533),float3(.38,.319,.375),Solar.w);
+float physicalWet=smoothstep(.001,.018,depth);
+float film=max(wetMemory,physicalWet);
+// Differentiate the measured field. Sub-grid slopes affect optics, never wet coverage.
+float dx=clamp(6.6/Layout.x,.04,.1);
+float2 o=float2(dx,0.);
+float2 plusH=float2(AF_LEVEL(p+o),AF_LEVEL(p+o.yx));
+float2 minusH=float2(AF_LEVEL(p-o),AF_LEVEL(p-o.yx));
+float2 slope=(plusH-minusH)/(2.*dx);
+// Signed lens power of a passing wave. Reuse the four taps above. Restrict to the
+// active disturbance so the static beach and the wind field cannot pulse on their own.
+float convergence=(4.*pos.z-plusH.x-plusH.y-minusH.x-minusH.y)/(dx*dx);
+float passing=smoothstep(.00045,.006,abs(wake.x))*smoothstep(.07,.26,depth)*(1.-shelter);
+float2 longUV=float2(.192*p.x+.049*p.y,.102*p.y-.033*p.x);
+float2 shortUV=float2(.413*p.x-.232*p.y,.295*p.y+.195*p.x);
+float4 broad=AF_WIND(longUV+clockSec*float2(.123,.014),max(0.,lod-2.));
+float4 mid=AF_WIND(shortUV+clockSec*float2(.121,-.044)+.021*broad.rg,max(0.,lod-.9));
+float4 fine=AF_WIND(p*float2(1.25,1.1)+float2(.24,.076)*clockSec+.041*mid.rg,lod);
+float swellMask=chop*smoothstep(.001,.16,depth);
+// Crossing wind bands. Keep fine sparkle without locking the wavelets to the grid axes.
+float2 crossUV=float2(-.069*p.x+.164*p.y,.102*p.x+.049*p.y)+clockSec*float2(-.018,.066);
+float4 oblique=AF_WIND(crossUV,max(0.,lod-1.6));
+float2 small=((broad.rg-.5)*float2(.22,.205)+(mid.rg-.5)*float2(.154,.161)+(fine.rg-.5)*.062);
+small+=float2(oblique.g-.5,.5-oblique.r)*float2(.064,.137);
+// Refract the meniscus close to a real, partially immersed marker. This does not set the marker pose.
+float2 away=p-marker.xy;
+float radius=sqrt(max(0.,.015625-(level-marker.z)*(level-marker.z)));
+float lip=Options.y*saturate(radius*180.)*exp(-abs(length(away)-radius)*74.);
+float2 radial=away*rsqrt(max(1.e-10,dot(away,away)));
+slope-=lip*radial*.365;
+// A moored float sees an approaching stream. Resolve the local bow steepening
+// and the broken shoulders in the optical normal, never by injecting a second wake.
+float collar=0.;
+if(Options.y>.5 && radius>.006 && dot(away,away)<.105)
+{
+    float speed=length(Mooring.zw);
+    float2 stream=Mooring.zw/max(.001,speed);
+    float head=-dot(stream,radial);
+    float rimDistance=length(away)-radius;
+    float shoulder=saturate(1.-head*head);
+    float surge=smoothstep(.045,.425,speed)*smoothstep(.001,.036,depth);
+    float ridge=.013+.012*shoulder+.009*(fine.b-.5);
+    float reach=exp(-abs(rimDistance-ridge)*31.);
+    float crest=sin(106.*(rimDistance-ridge)+.59*(mid.b-.5));
+    collar=surge*reach*smoothstep(-.71,.56,head+.44*shoulder);
+    slope-=collar*(radial*(.183*crest+.09)+stream*.064);
+}
+// Do not turn the discontinuity at a dry/solid neighbour into a mirror wall.
+float shoreRoughness=lerp(1.,.55,shelter);
+float2 surfaceGradient=slope*lerp(1.,.34,toe)+small*(swellMask*shoreRoughness);
+float3 n=normalize(float3(-surfaceGradient,1.));
+float3 reflected=normalize(reflect(dir,n));
+// Underwater detail integrates a wider cone than the reflected solar disc.
+float3 transmitted=refract(dir,normalize(float3(-slope*(1.-.6*toe)-.68*small*swellMask,1.)),.7502);
+float path=max(0.,depth/max(.34,-transmitted.z));
+float2 seabed=p+transmitted.xy*path;
+// The first bend of the refracted ray is the air/water interface. Correct for sloping seabed.
+float4 column=AF_BASE(seabed);
+float4 rockBed=AF_STONE(seabed);
+path=max(0.,(level-max(column.r-column.g,rockBed.x))/max(.34,-transmitted.z));
+path=lerp(0.,path,physicalWet);
+seabed=p+transmitted.xy*path;
+column=AF_BASE(seabed);rockBed=AF_STONE(seabed);
+float2 tileUV=seabed*float2(.487,-.487)+float2(.61,.14);
+float2 causticUV=seabed*.68+float2(.13,.21)*clockSec*.31;
+float2 warp=AF_WIND(seabed*.064,1.).rg-.5;
+// Do not project the slope spectrum onto the dry shore. It folded the gravel's UVs
+// into long streaks even with still water. A mild, low-frequency warp breaks tiling.
+float shoreGrain=(1.-smoothstep(.0,.11,depth))*(1.-smoothstep(3.,7.,hit));
+tileUV+=lerp(.072,.004,shoreGrain)*warp;
+// Use actual footprint under refraction. Fixed close mips alias and crawl during a pan.
+float bedRate=2048.*max(length(ddx(tileUV)),length(ddy(tileUV)));
+float bedMip=clamp(max(lod*.76-.54,log2(max(.01,bedRate))-.38),0.,7.7);
+float2 dxGrain=ddx(tileUV),dyGrain=ddy(tileUV);
+float4 gravel,grit;
+if(shoreGrain>.001 && budget>.5)
+{
+    // A one-sample UV offset folded neighbouring pebbles over each other at grazing
+    // angles. March through an 11 mm band in the actual scan. Stop at the first
+    // crossing and refine within that interval; never use derivatives of the hit.
+    float2 parallax=dir.xy*float2(1.,-1.)*(.0054/max(.235,-dir.z))*shoreGrain;
+    float rimMip=max(.0,bedMip-.07);
+    float crossing=.5;
+    if(budget>1.5)
+    {
+        float prev=1.;
+        [loop] for(int k=1;k<=10;++k)
+        {
+            float d=.1*k;
+            float z=Shingle.SampleLevel(ShingleSampler,tileUV+parallax*(d-.54),rimMip).a;
+            float gap=1.-d-z;
+            if(gap<=0.)
+            {
+                crossing=d-.1*saturate(-gap/max(.0001,prev-gap));
+                break;
+            }
+            prev=gap;
+        }
+        tileUV+=parallax*(crossing-.54);
+    }
+    gravel=Shingle.SampleGrad(ShingleSampler,tileUV,dxGrain,dyGrain);
+    grit=Mineral.SampleGrad(MineralSampler,tileUV,dxGrain,dyGrain);
+    // Smaller mineral grains help resolve foreshortened pebbles at grazing incidence.
+    // Rotate both derivatives with the tile. A scalar mip blurred detail across the short
+    // axis at grazing angles. Reuse the measured normal atlas, not screen-space dither.
+    float2x2 rot=float2x2(.68,.735,.735,-.68);
+    float2 g=mul(rot,tileUV)*3.7+.37;
+    float2 gx=mul(rot,dxGrain)*3.7, gy=mul(rot,dyGrain)*3.7;
+    float4 dust=Shingle.SampleGrad(ShingleSampler,g,gx,gy);
+    float4 pores=Mineral.SampleGrad(MineralSampler,g,gx,gy);
+    gravel.rgb=lerp(gravel.rgb,dust.rgb,.24*shoreGrain);
+    float2 relief=.55*(grit.rg-.5)+.46*mul(rot,pores.rg-.5);
+    grit.rg=lerp(grit.rg,.5+relief,shoreGrain);
+    grit.a=lerp(grit.a,pores.a,.31*shoreGrain);
+    if(budget>1.5)
+    {
+        // Two short, bounded contact shadow taps. Retain the wide footprint across
+        // the beach slope; avoid sharpening a grazing-depth discontinuity.
+        float2 toward=sun.xy*float2(1.,-1.)*.0022;
+        float neighbour=Shingle.SampleLevel(ShingleSampler,tileUV+toward,rimMip).a-.41*sun.z;
+        float beyond=Shingle.SampleLevel(ShingleSampler,tileUV+2.4*toward,rimMip).a-.98*sun.z;
+        float shade=smoothstep(.02,.23,max(neighbour,beyond)-(1.-crossing));
+        grit.a*=1.-.39*shade*shoreGrain;
+    }
+}
+else
+{
+    gravel=Shingle.SampleLevel(ShingleSampler,tileUV,bedMip);
+    grit=Mineral.SampleLevel(MineralSampler,tileUV,bedMip);
+}
+float3 sandNormal=normalize(float3(grit.x*1.7-.85+.114,.85-grit.y*1.7,max(.05,2.*grit.z-1.)));
+float3 sand=gravel.rgb*float3(1.34,1.31,1.22)*lerp(.69,1.12,grit.a);
+// A receding film darkens the exposed face; this is the solver's wet history,
+// not a painted line on the beach. Keep a little diffuse light under the film.
+float visibleFilm=sqrt(saturate(film));
+float3 bedTint=sand*lerp(1.,lerp(.40,.52,physicalWet),visibleFilm);
+float3 directBed=direct*saturate(dot(sandNormal,sun))*.88;
+if(rockBed.x>column.r-column.g && all(abs(cove.shelfUV(seabed)-.5)<.5))
+{
+    float4 texel=Ledge.SampleLevel(LedgeSampler,cove.shelfUV(seabed),max(0.,lod-3.));
+    bedTint=texel.rgb*float3(.39,.42,.49);
+    directBed=direct*texel.a;
+}
+float3 wetRock=normalize(lerp(sandNormal,float3(.105,0.,.995),.66));
+float glancing=pow(1.-saturate(dot(wetRock,-dir)),4.);
+float3 wetGlaze=AF_SKY(reflect(dir,wetRock),3.)*glancing*visibleFilm*(1.-physicalWet)*.50;
+float3 edgeDry=bedTint*(airLight*rockBed.b+directBed*rockBed.a)+wetGlaze;
+float ca=AF_WIND(causticUV+float2(.055,-.038)*clockSec+warp*.028,bedMip).a;
+float cb=AF_WIND(causticUV.yx*.88+float2(.036,-.02)*clockSec+mid.rg*.017,bedMip).a;
+float focusing=lerp(1.,.52+2.9*min(ca,cb)*max(ca,cb)+.55*max(ca,cb),chop);
+focusing*=1.+passing*clamp(convergence*min(.65,path)*.44,-.54,1.52);
+float3 bedLit=bedTint*(airLight*rockBed.b+direct*rockBed.a*(.37+.65*max(0.,sandNormal.z))*focusing*(1.-.69*Solar.w));
+float3 extinction=float3(2.34,.83,.57);
+float3 deep=lerp(float3(.007,.062,.091),float3(.009,.235,.255),light);
+deep=lerp(deep,float3(.017,.048,.077)+light*float3(.012,.036,.034),Solar.w);
+float3 fresnelSource=AF_SKY(reflected,clamp(.19+lod*.44,.2,4.));
+// Just off the cliff the incoming hemisphere is occluded, even when a cheap view skips the ray.
+float occult=saturate(.93*survey.b+.07);
+float3 flank=lerp(float3(.061,.098,.113),float3(.091,.059,.046),Solar.w);
+fresnelSource=lerp(fresnelSource,flank,(.48*shelter+.27*toe)*(1.-.36*occult));
+// Lower budgets have no capture or second scene. Integrate the *angular* footprint
+// of the rough reflection over our four signed coastline cuts. Each step sees part of
+// a cone instead of switching an entire pixel from sky to rock on a binary ray hit.
+// A broad cone needs fewer probes; its penumbra also hides the discrete survey grid.
+if(Mirror.w<=0. && physicalWet>.02 && hit<20. && reflected.z<.87 && opticalPass<3.5)
+{
+    float reach=max(.045,.87*max(0.,section.x));
+    float spread=budget<.5?.072:.042;
+    float cover=0., at=0.;
+    float top=min(15.,2.65/max(.01,reflected.z));
+    [loop] for(int j=0;j<(budget<.5?5:7);++j)
+    {
+        if(reach>top || cover>.985)break;
+        float3 m=pos+reach*reflected;
+        if(m.x>14.4 || m.x< -4.8 || abs(m.y)>9.6)break;
+        float4 band=AF_REEF(m.xy);
+        float z=max(level,m.z);
+        float gap=cove.shoreClearance(band,z);
+        // Above the highest cut, resolve the skyline against actual survey height.
+        float excess=max(0.,z-.4);
+        if(excess>0.)
+        {
+            float face=AF_STONE(m.xy).x;
+            gap=max(gap,lerp(-.8, z-face, smoothstep(0.,.16,excess)));
+        }
+        float radius=.056+reach*spread;
+        float amount=(1.-smoothstep(-.655,.89,gap/radius))*(1.-smoothstep(10.,15.,reach));
+        if(amount>cover){cover=amount;at=reach;}
+        reach+=clamp(.91*max(.0,gap)+radius*.91,.085,2.25);
+    }
+    // Resolve the narrower cone on medium without bringing back a step-function hit.
+    if(budget>.5)cover=smoothstep(.22,.92,cover);
+    float3 wallColor=flank*(.76+.30*survey.b);
+    if(budget>.5 && cover>.01)
+    {
+        float2 atWall=p+at*reflected.xy;
+        float4 land=AF_STONE(atWall);
+        float4 face=Ledge.SampleLevel(LedgeSampler,cove.shelfUV(atWall),clamp(2.6+at*.34+.21*lod,2.6,6.));
+        float3 cap=face.rgb*(airLight*(.51+.42*land.b)+direct*face.a*land.a*.26);
+        wallColor=lerp(wallColor,cap,.44*smoothstep(level-.09,level+.14,land.x));
+    }
+    // A trough can send the reflected ray back into another crest. Blend toward
+    // its horizon light rather than projecting the rock down through that wave.
+    float horizon=(1.-smoothstep(.72,.87,reflected.z))*smoothstep(budget>.5?-.108:-.135,-.025,reflected.z);
+    fresnelSource=lerp(fresnelSource,wallColor,cover*horizon*(1.-smoothstep(12.,20.,hit)));
+}
+// High detail: a bounded, mirrored UE view contains just the actual instanced rocks.
+// RockView.a is linear view depth in centimetres (not radial distance). Reproject the
+// perturbed beam to the measured wall, with a small footprint across each silhouette.
+if(Mirror.w>0. && physicalWet>.02 && reflected.z>-.17)
+{
+    float3 f=Mirror.xyz, r=Across.xyz, up=cross(f,r);
+    float3 e=Eye.xyz*float3(1.,1.,-1.);
+    float2 proj=float2(.5,-.5*Look.y)/Mirror.w;
+    float3 ray=pos+reflected*4.-e;
+    float2 tile=.5+float2(dot(ray,r),dot(ray,up))*proj/max(.05,dot(ray,f));
+    float forwardZ=dot(pos-e,f);
+    float wallZ=RockView.SampleLevel(RockViewSampler,saturate(tile),0).a*.01;
+    float travel=clamp((wallZ-forwardZ)/max(.15,dot(reflected,f)),.16,18.);
+    float weight=(wallZ>.01 && wallZ<30.)?.84:0.;
+    ray=pos+reflected*lerp(4.,travel,weight)-e;
+    float denom=max(.05,dot(ray,f));
+    tile=.5+float2(dot(ray,r),dot(ray,up))*proj/denom;
+    float border=1.-smoothstep(.435,.496,max(abs(tile.x-.5),abs(tile.y-.5)));
+    float2 aperture=(.0020+.0020*chop+.00028*lod)*float2(1.,Look.y);
+    float3 sum=0.;
+    [unroll] for(int a=0;a<5;++a)
+    {
+        float2 offset=a==0 ? float2(0,0): a==1? float2(.91,.34):a==2?float2(-.91,-.34):a==3?float2(-.38,.88):float2(.38,-.88);
+        float2 q=tile+offset*aperture;
+        float4 image=RockView.SampleLevel(RockViewSampler,saturate(q),0);
+        float z=min(48.,max(0.,image.a*.01));
+        float height=e.z+z*(f.z+(.5-q.y)*2.*Mirror.w/Look.y*up.z);
+        float cover=(1.-smoothstep(24.,32.,z))*smoothstep(-.037,.028,height-level)*smoothstep(-.02,.16,z-forwardZ);
+        sum+=lerp(fresnelSource,image.rgb*float3(.97,.98,.99),cover);
+    }
+    fresnelSource=lerp(fresnelSource,sum*.2,border);
+}
+if(Options.y>.5)
+{
+    float t2=cove.sphere(pos-marker,transmitted,.125);
+    if(t2<path)
+    {
+        path=t2;
+        bedLit=cove.floatPaint((pos+transmitted*t2-marker)/.125,transmitted,sun,direct,.7,Mooring.xy);
+    }
+    float t3=cove.sphere(pos-marker,reflected,.125);
+    if(t3<3.)fresnelSource=cove.floatPaint((pos+reflected*t3-marker)/.125,reflected,sun,direct,.8,Mooring.xy);
+    float blocked=cove.sphere(pos-marker,sun,.132);
+    light*=lerp(.24,1.,smoothstep(.01,.47,blocked));
+    float shadow=length((seabed-marker.xy)+path*float2(.89,.134));
+    bedLit*=.52+.48*smoothstep(.058,.222,shadow);
+}
+float3 transmission=exp(-extinction*min(25.,path));
+float3 columnColor=lerp(deep,bedLit,transmission);
+float cosine=saturate(dot(-dir,n));
+float fresnel=.02037+.97963*pow(1.-cosine,5.);
+float solar=saturate(dot(reflected,sun));
+float3 glints=(pow(solar,3800.)*3.48+pow(solar,260.)*.064)*light*lamp*(1.-.72*toe);
+// Beyond the surveyed cove, long footprints see integrated sky rather than one
+// sharp normal reflecting a single horizon texel. The open-sea colour is not sand.
+float farWater=smoothstep(12.,44.,hit);
+float3 lowSky=AF_SKY(normalize(float3(dir.xy,.056)),3.);
+float3 offshore=lerp(float3(.025,.107,.166),float3(.04,.063,.087),Solar.w);
+float3 sea=lerp(columnColor,fresnelSource*lerp(float3(.68,.81,.94),float3(.83,.82,.91),Solar.w),fresnel)+glints;
+sea=lerp(sea,lerp(offshore,lowSky,.225+.135*small.y)+glints*.62,farWater*.71);
+sea*=(1.-.33*lip)*lerp(1.,.82*occult+.065,shelter)*(1.-.22*toe);
+// Bubbles require wet film with a convergent flow or local impact. No white line on dry sand.
+float feltAir=base.a;
+// Tap neighbouring wet faces at a sub-cell shoreline. No still-water painted border.
+if(shelter>.02 && physicalWet>.02 && chop>.0)
+{
+    float2 s=float2(12./Layout.x,0.);
+    float caught=max(max(AF_BASE(p+s).a,AF_BASE(p-s).a),max(AF_BASE(p+s.yx).a,AF_BASE(p-s.yx).a));
+    feltAir=max(feltAir,caught*.82*shelter);
+}
+float rootFoam=feltAir*(3.28+4.1*shelter)+wake.y*.73;
+float breakup=.34*broad.b+.30*mid.b+.21*fine.b+.15*oblique.b;
+float flecks=AF_WIND(p*float2(2.65,2.48)+.17*small+clockSec*float2(.074,.042),clamp(lod+.45,0.,6.)).b;
+float foam=smoothstep(.19,.62,rootFoam*(.18+breakup*1.36)+.74*(flecks-.5)+.37*(fine.b-.5));
+float3 froth=(.48+.38*fine.b)*(airLight*.89+direct*.45*light);
+float trim=toe*smoothstep(.012,.11,feltAir)*smoothstep(.28,.65,.63*flecks+.37*breakup);
+// Smaller bubbles along a retreating film and at the foot of a rock. They scatter light
+// below the whitecap threshold, only where the physical trace transported air.
+float veil=smoothstep(.011,.064,feltAir)*(1.-smoothstep(.10,.19,feltAir));
+float margin=saturate(shelter+1.-smoothstep(.08,.38,depth));
+float broken=smoothstep(.39,.715,.64*flecks+.36*breakup);
+// Preserve the lower contrast of the tiny bubbles diffusing away from a wall. Thick,
+// mature crests already have large whitecaps; do not simply add the two masks.
+float spume=veil*margin*broken*chop*(1.-smoothstep(.035,.107,feltAir));
+// Blend a faint halo of suspended micro-bubbles where the moving section has
+// aerated a cell. It must fade with the real wake and vanish under the no-foam control.
+float veilWake=smoothstep(.018,.28,wake.y)*(.025+.117*flecks)*smoothstep(.18,.62,flecks+.21*breakup)
+               *(1.-smoothstep(.35,.8,wake.y));
+float bubbly=foam*saturate(6.*rootFoam)*(.31+.62*flecks);
+// Fine bubbles over a clear bed reflect less light than a breaking coastal crest.
+float cover=bubbly*(1.-.24*smoothstep(.0,.48,wake.y))+.42*trim+.38*spume+veilWake;
+// Tiny patches of air along the contact line only where the actual wake has foam.
+float contactAir=collar*smoothstep(.006,.045,wake.y)*smoothstep(.42,.68,.72*flecks+.28*fine.b);
+sea=lerp(sea,froth,Options.z*saturate(cover+.61*contactAir));
+result=lerp(edgeDry,sea,physicalWet);
+float haze=1.-exp(-.0095*max(0.,hit-2.));
+float3 horizon=AF_SKY(float3(dir.xy,.008),1.);
+result=lerp(result,horizon*float3(.28,.39,.5),.62*haze);
+// Inspect the exact same field and camera. These are isolated pre-composite radiances,
+// not alternate physics steps or external render passes.
+if(opticalPass>.5 && opticalPass<1.5) result=fresnelSource;
+if(opticalPass>1.5 && opticalPass<2.5) result=columnColor;
+if(opticalPass>2.5 && opticalPass<3.5) result=float3(feltAir*2.7,film*.34,depth*.62);
+#undef AF_BASE
+#undef AF_WAKE
+#undef AF_LEVEL
+#undef AF_STONE
+#undef AF_SKY
+#undef AF_WIND
+#undef AF_REEF
+return clamp(result,0.,32.);

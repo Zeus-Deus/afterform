@@ -4,13 +4,26 @@ The release assets are staged first, not rewritten in the working project.
 Run `python Tools/Release/archive.py linux plugin source` after `stage.sh`.
 """
 
+import hashlib
+import json
+import os
+import shutil
+import stat
+import subprocess
+import sys
+import tempfile
+import zipfile
 from pathlib import Path
-import sys, stat, zipfile, os, shutil, subprocess, json, hashlib
+
+if not __debug__:
+    raise SystemExit("Assertions must be enabled")
 
 BASE = Path(__file__).resolve().parents[2]
 STAGE = BASE / "Saved/Lab/PostProcess"
 READY = BASE / "Saved/Lab/ReadyLinux"
 DIST = BASE / "Dist"
+if DIST.is_symlink():
+    raise ValueError("Redirected distribution directory")
 DIST.mkdir(exist_ok=True)
 ENGINE = Path(os.environ.get("UE_ROOT", Path.home() / "Applications/UE_5.9"))
 if not ENGINE.exists():
@@ -66,6 +79,24 @@ def tree(p):
 MODULES = {"Afterform" + n for n in ("Core", "Hair", "Cloth", "Dynamics", "Interaction", "Environment", "Extensions")}
 
 
+def private_path(rel):
+    """Reject common credentials and editor residue even if included in a reviewed file list."""
+    for component in Path(rel).parts:
+        name = component.casefold()
+        if (name in {".netrc", "_netrc", ".npmrc", ".pypirc", ".ssh", ".aws", "auth.json", "secrets.json"}
+                or name.startswith((".env", "credentials.", "id_ed25519", "id_ecdsa", "id_rsa"))
+                or name.endswith((".pem", ".key", ".pfx", ".p12", ".jks", ".bak", ".blend1", "~"))):
+            return True
+    return False
+
+
+def reviewed_file(rel):
+    disk = BASE / rel
+    if not disk.is_file() or disk.resolve() != disk:
+        raise ValueError("Missing or redirected file: " + rel)
+    return disk
+
+
 def reviewed_paths():
     """Use the reviewed index, never an indiscriminate working-tree walk."""
     if (BASE / ".git").exists():
@@ -73,23 +104,19 @@ def reviewed_paths():
         names = {os.fsdecode(n) for n in data.split(b"\0") if n}
         subprocess.run(["git", "diff", "--quiet", "--"], cwd=BASE, check=True)
     else:
-        names = set((BASE / "Tools/Release/files.txt").read_text().splitlines())
+        names = set(reviewed_file("Tools/Release/files.txt").read_text().splitlines())
     for rel in names:
         path = Path(rel)
         if (
             path.is_absolute()
+            or private_path(rel)
             or ".." in path.parts
             or set(path.parts) & (EXCLUDED | {"Binaries", ".playrelay", "PlayRelay"})
             or "\\" in rel
             or any(c in rel for c in "\n\r")
         ):
             raise ValueError("Unexpected path in release inventory: " + rel)
-        if (
-            (BASE / rel).is_symlink()
-            or not (BASE / rel).is_file()
-            or not (BASE / rel).resolve().is_relative_to(BASE)
-        ):
-            raise ValueError("Missing or redirected file: " + rel)
+        reviewed_file(rel)
     return names
 
 
@@ -101,17 +128,60 @@ def module_files(scope):
             continue
         if parts[2] not in ("Source", "README.md", "LICENSE", parts[1] + ".uplugin"):
             continue
-        disk = BASE / path
-        if disk.is_symlink() or disk.resolve() != disk or not disk.is_file():
-            raise ValueError("Bad plugin member: " + rel)
-        yield rel, disk
+        yield rel, reviewed_file(rel)
 
 
 def kit():
     scope = reviewed_paths()
-    yield from module_files(scope)
+    inventory = {}
+    for rel, disk in module_files(scope):
+        _, name, member = rel.split("/", 2)
+        inventory.setdefault(name, {})[member] = hashlib.sha256(disk.read_bytes()).hexdigest()
+        yield rel, disk
     for rel in (
         "Docs/Integration.md",
+        "Docs/Hydro.md",
+        "Docs/Shallows.md",
+        "Docs/Updates.md",
+        "Docs/Notices/WaterRuntime.txt",
+        "Examples/Extensions/estuary.json",
+        "Examples/Water/Counterflow.cpp",
+        "Examples/Water/FoamTrail.h",
+        "Examples/Water/Bench.cpp",
+        "Examples/Water/EngineWater/CoveWaterBridge.h",
+        "Examples/Water/EngineWater/CoveWaterBridge.cpp",
+        "Examples/Water/Web/Module.cpp",
+        "Examples/Water/Web/Game.js",
+        "Examples/Water/Web/Ballast.html.in",
+        "Examples/Water/Web/Ballast.js",
+        "Examples/Water/Web/Harbour.js",
+        "Examples/Water/Web/FrameClock.js",
+        "Examples/Water/Web/AfterformWater.d.mts",
+        "Examples/Water/Web/Example.mjs",
+        "Examples/Water/Web/README.md",
+        "Tests/Shore/test_water_bundle.py",
+        "Tests/Shore/test_water_clock.py",
+        "Tests/Shore/test_ballast.py",
+        "Examples/Water/Web/Runtime.js",
+        "Examples/Water/Web/Surface.frag",
+        "Examples/Water/Web/Station.html.in",
+        "Examples/Water/Web/Station.js",
+        "Tools/Water/build_web.py",
+        "Tools/Water/counterflow.py",
+        "Tests/Shore/test_counterflow.py",
+        "Tests/Shore/test_counterflow_film.py",
+        "Tests/Shore/test_update_layers.py",
+        "Tests/Shore/test_update_release.py",
+        "Tests/Shore/test_water_web.py",
+        "Tests/Shore/test_water_game.py",
+        "Tests/Shore/test_water_bench.py",
+        "Tests/Shore/test_hydro.py",
+        "Tests/Shore/Shallows.cpp",
+        "Tests/Shore/consumer.py",
+        "Tests/Shore/cloth_consumer.py",
+        "Tests/Shore/test_consumer_inputs.py",
+        *sorted(r for r in scope if Path(r).match("Tests/Shore/Water*.cpp") and r.startswith("Tests/Shore/")),
+        *sorted(r for r in scope if Path(r).parent == Path("Tests/Shore/ConsumerFixtures") and Path(r).suffix in (".h", ".cpp")),
         "Docs/Extensions.md",
         "Docs/Garments.md",
         "Docs/Credits.md",
@@ -139,6 +209,9 @@ def kit():
         if rel not in scope:
             raise ValueError("Missing reviewed kit member: " + rel)
         yield rel, BASE / rel
+    if "Source/Afterform/Shoal.h" not in scope:
+        raise ValueError("Missing renderer-independent station header")
+    yield "Examples/Water/Shoal.h", BASE / "Source/Afterform/Shoal.h"
     for suffix in ("blend", "afw", "afu"):
         rel = ("SourceArt/Shore/" if suffix == "blend" else "Content/Motion/") + "TideCape." + suffix
         if rel not in scope:
@@ -155,12 +228,14 @@ def kit():
         raise ValueError("Missing kit instructions")
     yield "README.md", BASE / "Tools/Release/Kit.md"
     # The installable add-on is built from exactly the same three scripts supplied loose.
-    import tempfile
-
     with tempfile.TemporaryDirectory(dir=DIST) as tmp:
         add = Path(tmp) / "Afterform-Blender.zip"
         subprocess.run([sys.executable, "-B", str(BASE / "Tools/Shore/make_addon.py"), str(add)], check=True)
         add.replace(DIST / add.name)
+        index = Path(tmp) / "Afterform-SHA256.json"
+        index.write_text(json.dumps(inventory, sort_keys=True, indent=2) + "\n")
+        index.replace(DIST / index.name)
+    yield "Plugins/" + index.name, DIST / index.name
     yield "Afterform-Blender.zip", DIST / "Afterform-Blender.zip"
 
 
@@ -231,14 +306,20 @@ def source():
                 raise ValueError("Staged descriptor differs from reviewed project")
             if any(p.get("Name") == "PlayRelay" for p in descriptor.get("Plugins", [])):
                 raise ValueError("Source archive still references local PlayRelay")
-        elif STAGE.exists() and Path(rel).parts[0] in ("Content", "SourceArt"):
-            if not staged_manifest_matches(rel, disk):
-                raise ValueError("Staged bytes differ from post-scrub manifest: " + rel)
+        elif (
+            STAGE.exists()
+            and Path(rel).parts[0] in ("Content", "SourceArt")
+            and not staged_manifest_matches(rel, disk)
+        ):
+            raise ValueError("Staged bytes differ from post-scrub manifest: " + rel)
         yield rel, disk
     modules = list(module_files(scope))
     yield from modules
     manifest = DIST / "files.txt"
-    manifest.write_text("\n".join(sorted(selected | {n for n, _ in modules})) + "\n")
+    with tempfile.TemporaryDirectory(dir=DIST) as scratch:
+        inventory = Path(scratch) / manifest.name
+        inventory.write_text("\n".join(sorted(selected | {n for n, _ in modules})) + "\n")
+        inventory.replace(manifest)
     yield "Tools/Release/files.txt", manifest
 
 
@@ -246,6 +327,8 @@ def linux():
     for n, f in tree(READY):
         if n.startswith(("Afterform/", "Engine/")) or n in ("NOTICES.txt", "Afterform.sh"):
             yield n, f
+    yield "Film.py", BASE / "Tools/Water/film.py"
+    yield "Shoal.md", BASE / "Docs/Shoal.md"
     for file in ("Play.sh", "READ-ME.txt"):
         yield file, BASE / "Tools/Release" / file
     for file in ("Waterline.html", "Waterline.md", "Start.html", "Credits.md", "Notices/Inter-OFL.txt"):
@@ -256,27 +339,37 @@ def linux():
 
 def pack(label, folder, entries):
     all_files = sorted(entries)
-    assert len(set(rel for rel, _ in all_files)) == len(all_files)
+    assert len({rel for rel, _ in all_files}) == len(all_files)
     out = DIST / (label + ".zip")
-    tmp = out.with_suffix(".partial")
-    with zipfile.ZipFile(tmp, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=5, allowZip64=True) as z:
-        for rel, f in all_files:
-            assert (
-                f.is_file() and not f.is_symlink() and not rel.startswith("/") and ".." not in Path(rel).parts
-            )
-            info = zipfile.ZipInfo(folder + "/" + rel, (2026, 1, 1, 0, 0, 0))
-            info.create_system = 3
-            executable = rel.endswith((".sh", ".so", ".2", ".24", "-Shipping"))
-            info.external_attr = (stat.S_IFREG | (0o755 if executable else 0o644)) << 16
-            info.compress_type = (
-                zipfile.ZIP_STORED
-                if f.suffix.lower() in (".png", ".jpg", ".mp4", ".blend", ".npz", ".ucas", ".pak", ".zip")
-                else zipfile.ZIP_DEFLATED
-            )
-            with f.open("rb") as src, z.open(info, "w") as dst:
-                shutil.copyfileobj(src, dst, length=1024**2)
-    tmp.replace(out)
-    subprocess.run([sys.executable, str(BASE / "Tests/test_release.py"), str(out)], check=True)
+    # Validate a complete archive under its real filename before replacing a good build.
+    with tempfile.TemporaryDirectory(dir=DIST) as scratch:
+        tmp = Path(scratch) / out.name
+        with zipfile.ZipFile(tmp, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=5, allowZip64=True) as z:
+            for rel, f in all_files:
+                if private_path(rel):
+                    raise ValueError("Unexpected archive member: " + rel)
+                assert (
+                    f.is_file() and not f.is_symlink() and not rel.startswith("/") and ".." not in Path(rel).parts
+                )
+                info = zipfile.ZipInfo(folder + "/" + rel, (2026, 1, 1, 0, 0, 0))
+                info.create_system = 3
+                executable = rel.endswith((".sh", ".so", ".2", ".24", "-Shipping"))
+                info.external_attr = (stat.S_IFREG | (0o755 if executable else 0o644)) << 16
+                info.compress_type = (
+                    zipfile.ZIP_STORED
+                    if f.suffix.lower() in (".png", ".jpg", ".mp4", ".blend", ".npz", ".ucas", ".pak", ".zip")
+                    else zipfile.ZIP_DEFLATED
+                )
+                with f.open("rb") as src, z.open(info, "w") as dst:
+                    shutil.copyfileobj(src, dst, length=1024**2)
+        check = subprocess.run(
+            [sys.executable, str(BASE / "Tests/test_release.py"), str(tmp)],
+            capture_output=True, text=True, check=False,
+        )
+        if check.returncode:
+            raise ValueError("Archive rejected: " + check.stderr.strip())
+        print(check.stdout, end="")
+        tmp.replace(out)
     print(label, len(all_files), "entries; bytes", out.stat().st_size, flush=True)
 
 
@@ -285,11 +378,11 @@ if __name__ == "__main__":
         if target == "descriptor":
             stage_descriptor()
         elif target == "linux":
-            pack("Afterform-0.8.0-Linux", "Afterform-Linux", linux())
+            pack("Afterform-0.9.0-Linux", "Afterform-Linux", linux())
         elif target == "plugin":
-            pack("Afterform-0.8.0-Plugins", "Afterform-Kit", kit())
+            pack("Afterform-0.9.0-Plugins", "Afterform-Kit", kit())
         elif target == "source":
-            pack("Afterform-0.8.0-UE59-source", "Afterform", source())
+            pack("Afterform-0.9.0-UE59-source", "Afterform", source())
         else:
             raise SystemExit(
                 "Use: archive.py [linux] [plugin] [source] or archive.py descriptor during staging"

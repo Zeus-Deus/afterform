@@ -1,8 +1,10 @@
-# Connect a project to Afterform · 0.8.0
+# Connect a project to Afterform · 0.9.0
 
 The optional `AfterformExtensions` plugin provides a formal project-owned extension contract. Keep the official modules stock, register custom providers in a separate game plugin, and use one explicit fixed-step owner. See [Extensions](Extensions.md).
 
 The sample uses all seven modules. **A consumer does not need the sample.** Use a UE 5.9 C++ project, or add a C++ class to a Blueprint-only project to get build targets. Linux x86-64 is the tested platform. No editor Python, training framework or inference service is required at runtime.
+
+For waves, run-up, moisture, local wakes and buoyancy, see [water](Hydro.md). For an existing managed install, use [status, update or rollback](Updates.md), not a second install.
 
 ## Install only the layers you need
 
@@ -23,7 +25,7 @@ Alternatively, copy just the named `Plugins/Afterform…` directories (including
 | `dynamics` | AfterformDynamics | Standalone | Afterform Component → `BindMesh` |
 | `hair` | AfterformHair | Core | Afterform Guide → `SetGuides` |
 | `interaction` | AfterformInteraction | Core | `FingerContacts` or `PressureOffset` |
-| `environment` | AfterformEnvironment | Core | Afterform Water → `Impact`, `AdvanceWaves`, `SurfaceAt` |
+| `environment` | AfterformEnvironment | Core | Afterform Flow → `InitializeFlow`, `AdvanceFlow`, `ReadWater`, `Pontoon`; older Afterform Water remains available |
 | `core` | AfterformCore | Standalone | `ChooseQuality`, `AssignBudget` or a group budget component |
 | `extensions` | AfterformExtensions | Standalone | `UAfterformExtensionSubsystem` / `IAfterformExtensionProvider` |
 
@@ -42,7 +44,7 @@ For cloth → body feedback, paint the receiving region on the garment. `RegionR
 ## Hair and water
 
 - **Hair:** provide equal-length groups of rest points in world space, root first. `SetGuides` binds them. Call `AdvanceGuides` with the animated rest curves and frame delta, and use `SampleGuide(index, fraction)` to drive your own renderer. Supply wetness, immersion, wind and optional colliders. This does not turn an arbitrary Groom asset into a dynamic hairstyle. Avoid simulating the same strands twice.
-- **Environment:** the wake is a local height field, not a fluid-volume solver. Set the center and height. For each crossing, call `DisturbSurface(previous, current, radii, seconds)` with the previous and current world positions and horizontal radii in centimetres. Add discrete impacts with `Impact`, then advance once per step. Sample `SurfaceAt` and `FoamAt` to drive height and a short-lived aeration mask on your own water surface. The sample adds falling drops and deck shading separately. `UpdateMoisture` takes the previous value, position, surface type and elapsed seconds. Wetness can drive other materials and hair. Cloth also accepts `SetWaterline` directly, without installing Environment.
+- **Environment (legacy component):** the wake is a local height field, not a fluid-volume solver. Set the center and height. For each crossing, call `DisturbSurface(previous, current, radii, seconds)` with the previous and current world positions and horizontal radii in centimetres. Add discrete impacts with `Impact`, then advance once per step. Sample `SurfaceAt` and `FoamAt` to drive height and a short-lived aeration mask on your own water surface. The sample adds falling drops and deck shading separately. `UpdateMoisture` takes the previous value, position, surface type and elapsed seconds. Wetness can drive other materials and hair. Cloth also accepts `SetWaterline` directly, without installing Environment.
 
 ## Bound the cost
 

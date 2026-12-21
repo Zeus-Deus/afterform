@@ -1,0 +1,51 @@
+// Geometry is fully three-dimensional. Only the shadow / immersion lookup is projected onto the survey.
+float3 p=(WorldCm-Origin.xyz)*.01;
+float3 n=normalize(NormalWS);
+float3 v=normalize(ToEye);
+if(dot(n,v)<0.)n=-n;
+float3 sun=normalize(Solar.xyz);
+float3 air=lerp(float3(.53,.64,.76),float3(.43,.384,.44),Solar.w);
+float3 key=lerp(float3(2.42,2.04,1.51),float3(3.57,1.42,.51),Solar.w);
+float ambient=lerp(.57,1.15,saturate(Tint.a));
+float4 land=cove.headland(p.xy,Shelf,ShelfSampler);
+float4 coast=cove.beach(p.xy,Field,FieldSampler,Layout);
+float wave=cove.disturbance(p.xy,Field,FieldSampler,Layout).x*smoothstep(.001,.025,coast.y);
+float above=p.z-coast.x-wave;
+float nearSea=smoothstep(.001,.08,coast.y);
+float damp=(1.-smoothstep(.06,.32,above+.065*(Tint.r-.4)))*nearSea;
+// The bed under a vertical rock is often a closed cell. Reach just over its edge
+// to the water-facing neighbour, then integrate the two premultiplied samples.
+// This is an upper envelope of observed crests, not displacement or extra fluid.
+float retained=0.;
+if(p.z<.68 && all(abs(p.xy-float2(4.8,0.))<float2(9.6,4.8)))
+{
+    float2 dims=float2(max(Layout.x,Layout.z),Layout.w);
+    float2 cell=(p.xy+4.8)*Layout.x/19.2;
+    float2 shift=float2(0.,Layout.y);
+    float2 q=clamp(cell,.5,Layout.xy-.5);
+    float2 towards=clamp(cell+.83*n.xy,.5,Layout.xy-.5);
+    float2 crest=Field.SampleLevel(FieldSampler,(q+shift)/dims,0.).ba;
+    crest+=Field.SampleLevel(FieldSampler,(towards+shift)/dims,0.).ba;
+    float highWater=crest.x/max(.0001,crest.y);
+    float rim=p.z-highWater+.026*(Rough-.5)+.048*(Tint.r-.35);
+    retained=(1.-smoothstep(-.032,.023,rim))*smoothstep(.021,.53,crest.y);
+    retained*=1.-smoothstep(.55,.68,p.z);
+}
+// Do not add a second, broad reflection on top of the immediate splash fringe.
+// A thin coating darkens the diffuse return and leaves a narrower wet highlight.
+float tide=max(damp,.94*retained);
+float skyView=.61+.34*n.z+.05*abs(n.y);
+float aloft=smoothstep(-.08,.06,p.z-land.x);
+float lit=lerp(.18,1.,land.w)*(.28+.72*aloft);
+float3 rock=Tint.rgb*float3(.97,.98,.99)*ambient;
+float3 local=air*skyView*lerp(.72,1.1,land.z)+key*saturate(dot(n,sun))*lit;
+float3 bounce=float3(.022,.104,.116)*(1.-saturate(n.z))*(1.-smoothstep(.0,.85,above));
+float3 col=rock*(local+bounce)*(1.-.52*tide)*(1.-.33*retained);
+float shiny=pow(saturate(dot(n,normalize(sun+v))),lerp(36.,160.,1.-Rough*.72));
+col+=key*lit*shiny*(.021+.39*tide);
+col+=air*(.01+.12*damp)*pow(1.-saturate(dot(n,v)),4.)*skyView;
+// A thin draining coat catches skylight over tiny surface facets at grazing angles.
+float sheen=retained*pow(1.-saturate(dot(n,v)),4.)*(1.-.82*Rough);
+col+=sheen*air*(.057+.09*skyView);
+float haze=.18*smoothstep(3.,19.,length(Eye.xyz-p));
+return lerp(col,lerp(float3(.21,.32,.465),float3(.44,.26,.23),Solar.w),haze);

@@ -25,10 +25,11 @@ for arg in "$@"; do
   case "$arg" in
     --compact) options=(-windowed -ResX=1280 -ResY=720 -nosplash -nocrashreports) ;;
     --fullscreen) options=(-fullscreen -nosplash -nocrashreports) ;;
+    --shoal) args+=(-AFShoal=0) ;;
     --waterline) args+=(-AFShore=0) ;;
     --fasteners) args+=(-AFShore=1 -AFClosure=1) ;;
     --cape) args+=(-AFShore=1 -AFClosure=1 -AFCape) ;;
-    --lite) args+=(-AFQuality=1 -AFHDR) ;;
+    --lite) args+=(-AFQuality=1 -AFHDR -AFRoomLite) ;;
     --hero) args+=(-AFQuality=3 -AFLumen) ;;
     -UserDir=*) ;;
     *) args+=("$arg") ;;

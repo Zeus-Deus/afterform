@@ -1,0 +1,107 @@
+// Afterform / Shoal. Game coordinates in metres, with +X seaward and +Y to the right.
+// This material reads the game's field without advancing it. It is not a physics provider.
+// Texture parameters are explicit so another game need not inherit this lighting or view.
+struct FCoastOptics
+{
+    float4 beach(float2 p, Texture2D tex, SamplerState smp, float4 dims)
+    {
+        // Cell-centred, rectangular water fields above a square, node-centred disturbance patch.
+        float2 n = dims.xy;
+        float2 q = clamp((p+4.8)*n.x/19.2, .5, n-.5);
+        float4 h = tex.SampleLevel(smp, q / float2(max(n.x,dims.z),dims.w),0);
+        // The last side row can contain a vertical wall. Clamping that row forever
+        // extrudes a dry stripe kilometres out to sea. Beyond the survey, roll the
+        // bank below the surface, and end both the wall and its bubble history.
+        // No physics queries extend into this purely optical skirt.
+        float side = max(0.,abs(p.y)-4.8);
+        float outboard = smoothstep(0.,2.85,side);
+        float shelf = .125*(p.x+2.7)+.106*side+.19*max(0.,side-2.85);
+        float4 ocean = float4(max(0.,-shelf),max(0.,shelf),smoothstep(.0,.012,shelf),0.);
+        h = lerp(h,ocean,outboard);
+        h.r *= 1.-smoothstep(13.45,17.4,p.x);
+        h.r += max(0.,-.46*(p.x+4.7));
+        h.g += max(0.,p.x-13.6)*.40;
+        return h;
+    }
+    float2 disturbance(float2 p,Texture2D tex,SamplerState smp,float4 dims)
+    {
+        float2 q = saturate(p/9.6+.5)*(dims.z-1.)+.5;
+        q.y += dims.y;
+        return tex.SampleLevel(smp,q/float2(max(dims.x,dims.z),dims.w),0).rg;
+    }
+    float water(float2 p,Texture2D tex,SamplerState smp,float4 dims)
+    {
+        float4 b=beach(p,tex,smp,dims);
+        float w=disturbance(p,tex,smp,dims).x;
+        return b.x + max(-b.y,w)*smoothstep(.001,.025,b.g);
+    }
+    float2 shelfUV(float2 p) { return (p+float2(4.8,9.6))/19.2; }
+    float4 headland(float2 p,Texture2D tex,SamplerState smp)
+    {
+        float2 uv=shelfUV(p);
+        float4 v=tex.SampleLevel(smp,clamp(uv,.00029,.99971),0);
+        float m=max(abs(uv.x-.5),abs(uv.y-.5));
+        // Hi/lo normalised bytes: bilinear interpolation commutes with the elevation decode.
+        float z=dot(v.rg,float2(256.,1.))*(4./257.)-1.;
+        float fade=smoothstep(.472,.5,m);
+        return float4(lerp(z,-1.,fade),0,lerp(v.ba,1.,fade));
+    }
+    // Signed horizontal clearance in metres at four surveyed water cuts. No derivative or
+    // implicit mip gradients in a divergent ray. Keep the edges of the atlas out of the bay.
+    float4 profile(float2 p,Texture2D tex,SamplerState smp)
+    {
+        float2 uv=shelfUV(p);
+        float d=max(abs(uv.x-.5),abs(uv.y-.5));
+        float4 fields=3.2*(tex.SampleLevel(smp,clamp(uv,.0005,.9995),0)-.25);
+        return lerp(fields,2.4,smoothstep(.472,.5,d));
+    }
+    float shoreClearance(float4 profileM,float seaLevel)
+    {
+        float3 w=saturate(seaLevel*5.+float3(1.,0.,-1.));
+        return profileM.x+dot(w,profileM.yzw-profileM.xyz);
+    }
+    float3 environment(float3 dir,float lod,Texture2D tex,SamplerState smp,float dawn)
+    {
+        float yaw=atan2(dir.y,dir.x+1.e-7);
+        float2 uv=float2(.5+(lerp(.69065,.69849,dawn)+yaw)*.15915494,1.-asin(clamp(dir.z,0.,1.))*.63661977);
+        float3 encoded=tex.SampleLevel(smp,float2(frac(uv.x),clamp(uv.y,.002,.9993)),lod).rgb;
+        float3 sky=(exp2(6.*encoded)-1.)*.125;
+        // Reserve highlight headroom for specular sunlight instead of clipping the entire opening.
+        float lum=dot(sky,float3(.21,.72,.07));
+        float3 tint=lerp(float3(1.,1.35,1.83),float3(1.02,1.12,1.33),smoothstep(.75,3.,lum));
+        float3 day=sky*tint*(1.10/(1.+.22*lum));
+        float3 morning=sky*float3(.97,.82,.78)*(.98/(1.+.105*lum));
+        return lerp(day,morning,dawn);
+    }
+    float sphere(float3 offset,float3 d,float r)
+    {
+        float b=dot(offset,d),c=dot(offset,offset)-r*r;
+        float h=b*b-c;
+        return h>0. && b<0. ? -b-sqrt(max(0.,h)) : 1000.;
+    }
+    // Take the minimum rotation from the current cap axis back to +Z. Apply it
+    // to the enamel pattern only: sphere geometry, light and normals stay in world space.
+    float3 paintSpace(float3 n,float2 tilt)
+    {
+        float z=sqrt(saturate(1.-dot(tilt,tilt)));
+        float across=dot(tilt,n.xy);
+        return float3(n.xy-tilt*(n.z+across/(1.+z)),across+z*n.z);
+    }
+    float3 floatPaint(float3 n,float3 dir,float3 sun,float3 light,float air,float2 tilt)
+    {
+        float h=paintSpace(n,tilt).z;
+        // Sun-faded rescue orange, a retroreflective equator and a dark welded seam.
+        float stripe=1.-smoothstep(.124,.15,abs(h-.24));
+        float joint=1.-smoothstep(.009,.027,abs(h-.047));
+        float3 pigment=lerp(float3(.82,.071,.009),float3(.88,.81,.62),stripe)*(1.-.68*joint);
+        float diffuse=saturate(dot(n,sun));
+        float gloss=pow(saturate(dot(n,normalize(sun-dir))),112.);
+        float rim=pow(1.-saturate(-dot(n,dir)),3.3);
+        float3 result=pigment*(float3(.37,.43,.50)*(.67+.33*n.z)+light*diffuse)+light*gloss*1.72;
+        float cap=smoothstep(.950,.957,h);
+        float shine=smoothstep(.954,.962,h)*(1.-smoothstep(.97,.976,h));
+        result=lerp(result,result*.46+float3(.019,.024,.02),cap)+.16*shine;
+        return result*lerp(.54,1.,air)+rim*float3(.14,.21,.23);
+    }
+};
+FCoastOptics cove;

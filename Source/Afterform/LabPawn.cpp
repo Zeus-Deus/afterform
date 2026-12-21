@@ -1,5 +1,6 @@
 #include "LabPawn.h"
 #include "ShoreLab.h"
+#include "ShoalStudy.h"
 #include "AfterformPoseFit.h"
 #include "Camera/CameraTypes.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -19,7 +20,6 @@
 #include "ShaderPipelineCache.h"
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialInstanceDynamic.h"
-#include "UObject/ConstructorHelpers.h"
 
 namespace
 {
@@ -78,34 +78,17 @@ ALabPawn::ALabPawn()
     Glove->SetCastShadow(true);
     Glove->SetVisibility(false);
     Glove->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
-    static ConstructorHelpers::FObjectFinder<USkeletalMesh> GloveArt(
-        TEXT("/Game/Lab/Touch/SK_StudioGlove.SK_StudioGlove"));
-    Glove->SetSkeletalMeshAsset(GloveArt.Object);
     Tissue = CreateDefaultSubobject<UAfterformComponent>(TEXT("Afterform"));
     Tissue->bReadBones = false;
-    static ConstructorHelpers::FObjectFinder<USkeletalMesh> One(TEXT("/Game/Lab/SK_Mira.SK_Mira"));
-    static ConstructorHelpers::FObjectFinder<USkeletalMesh> Two(TEXT("/Game/Lab/SK_Theo.SK_Theo"));
-    Athletes.Add(One.Object);
-    Athletes.Add(Two.Object);
-    for (auto Who : {TEXT("Mira"), TEXT("Theo")})
-        for (auto Look : {TEXT("Base"), TEXT("ShortBase"), TEXT("RaceBase"), TEXT("SwimBase")})
-        {
-            FString Asset = FString::Printf(TEXT("M_%s_Field%s"), Who, Look);
-            Outfits.Add(LoadObject<UMaterialInterface>(
-                nullptr, *(TEXT("/Game/Lab/Materials/") + Asset + TEXT(".") + Asset)));
-        }
-    Outfits.Add(LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Lab/Materials/M_Mira_FieldHalterBase.M_Mira_FieldHalterBase")));
 }
 void ALabPawn::BeginPlay()
 {
     Super::BeginPlay();
+    DisableGalleryLights();
     SetActorLocation(FVector::ZeroVector);
     SetActorRotation(FRotator::ZeroRotator);
     StartTime = FPlatformTime::Seconds();
-    Control->AddTickPrerequisiteActor(this);
-    Body->AddTickPrerequisiteActor(this);
     Tissue->SetComponentTickEnabled(false);
-    Tissue->BindMesh(Body);
     if (auto* PC = Cast<APlayerController>(GetController()))
     {
         PC->bShowMouseCursor = true;
@@ -147,16 +130,90 @@ void ALabPawn::BeginPlay()
     }
     else
         ViewFrame = 0;
-    bReady = Athletes.Num() == 2 && Library[0].Load(TEXT("Mira"), Athletes[0])
-             && Library[1].Load(TEXT("Theo"), Athletes[1]);
-    bReady = bReady && Contact[0].Load(TEXT("Mira")) && Contact[1].Load(TEXT("Theo")) && Outfits.Num() == 9;
-    for (const auto& Material : Outfits)
-        bReady = bReady && (Material != nullptr);
-    if (!bReady)
+    int32 WaterLens = 0;
+    if (FParse::Value(Cmd, TEXT("AFShoal="), WaterLens) || FParse::Param(Cmd, TEXT("AFShoal")))
     {
+        bDeferredLab = true;
+        bReady = true;
+        if (OpenShoal(WaterLens))
+            return;
+        UE_LOG(LogTemp, Error, TEXT("Afterform: Shoal could not start"));
+        if (bCapture)
+        {
+            bReady = false;
+            FPlatformMisc::RequestExitWithStatus(false, 1);
+            return;
+        }
+    }
+    if (!PrepareLabAssets())
+    {
+        bReady = false;
         UE_LOG(LogTemp, Error, TEXT("AF Missing motion data or rig mismatch"));
+        // A failed rig cannot reach the end-of-take handler in Tick(). Never leave an
+        // unattended recorder waiting on a condition that cannot become true.
+        if (bCapture || bTest)
+            FPlatformMisc::RequestExitWithStatus(false, 1);
         return;
     }
+    StartMovementLab();
+}
+
+int32 ALabPawn::LabAssets() const
+{
+    // Counts the sample's asset slots, not the engine's shared asset cache.
+    return Athletes.Num() + Outfits.Num() + RoomArt.Num() + Probes.Num() + Styles.Num() + int32(GloveReady())
+           + int32(!Library[0].Joints.IsEmpty()) + int32(!Library[1].Joints.IsEmpty());
+}
+
+bool ALabPawn::PrepareLabAssets()
+{
+    // No character, profile or room side effects until all compulsory data have
+    // loaded. A refused switch must leave a live, retryable water study.
+    Athletes.Add(LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Lab/SK_Mira.SK_Mira")));
+    Athletes.Add(LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Lab/SK_Theo.SK_Theo")));
+    for (auto Who : {TEXT("Mira"), TEXT("Theo")})
+        for (auto Look : {TEXT("Base"), TEXT("ShortBase"), TEXT("RaceBase"), TEXT("SwimBase")})
+        {
+            FString Asset = FString::Printf(TEXT("M_%s_Field%s"), Who, Look);
+            Outfits.Add(LoadObject<UMaterialInterface>(
+                nullptr, *(TEXT("/Game/Lab/Materials/") + Asset + TEXT(".") + Asset)));
+        }
+    Outfits.Add(LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Lab/Materials/M_Mira_FieldHalterBase.M_Mira_FieldHalterBase")));
+    bool Valid = Athletes.Num() == 2 && Athletes[0] && Athletes[1] && Library[0].Load(TEXT("Mira"), Athletes[0])
+             && Library[1].Load(TEXT("Theo"), Athletes[1]);
+    Valid = Valid && Contact[0].Load(TEXT("Mira")) && Contact[1].Load(TEXT("Theo")) && Outfits.Num() == 9;
+    for (const auto& Material : Outfits)
+        Valid = Valid && (Material != nullptr);
+    if (!Valid)
+    {
+        Athletes.Reset();
+        Outfits.Reset();
+        for (auto& Motion : Library)
+            Motion = FStudioMotion{};
+        for (auto& Mesh : Contact)
+            Mesh = FContactMesh{};
+    }
+    return Valid;
+}
+
+void ALabPawn::StartMovementLab()
+{
+    bReady = true;
+    const TCHAR* Cmd = FCommandLine::Get();
+    if (bDeferredLab)
+    {
+        bDeferredLab = false;
+        bLoading = true;
+        LoadFade = 1.f;
+        SettleFrames = LoadingFrames = 0;
+        StartTime = FPlatformTime::Seconds();
+    }
+    // Direct Shoal stays light even when the editor creates the class default object.
+    // These content directories are explicitly cooked in DefaultGame.ini.
+    Control->AddTickPrerequisiteActor(this);
+    Body->AddTickPrerequisiteActor(this);
+    Tissue->BindMesh(Body);
+    Glove->SetSkeletalMeshAsset(LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Lab/Touch/SK_StudioGlove.SK_StudioGlove")));
     bInspect = bCapture && FParse::Param(Cmd, TEXT("AFInspect"));
     bRetestDemo = bCapture && FParse::Param(Cmd, TEXT("AFRetest"));
     bRelightDemo = bCapture && FParse::Param(Cmd, TEXT("AFRelight"));
@@ -194,10 +251,13 @@ void ALabPawn::BeginPlay()
         bDisplayGlove = false;
     HandMode = FMath::Clamp(HandMode, 0, 5);
     bMeasureNormal = HandMode > 0;
-    if (FParse::Param(Cmd, TEXT("AFLumen")))
-        LightingMask = 15;
-    if (FParse::Param(Cmd, TEXT("AFHDR")))
-        LightingMask = 0;
+    if (!bLightRoom)
+    {
+        if (FParse::Param(Cmd, TEXT("AFLumen")))
+            LightingMask = 15;
+        if (FParse::Param(Cmd, TEXT("AFHDR")))
+            LightingMask = 0;
+    }
     InitRooms();
     if (bCapture)
     {
@@ -215,7 +275,9 @@ void ALabPawn::BeginPlay()
             SetLightDial(2, 1.f);
     }
     InitSurfaceLight();
-    InitFibreLayer();
+    // Keep saved preferences intact even if this session cannot afford the groom.
+    if (!bLightRoom)
+        InitFibreLayer();
     bLightDemo = FParse::Param(Cmd, TEXT("AFLights"));
     ChangeAvatar(FParse::Param(Cmd, TEXT("AFTheo")) ? 1 : Athlete);
     bPanel = !bNoPanel;
@@ -252,8 +314,9 @@ void ALabPawn::BeginPlay()
 }
 void ALabPawn::EndPlay(const EEndPlayReason::Type Reason)
 {
-    if (bDirty && !bTest && !bCapture && !bDemo && !Shore)
+    if (bReady && bDirty && !bDeferredLab && !bTest && !bCapture && !bDemo && !Shore)
         ProfileIO(true);
+    CloseShoal(false);
     Shore.Reset();
     Super::EndPlay(Reason);
 }
@@ -661,7 +724,7 @@ void ALabPawn::Act(int32 Code)
     }
     else if (Code >= 28 && Code <= 30)
         ProfilePreset(Code - 28);
-    else if (Code == 70 && Athlete == 0)
+    else if (Code == 71 && Athlete == 0)
         ChooseKit(4);
     else if (Code >= 31 && Code <= 34)
     {
@@ -752,6 +815,11 @@ void ALabPawn::Act(int32 Code)
     }
     else if (Code == 51)
     {
+        if (bLightRoom)
+        {
+            ShowNote(TEXT("Light session  /  HDR probe only"));
+            return;
+        }
         LightingMask ^= (1 << Stage);
         bDirty = true;
         CutView();
@@ -964,6 +1032,11 @@ float ALabPawn::Readout() const
 }
 void ALabPawn::CalcCamera(float Dt, FMinimalViewInfo& V)
 {
+    if (Shoal)
+    {
+        Shoal->Camera(V);
+        return;
+    }
     const float Aspect = FMath::Max(1.f, ScreenWidth / FMath::Max(ScreenHeight, 1.f));
     V.FOV = 2.f * FMath::RadiansToDegrees(FMath::Atan(.224f * Aspect));
     V.AspectRatioAxisConstraint = EAspectRatioAxisConstraint::AspectRatio_MaintainXFOV;
@@ -1061,7 +1134,13 @@ void ALabPawn::Tick(float RealDt)
 {
     Super::Tick(RealDt);
     if (!bReady)
+    {
+        // A broken direct studio start has no room controls to handle Escape.
+        if (!bCapture && !bTest)
+            if (const auto* PC = Cast<APlayerController>(GetController()); PC && PC->IsInputKeyDown(EKeys::Escape))
+                FPlatformMisc::RequestExit(false);
         return;
+    }
     if (bLoading)
     {
         ++LoadingFrames;
@@ -1084,6 +1163,16 @@ void ALabPawn::Tick(float RealDt)
         ShowNote(IFileManager::Get().FileSize(*StillPath) > 0 ? TEXT("PNG saved  /  Stills")
                                                               : TEXT("Could not save PNG"));
         StillPath.Reset();
+    }
+    if (Shoal)
+    {
+        MessageTTL = FMath::Max(0.f, MessageTTL - RealDt);
+        if (!bCapture)
+            if (auto* PC = Cast<APlayerController>(GetController()))
+                Shoal->Input(PC);
+        if (Shoal->bExit) CloseShoal();
+        else Shoal->Tick(RealDt);
+        return;
     }
     if (bMeasurePerformance && ViewFrame >= 0)
     {
@@ -1189,6 +1278,7 @@ void ALabPawn::Tick(float RealDt)
         RecordStep();
     else if (auto* PC = Cast<APlayerController>(GetController()))
         Input(PC);
+    if (Shoal) return;
     UpdateHand(Dt);
     // Keep absolute input active while dragging. Hiding the player cursor toggles SDL's
     // relative mode and can warp the next click to the center of the viewport on Linux.

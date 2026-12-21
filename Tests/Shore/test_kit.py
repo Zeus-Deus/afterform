@@ -1,16 +1,22 @@
 """Check release versioning and author-friendly distribution without a big runtime."""
 
+import hashlib
+import json
+import sys
+import zipfile
 from pathlib import Path
-import sys, json, zipfile
+
+if not __debug__:
+    raise SystemExit("Assertions must be enabled")
 
 root = Path(__file__).resolve().parents[2]
-assert "ProjectVersion=0.8.0" in (root / "Config/DefaultGame.ini").read_text()
+assert "ProjectVersion=0.9.0" in (root / "Config/DefaultGame.ini").read_text()
 modules = ["Afterform" + k for k in ("Core", "Dynamics", "Hair", "Cloth", "Interaction", "Environment", "Extensions")]
 for key in modules:
     p = root / "Plugins" / key
     d = json.loads((p / (key + ".uplugin")).read_text())
-    assert d["VersionName"] == "0.8.0", key
-assert "0.8.0" in (root / "Tools/Release/READ-ME.txt").read_text()
+    assert d["VersionName"] == "0.9.0", key
+assert "0.9.0" in (root / "Tools/Release/READ-ME.txt").read_text()
 assert "--waterline" in (root / "Tools/Release/Play.sh").read_text()
 assert "AfterformCloth" in (root / "README.md").read_text()
 assert len((root / "README.md").read_text().split()) < 260
@@ -21,14 +27,55 @@ if len(sys.argv) > 1:
     with zipfile.ZipFile(sys.argv[1]) as z:
         names = [Path(n) for n in z.namelist()]
         assert len(set(names)) == len(names)
-        files = {str(x.relative_to("Afterform-Kit")) for x in names}
+        files = {x.relative_to("Afterform-Kit").as_posix() for x in names}
+        assert not any(p.suffix.lower() == ".uproject" for p in names), "Project descriptor in standalone kit"
+        index = "Plugins/Afterform-SHA256.json"
+        assert index in files, index
+        inventory = {key: {} for key in modules}
+        for name in files:
+            if not name.startswith("Plugins/") or name == index:
+                continue
+            module, _, member = name.removeprefix("Plugins/").partition("/")
+            assert module in inventory and member, ("Unexpected plugin member", name)
+            inventory[module][member] = hashlib.sha256(z.read("Afterform-Kit/" + name)).hexdigest()
+        assert json.loads(z.read("Afterform-Kit/" + index)) == inventory, "Kit SHA256 inventory mismatch"
         for key in modules:
             folder = "Plugins/" + key + "/"
             assert {folder + key + ".uplugin", folder + "Source/" + key + "/" + key + ".Build.cs"} <= files, (
                 key
             )
         assert {
+            "Tests/Shore/WaterMetric.cpp",
+            "Tests/Shore/WaterTrail.cpp",
+            "Tests/Shore/WaterStroke.cpp",
+            "Examples/Water/FoamTrail.h",
+            "Tests/Shore/WaterSpray.cpp",
             "Docs/Integration.md",
+            "Docs/Hydro.md",
+            "Docs/Shallows.md",
+            "Docs/Updates.md",
+            "Docs/Notices/WaterRuntime.txt",
+            "Examples/Water/Shoal.h",
+            "Examples/Water/Counterflow.cpp",
+            "Examples/Water/EngineWater/CoveWaterBridge.cpp",
+            "Examples/Water/Web/Module.cpp",
+            "Examples/Water/Web/Game.js",
+            "Examples/Water/Web/Ballast.html.in",
+            "Examples/Water/Web/Ballast.js",
+            "Examples/Water/Web/Harbour.js",
+            "Examples/Water/Web/FrameClock.js",
+            "Examples/Water/Web/AfterformWater.d.mts",
+            "Examples/Water/Web/Example.mjs",
+            "Examples/Water/Web/README.md",
+            "Tests/Shore/test_water_bundle.py",
+            "Tests/Shore/test_water_clock.py",
+            "Tests/Shore/test_ballast.py",
+            "Tests/Shore/test_water_game.py",
+            "Tools/Water/build_web.py",
+            "Tests/Shore/test_hydro.py",
+            "Tests/Shore/test_update_layers.py",
+            "Tests/Shore/test_update_release.py",
+            "Examples/Extensions/estuary.json",
             "Docs/Extensions.md",
             "Docs/Garments.md",
             "Tools/Afterform/extensions.py",
@@ -84,4 +131,13 @@ if len(sys.argv) > 1:
                     f"Afterform-Kit/Tools/Shore/{src}.py"
                 )
         assert z.testzip() is None
+        if len(sys.argv) > 2:
+            # Rebuilding from a portable source extraction must not silently change a
+            # checked example, even when the editor or Blender rewrites file metadata.
+            with zipfile.ZipFile(sys.argv[2]) as remade:
+                assert z.namelist() == remade.namelist(), "Rebuilt kit inventory changed"
+                differences = [n for n in z.namelist() if z.read(n) != remade.read(n)]
+                assert not differences, ("Rebuilt kit content changed", differences)
+            assert Path(sys.argv[1]).read_bytes() == Path(sys.argv[2]).read_bytes(), "Kit ZIP changed"
+            print("PASS kit reproduced byte for byte from the extracted source")
 print("PASS release identity, all seven runtime modules and short setup guide")

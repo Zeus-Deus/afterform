@@ -88,6 +88,14 @@ void ALabPawn::SelectLook(int32 Index, bool User)
         ShowNote(FString::Printf(TEXT("%s light  /  F2 to adjust"), LookName()));
     }
 }
+void ALabPawn::DisableGalleryLights()
+{
+    // The sample level contains several authored suns. The lab uses its own key;
+    // Shoal supplies its own light to the materials and never needs those suns.
+    for (TActorIterator<ADirectionalLight> It(GetWorld()); It; ++It)
+        It->GetLightComponent()->SetVisibility(false);
+}
+
 void ALabPawn::InitRooms()
 {
     UWorld* W = GetWorld();
@@ -108,8 +116,6 @@ void ALabPawn::InitRooms()
         if (Asset->GetName() == TEXT("SM_Gallery") || Asset->GetName() == TEXT("SM_Vista"))
             Track.Add(*it);
     }
-    for (TActorIterator<ADirectionalLight> it(W); it; ++it)
-        it->GetLightComponent()->SetVisibility(false);
     for (TActorIterator<ASkyLight> it(W); it; ++it)
     {
         Sky = it->FindComponentByClass<USkyLightComponent>();

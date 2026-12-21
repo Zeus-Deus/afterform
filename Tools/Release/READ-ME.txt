@@ -1,12 +1,22 @@
-Afterform / Waterline    0.8.0     •     Linux x86-64 / Vulkan
+Afterform / Waterline    0.9.0     •     Linux x86-64 / Vulkan
 
 Extract the whole Afterform-Linux directory, then open a terminal there.
+  bash Play.sh --shoal              Interactive coast: click the water; V views, H clean, Esc back
   bash Play.sh --waterline          Follow the climb out of the pool
   bash Play.sh --fasteners          Pull a drawcord, or press Enter for a demonstration
   bash Play.sh --cape               Try the two-bone garment exported from Blender
   bash Play.sh --waterline --lite --compact    Lower-cost 720p preset
   bash Play.sh --waterline --hero   Lumen lighting and full-detail layers
   bash Play.sh --guide              Offline Waterline comparison (recorded, not 3D)
+
+In Shoal, V cycles six lenses. Right-drag looks around; scroll to zoom.
+O adjusts reflections and drawing detail without changing the simulation.
+A low-memory return may use a lighter lab for this run. If it cannot fit,
+free graphics memory and press F7 to retry, or Esc at the warning to quit.
+L switches day and dawn. M restarts with or without the buoy. P saves a
+clean still. Space pauses, F5 advances one tick, B changes sea and F2 detail.
+Try python3 Film.py dawn ../MyDawn --portrait to render a silent clip.
+See Shoal.md for all six shot presets, requirements and recording settings.
 
 In Waterline, press 1 through 5 for Pool exit, Fasteners, Hair turn, Pressure
 and Stride. B switches between animation and live layers; R restarts. Try
@@ -24,9 +34,9 @@ Movement Lab (the original controls below apply outside Waterline)
    For a side-by-side replay: Inspect motion > Repeat > Compare both pushes.
    Both views use one slider. Pause and step with the left and right arrow keys.
 
-Mira: choose Halter under Outfit, or press L once after Two-piece. Press 6
+Mira: choose Blue/white under Outfit, or press L once after Two-piece. Press 6
 for the back, 4 for the front, 7 to toggle a cap and 8 for wet or dry. The
-black halter is a separate swim look. Theo keeps his original four outfits.
+blue-and-white striped string halter is a separate swim look. Theo keeps his original four outfits.
 Start.html > Wardrobe > Halter shows the front and back at the pool.
 
 Quick trial: Grab and the 3D glove are on at first launch. Click Walk. Press F3

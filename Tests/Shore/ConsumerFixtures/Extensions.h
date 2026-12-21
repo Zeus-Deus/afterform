@@ -21,4 +21,6 @@ public:
     bool bUseSharedProvider = false;
     bool bUseAlternateProvider = false;
     bool bRejectStep = false;
+    TWeakObjectPtr<UAfterformExtensionSubsystem> Nested;
+    bool bEnteredTwice = false;
 };

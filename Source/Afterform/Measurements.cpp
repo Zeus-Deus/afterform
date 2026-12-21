@@ -95,7 +95,7 @@ void ALabPawn::SaveStill()
         ShowNote(TEXT("Could not create Stills"));
         return;
     }
-    const FString Who = Athlete ? TEXT("Theo") : TEXT("Mira");
+    const FString Who = Shoal ? TEXT("Shoal") : (Athlete ? TEXT("Theo") : TEXT("Mira"));
     StillPath = Root / (Who + TEXT("-") + FDateTime::Now().ToString(TEXT("%Y%m%d-%H%M%S-%s")) + TEXT(".png"));
     StillRequestedAt = FPlatformTime::Seconds();
     FScreenshotRequest::RequestScreenshot(StillPath, false, false);

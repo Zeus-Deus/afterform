@@ -28,6 +28,11 @@ env = dict(
     os.environ, DISPLAY=newdisplay, XAUTHORITY=str(auth), SDL_VIDEODRIVER="x11", SDL_VIDEO_DRIVER="x11"
 )
 env.pop("WAYLAND_DISPLAY", None)
+# Deliberately lower the room admission ceiling, never allocate dummy GPU memory.
+room_case = os.getenv("AF_ROOM_TEST", "")
+room_flags = {"": [], "light": ["-AFRoomBudgetMiB=1024"], "wait": ["-AFRoomBudgetMiB=128"], "lite": ["--lite"],
+              "missing": ["-AFRoomLite"], "repair": ["-AFRoomLite"]}
+assert room_case in room_flags and (not room_case or os.getenv("AF_TEST") == "shoal_entry")
 launch = os.getenv("AF_TEST_LAUNCH", "forced")
 if launch != "forced":
     assert launch in ("standard", "compact", "fullscreen")
@@ -59,7 +64,7 @@ try:
         time.sleep(0.025)
     if server.poll() is not None or not Path("/tmp/.X11-unix/X" + str(idno)).exists():
         raise RuntimeError("Private display failed to initialize")
-    if os.getenv("AF_TEST") in ("waterline", "waterline_live"):
+    if os.getenv("AF_TEST") in ("waterline", "waterline_live", "shoal", "shoal_entry", "shoal_live"):
         # Tools/view.sh emits WIDTH and HEIGHT before the forced -ResX/-ResY.
         # An inherited film resolution can be taller than our private display.
         env.update(WIDTH="1440", HEIGHT="810")
@@ -72,6 +77,9 @@ try:
             [
                 "bash",
                 str(BIN),
+                *room_flags[room_case],
+                *(["--shoal" if BIN.name == "Play.sh" else "-AFShoal=0"]
+                  if os.getenv("AF_TEST") == "shoal_entry" else []),
                 *(
                     [
                         "-UserDir=" + str(dest / "instance"),
@@ -178,7 +186,7 @@ try:
         else:
             raise RuntimeError("No rendered player image; not sending inputs")
         time.sleep(1.25)
-        if os.getenv("AF_TEST") in ("waterline", "waterline_live"):
+        if os.getenv("AF_TEST") in ("waterline", "waterline_live", "shoal", "shoal_entry", "shoal_live"):
             geo=window.get_geometry();left,top,w,h=geo.x,geo.y,geo.width,geo.height
             assert (w,h)==(1440,810) and left>=0 and top>=0 and left+w<=1600 and top+h<=900,geo
         snap("start")
@@ -211,6 +219,18 @@ try:
             snap(label + "After")
 
         subset = os.getenv("AF_TEST", "all")
+        if subset in ("shoal", "shoal_entry"):
+            sys.path.insert(0,str(BASE / "Tests/Shore"))
+            if room_case:
+                import room_input
+                room_input.exercise(room_case, d, window, game, dest, server, newdisplay, snap, key)
+            else:
+                from shoal_input import exercise
+                exercise(d, window, game, dest, server, newdisplay, snap, mouse, click, key)
+        if subset == "shoal_live":
+            sys.path.insert(0, str(BASE / "Tests/Shore"))
+            from shoal_live import record
+            record(d, window, game, dest, server, newdisplay, BIN, mouse, key)
         if subset == "waterline_live":
             sys.path.insert(0, str(BASE / "Tests/Shore"))
             from live_input import record
@@ -1057,7 +1077,11 @@ try:
             snap("restoredMira")
         key("Escape")
         try:
-            print("Return", game.wait(timeout=12))
+            result = game.wait(timeout=12)
+            print("Return", result)
+            if room_case:
+                assert result == 0
+                room_input.check_settings(room_case,dest)
         except subprocess.TimeoutExpired:
             print("Escape did not exit", flush=True)
             raise

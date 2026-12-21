@@ -8,9 +8,9 @@ logs under Saved/Shore/Consumer-*; delete the printed directory to reclaim space
 import argparse
 import json
 import os
-from pathlib import Path
 import subprocess
 import tempfile
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 LAYERS = {
@@ -29,38 +29,75 @@ def require(ok, message):
         raise SystemExit(message)
 
 
-def check_project(base, expected=EXPECTED):
+def check_project(base, expected=EXPECTED, engine_water=False):
     descriptor = base / "Tide/Tide.uproject"
     require(descriptor.is_file(), f"Missing {descriptor}")
     refs = json.loads(descriptor.read_text())["Plugins"]
     enabled = {ref["Name"] for ref in refs if ref["Enabled"]}
     installed = {p.stem for p in (descriptor.parent / "Plugins").rglob("*.uplugin")}
-    require(enabled == installed == expected, f"Unexpected plugins: {enabled=} {installed=}")
+    allowed = expected | {"Water"} if engine_water else expected
+    require(enabled == allowed and installed == expected, f"Unexpected plugins: {enabled=} {installed=}")
     assets = [p for p in descriptor.parent.rglob("*") if p.suffix in (".umap", ".uasset")]
     require(not assets, f"Unexpected project assets: {assets[:3]}")
 
 
-def verify(run, layer="environment"):
+def verify(run, layer="environment", engine_water=False):
     _, tag, dependencies = LAYERS[layer]
     expected = set(dependencies)
     receipt = json.loads((run / "Tide/Binaries/Linux/Tide.target").read_text())
     built = {p for p in receipt["BuildPlugins"] if p.startswith("Afterform") or p == "PlayRelay"}
     require(built == expected, f"Unexpected game build plugins: {built}")
+    require(("Water" in receipt["BuildPlugins"]) == engine_water, "Unexpected Epic Water build dependency")
     stage = run / "Tide/Saved/StagedBuilds/Linux"
-    check_project(stage, expected)
+    check_project(stage, expected, engine_water)
     require((stage / "Engine/Content/Maps/Entry.umap").is_file(), "Missing cooked Entry map")
     log = (run / "game.log").read_text(errors="replace")
     require(": Error:" not in log, "Staged game reported errors; see game.log")
     mounted = {line.split()[-1] for line in log.splitlines() if "Mounting Project plugin " in line}
     require(mounted == expected, f"Unexpected mounted plugins: {mounted}")
+    engine = {line.split()[-1] for line in log.splitlines() if "Mounting Engine plugin " in line}
+    require(("Water" in engine) == engine_water, "Unexpected Epic Water mount")
     mark = tag + " PASS /Engine/Maps/Entry"
     require(mark in log and "Ensure condition failed" not in log, "Staged game did not validate " + layer)
+    if layer == "environment":
+        require("FLOW PASS custom source" in log, "No custom-source / grid / rings gameplay receipt")
+        require("FLOW SWAP PASS" in log, "No verified source swap or failed-reconfiguration recovery")
+        print(next(line for line in log.splitlines() if "FLOW SWAP PASS" in line))
+        print(next(line for line in log.splitlines() if "FLOW PASS custom source" in line))
     print(next(line for line in log.splitlines() if mark in line))
     print("PASS cooked game, exactly", sorted(expected))
 
 
-def create_project(project, layer="environment"):
+def create_project(project, layer="environment", engine_sample=None):
     fixture_name, _, modules = LAYERS[layer]
+    if engine_sample is not None:
+        require(layer == "environment", "Engine Water example requires --layer environment")
+    create_fixture(project, fixture_name, modules, engine_sample)
+
+
+def create_fixture(project, fixture_name, modules, engine_sample=None):
+    """Share the blank project, never another layer's generated header or module rules."""
+    plugins = [{"Name": "AndroidFileServer", "Enabled": False}]
+    if engine_sample is not None:
+        plugins.append({"Name": "Water", "Enabled": True})
+        modules = (*modules, "Water")
+    else:
+        # UE 5.9 enables ChaosCloth and AllToolsets by default. Their dependency
+        # chains pull in Water even in a blank project. Opt out in this fixture
+        # only; the installer must not change engine defaults in somebody's game.
+        for name in (
+            "Water",
+            "Buoyancy",
+            "ChaosCloth",
+            "AllToolsets",
+            "ChaosClothAsset",
+            "ChaosClothAssetDataflowNodes",
+            "ChaosClothAssetEditorCore",
+            "ChaosClothAssetToolset",
+            "MovieRenderPipeline",
+            "MovieRenderPipelineToolset",
+        ):
+            plugins.append({"Name": name, "Enabled": False})
     src = project / "Source"
     (src / "Tide").mkdir(parents=True)
     (project / "Content").mkdir()
@@ -70,7 +107,7 @@ def create_project(project, layer="environment"):
             {
                 "FileVersion": 3,
                 "EngineAssociation": "5.9",
-                "Plugins": [{"Name": "AndroidFileServer", "Enabled": False}],
+                "Plugins": plugins,
                 "Modules": [{"Name": "Tide", "Type": "Runtime", "LoadingPhase": "Default"}],
             }
         )
@@ -122,6 +159,11 @@ public class Tide : ModuleRules
 }
 """.replace("__MODULES__", ", ".join(json.dumps(s) for s in modules))
     )
+    if engine_sample is not None:
+        for suffix in (".h", ".cpp"):
+            source = engine_sample / ("CoveWaterBridge" + suffix)
+            require(source.is_file(), "Missing game-side adapter: " + source.name)
+            (src / "Tide" / source.name).write_bytes(source.read_bytes())
     fixture = Path(__file__).with_name("ConsumerFixtures") / (fixture_name + ".cpp")
     (src / "Tide/Tide.cpp").write_bytes(fixture.read_bytes())
     header = fixture.with_suffix(".h")
@@ -171,16 +213,16 @@ def sandbox(run):
             "--",
             *args,
         ]
-        env = dict(
-            PATH="/usr/bin:/bin",
-            HOME="/home/test",
-            USER="test",
-            LANG="C.UTF-8",
-            uebp_EngineSavedFolder="/work/engine-saved",
-            uebp_LogFolder="/work/uat",
-            DOTNET_CLI_TELEMETRY_OPTOUT="1",
-            DOTNET_PROCESSOR_COUNT="4",
-        )
+        env = {
+            "PATH": "/usr/bin:/bin",
+            "HOME": "/home/test",
+            "USER": "test",
+            "LANG": "C.UTF-8",
+            "uebp_EngineSavedFolder": "/work/engine-saved",
+            "uebp_LogFolder": "/work/uat",
+            "DOTNET_CLI_TELEMETRY_OPTOUT": "1",
+            "DOTNET_PROCESSOR_COUNT": "4",
+        }
         with log.open("w") as stream:
             result = subprocess.run(
                 cmd,
@@ -188,43 +230,53 @@ def sandbox(run):
                 stdout=stream,
                 stderr=subprocess.STDOUT,
                 timeout=120 if label == "game" else 2400,
+                check=False,
             )
         require(result.returncode == 0, f"{label} failed ({result.returncode}): {log}")
 
     return launch
 
 
-def smoke(kit, engine, layer="environment"):
+def installer_mounts(kit):
+    # Installers in source checkouts and source archives require the real project
+    # descriptor. Standalone kits must still pass their own inventory check.
+    project = kit / "Afterform.uproject"
+    mounts = [
+        "--ro-bind",
+        kit / "Tools/Shore/install.py",
+        "/kit/Tools/Shore/install.py",
+        "--ro-bind",
+        kit / "Plugins",
+        "/kit/Plugins",
+    ]
+    if project.is_file() and not project.is_symlink():
+        mounts += ["--ro-bind", project, "/kit/Afterform.uproject"]
+    return mounts
+
+
+def smoke(kit, engine, layer="environment", engine_water=False):
     output = ROOT / "Saved/Shore"
     output.mkdir(parents=True, exist_ok=True)
     run = Path(tempfile.mkdtemp(prefix="Consumer-", dir=output))
     print(run, flush=True)
-    create_project(run / "Tide", layer)
+    bridge = kit / "Examples/Water/EngineWater" if engine_water else None
+    create_project(run / "Tide", layer, bridge)
     for folder in ("home/.config", "home/.local/share", "tmp", "engine-saved", "intermediate", "userdata"):
         (run / folder).mkdir(parents=True)
     launch = sandbox(run)
     project = "/work/Tide/Tide.uproject"
     work = ["--bind", run, "/work"]
-    installer = "Tools/Shore/install.py"
     launch(
         "install",
-        [
-            *work,
-            "--ro-bind",
-            kit / installer,
-            "/kit/" + installer,
-            "--ro-bind",
-            kit / "Plugins",
-            "/kit/Plugins",
-        ],
+        [*work, *installer_mounts(kit)],
         "python3",
         "-B",
-        "/kit/" + installer,
+        "/kit/Tools/Shore/install.py",
         project,
         layer,
         "--apply",
     )
-    check_project(run, set(LAYERS[layer][2]))
+    check_project(run, set(LAYERS[layer][2]), engine_water)
 
     # Neither the kit nor the original game is mounted during compilation or cooking.
     # UAT writes Intermediate/Build/BuildCookRun; UBT may clean EditorRuns.
@@ -260,10 +312,14 @@ def smoke(kit, engine, layer="environment"):
             "-MaxParallelActions=4",
             "-NoUBA",
         )
-    cook_and_run(run, build, layer)
+    cook_and_run(run, build, layer, engine_water)
+    if engine_water:
+        log = (run / "game.log").read_text(errors="replace")
+        require("ENGINE WATER PASS" in log, "Engine Water example did not validate")
+        print(next(line for line in log.splitlines() if "ENGINE WATER PASS" in line))
 
 
-def cook_and_run(run, build, layer="environment"):
+def cook_and_run(run, build, layer="environment", engine_water=False):
     launch = sandbox(run)
     launch(
         "cook",
@@ -303,14 +359,17 @@ def cook_and_run(run, build, layer="environment"):
         "-UserDir=/user",
         "-ExecCmds=quit",
     )
-    verify(run, layer)
+    verify(run, layer, engine_water)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--kit", type=Path, default=ROOT)
     parser.add_argument("--layer", choices=tuple(LAYERS), default="environment")
+    parser.add_argument(
+        "--engine-water", action="store_true", help="Test the optional game-owned Water plugin bridge"
+    )
     args = parser.parse_args()
     require(os.getenv("UE_ROOT"), "Set UE_ROOT to an installed UE 5.9 root")
     os.sched_setaffinity(0, sorted(os.sched_getaffinity(0))[:4])
-    smoke(args.kit.resolve(), Path(os.environ["UE_ROOT"]).resolve() / "Engine", args.layer)
+    smoke(args.kit.resolve(), Path(os.environ["UE_ROOT"]).resolve() / "Engine", args.layer, args.engine_water)

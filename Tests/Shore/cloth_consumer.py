@@ -8,13 +8,14 @@ import argparse
 import hashlib
 import json
 import os
-from pathlib import Path
 import shutil
 import sys
 import tempfile
+from pathlib import Path
 
 sys.dont_write_bytecode = True
-from consumer import ROOT, create_project, require, sandbox
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from consumer import ROOT, create_fixture, installer_mounts, require, sandbox
 
 EXPECTED = {'AfterformCore', 'AfterformCloth'}
 PATTERNS = {'TideCape.afw', 'TideCape.afu'}
@@ -60,15 +61,12 @@ def check_project(project, export):
         require(digest(content / 'Motion' / name) == digest(export / name), f'Changed pattern: {name}')
 
 
+def prepare(project):
+    create_fixture(project, 'Cape', ('AfterformCore', 'AfterformCloth'))
+
+
 def install(run, kit, project, export):
-    # Reuse the blank Tide project, targets, Entry and NullRHI config only.
-    create_project(project)
-    src = project / 'Source/Tide'
-    rules = src / 'Tide.Build.cs'
-    rules.write_text(rules.read_text().replace('AfterformEnvironment', 'AfterformCloth'))
-    fixture = Path(__file__).with_name('ConsumerFixtures') / 'Cape.cpp'
-    require(fixture.is_file(), 'Missing cooked Cape.cpp assertions')
-    shutil.copyfile(fixture, src / 'Tide.cpp')
+    prepare(project)
     with (project / 'Config/DefaultGame.ini').open('a') as config:
         config.write('+DirectoriesToAlwaysStageAsUFS=(Path="Motion")\n')
     motion = project / 'Content/Motion'
@@ -76,11 +74,9 @@ def install(run, kit, project, export):
     for name in PATTERNS:
         shutil.copyfile(export / name, motion / name)
 
-    installer = 'Tools/Shore/install.py'
     sandbox(run)('install', ['--bind', project.parent, '/work', '--tmpfs', '/tmp', '--tmpfs', '/home/test',
-                             '--ro-bind', kit / installer, '/kit/' + installer,
-                             '--ro-bind', kit / 'Plugins', '/kit/Plugins'],
-                 'python3', '-B', '/kit/' + installer, PROJECT, 'cloth', '--apply')
+                             *installer_mounts(kit)],
+                 'python3', '-B', '/kit/Tools/Shore/install.py', PROJECT, 'cloth', '--apply')
     check_project(project, export)
     record = json.loads((project / 'Saved/AfterformInstall/manifest.json').read_text())
     require(set(record['plugins']) == EXPECTED, 'Installer selected unexpected plugins')
@@ -112,6 +108,7 @@ def cook(run, engine, project):
     built = {p for p in receipt['BuildPlugins'] if p.startswith('Afterform') or p == 'PlayRelay'}
     require(built == EXPECTED, f'Unexpected game build plugins: {built}')
     require('ProceduralMeshComponent' in receipt['BuildPlugins'], 'Missing engine mesh plugin')
+    require('Water' not in receipt['BuildPlugins'], 'Unexpected Epic Water build dependency')
     launch('cook', build, 'env', 'DOTNET_PROCESSOR_COUNT=3', 'bash', batch + 'RunUAT.sh',
            'BuildCookRun', '-project=' + PROJECT,
            '-platform=Linux', '-clientconfig=Development', '-nop4', '-nocompileuat', '-nocompileeditor',
@@ -139,6 +136,8 @@ def play(run, stage, export):
     mounted = {line.split()[-1] for line in log.splitlines() if 'Mounting Project plugin ' in line}
     require(mounted == EXPECTED, f'Unexpected mounted plugins: {mounted}')
     require('Mounting Engine plugin ProceduralMeshComponent' in log, 'Engine mesh plugin not mounted')
+    require('Water' not in {line.split()[-1] for line in log.splitlines()
+                            if 'Mounting Engine plugin ' in line}, 'Unexpected Epic Water mount')
     passed = [line for line in log.splitlines() if 'CAPE PASS /Engine/Maps/Entry ' in line]
     require(passed, 'No cooked cape assertion result; see game.log')
     controls = [line for line in log.splitlines() if 'CAPE CONTROL PASS:' in line]

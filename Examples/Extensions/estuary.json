@@ -1,0 +1,12 @@
+{
+  "id": "estuary",
+  "version": 1,
+  "capabilities": [
+    "water",
+    "materials"
+  ],
+  "providers": [
+    "survey_current",
+    "salt_marsh"
+  ]
+}

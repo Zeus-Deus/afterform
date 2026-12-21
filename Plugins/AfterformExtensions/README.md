@@ -10,10 +10,12 @@ Each provider declares a bounded descriptor:
 
 - `Id`: unique ASCII token, 1–64 characters.
 - `Version`: positive int32 owned by the project extension.
-- `Capabilities`: one or more of `contact`, `tissue`, `guides`, `fasteners`, `materials`.
+- `Capabilities`: one or more of `contact`, `tissue`, `guides`, `fasteners`, `materials`, `water`.
 - `Providers`: unique project-owned provider names.
 
 The runtime descriptor is data-only. It contains no commands, paths, credentials or authority decisions. Duplicate IDs and provider names are rejected. `CanAdvanceAfterformExtension(Seconds)` is a pure preflight; if any provider rejects, no provider advances. After all preflights pass, the registry commits every provider with `AdvanceAfterformExtension(Seconds)`, which cannot reject. A rejected fixed step is therefore safe to retry without double-stepping an earlier provider.
+
+Callbacks run synchronously. Do not destroy a participant during dispatch. A nested advance, registration or removal is rejected; a nested reset does nothing. Finish the batch before changing the registry.
 
 ## Manifest
 

@@ -1,12 +1,21 @@
 """Freshly extracted archives only. No studio build cache, capture state, usernames or dev paths."""
 
+import os
+import stat
+import sys
+import zipfile
 from pathlib import Path
-import sys, zipfile, stat, os
+
+if not __debug__:
+    raise SystemExit("Assertions must be enabled")
 
 src = Path(sys.argv[1])
 assert src.is_file(), f"No deliverable at {src}"
 print(src.name, src.stat().st_size)
 roots = {
+    "Afterform-0.9.0-Linux.zip": "Afterform-Linux",
+    "Afterform-0.9.0-UE59-source.zip": "Afterform",
+    "Afterform-0.9.0-Plugins.zip": "Afterform-Kit",
     "Afterform-0.8.0-Linux.zip": "Afterform-Linux",
     "Afterform-0.8.0-UE59-source.zip": "Afterform",
     "Afterform-0.8.0-Plugins.zip": "Afterform-Kit",
@@ -221,7 +230,38 @@ with zipfile.ZipFile(src) as z:
             "Source/AfterformDynamics/Private/AfterformComponent.cpp",
         ]
         assert all(not x.startswith(("Content/", "Binaries/", "Intermediate/")) for x in files)
-    if src.name.startswith("Afterform-0.8.0-"):
+    if src.name.startswith("Afterform-0.9.0-"):
+        if name == "Afterform-Linux":
+            required += ["Film.py", "Shoal.md"]
+        if name == "Afterform-Kit":
+            required += ["Plugins/Afterform-SHA256.json"]
+        if name == "Afterform":
+            required += ["Source/Afterform/ShoalStudy.cpp", "Source/Afterform/ShoalMirror.h",
+                         "Source/Afterform/RoomBudget.h", "Tests/Shore/CoveRoom.cpp", "Tests/Shore/room_input.py",
+                         "Tests/Shore/test_capture_exit.py", "Tests/Shore/test_render_log.py",
+                         "Source/Afterform/ShoalRunup.h", "Tools/Water/Stack.ush", "Tests/Shore/CoveRunup.cpp",
+                         "Tests/Shore/test_shoal_runup.py", "Tests/Shore/test_shoal_recovery.py",
+                     "Source/Afterform/ShoalMooring.h", "Tests/Shore/CoveMooring.cpp", "Tests/Shore/test_shoal_mooring.py",
+                         "Tools/Water/Shoal.ush", "Tools/Water/film.py", "Tests/Shore/test_shoal_film.py",
+                         "Tests/Shore/test_shoal_trace.py", "Tests/Shore/test_shoal_spray.py", "Tests/Shore/test_shoal_optics.py", "Docs/Shoal.md",
+                "Tests/Shore/test_shoal_gameplay.py", "Tests/Shore/shoal_live.py", "Tests/Shore/test_shoal_budget.py",
+                         *[f"Content/Hall/Shoal/{key}.uasset" for key in ("M_Shoal", "M_Burst", "Contour", "M_CapeRock", "M_Basalt", "SM_CapeRock", "SM_Basalt", "Sunrise", "ShelfDawn")]]
+        if name != "Afterform-Linux":
+            required += ["Plugins/AfterformCore/Source/AfterformCore/Public/AFHydro.h",
+                "Plugins/AfterformEnvironment/Source/AfterformEnvironment/Public/AFMetricSource.h",
+                "Plugins/AfterformEnvironment/Source/AfterformEnvironment/Public/AFSpray.h",
+                "Tests/Shore/test_update_release.py", "Tests/Shore/WaterMetric.cpp", "Tests/Shore/WaterSpray.cpp", "Tests/Shore/WaterTrail.cpp", "Tests/Shore/WaterStroke.cpp",
+                "Examples/Water/FoamTrail.h", "Tests/Shore/test_consumer_inputs.py", "Tests/Shore/cloth_consumer.py",
+                "Plugins/AfterformEnvironment/Source/AfterformEnvironment/Public/AfterformFlowComponent.h",
+                "Plugins/AfterformEnvironment/Source/AfterformEnvironment/Public/AFShallows.h",
+                "Examples/Water/Web/Module.cpp", "Examples/Water/Web/Game.js", "Tests/Shore/test_water_game.py",
+                "Examples/Water/Web/FrameClock.js", "Tests/Shore/test_water_clock.py",
+                "Examples/Water/Web/AfterformWater.d.mts",
+                "Examples/Water/Web/Example.mjs", "Examples/Water/Web/README.md", "Tests/Shore/test_water_bundle.py",
+                "Examples/Water/Web/Ballast.html.in", "Examples/Water/Web/Ballast.js", "Examples/Water/Web/Harbour.js", "Tests/Shore/test_ballast.py",
+                "Examples/Extensions/estuary.json", "Docs/Hydro.md", "Docs/Updates.md",
+                "Source/Afterform/Shoal.h" if name == "Afterform" else "Examples/Water/Shoal.h"]
+    if src.name.startswith(("Afterform-0.8.0-", "Afterform-0.9.0-")):
         if name != "Afterform-Linux":
             for k in ("Core", "Hair", "Cloth", "Environment", "Interaction", "Dynamics", "Extensions"):
                 m = "Afterform" + k

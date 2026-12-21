@@ -9,6 +9,10 @@ for path in (
     "README.md",
     "Docs/Manual.md",
     "Docs/Waterline.md",
+    "Docs/Hydro.md",
+    "Docs/Shoal.md",
+    "Docs/Shallows.md",
+    "Docs/Updates.md",
     "Docs/Integration.md",
     "Docs/Garments.md",
     "Docs/Validation.md",
@@ -20,9 +24,14 @@ for path in (
 ):
     text = (R / path).read_text()
     assert "[truncated]" not in text
-    for dest in re.findall(r"\]\(([^\)]+)\)", text):
+    prose = re.sub(r"^```[^\n]*\n.*?^```[ \t]*$", "", text, flags=re.MULTILINE | re.DOTALL)
+    for dest in re.findall(r"\]\(([^\)]+)\)", prose):
         if "://" not in dest and not dest.startswith("#"):
             assert (R / path).parent.joinpath(dest.partition("#")[0]).exists(), (path, dest)
+for name in ("simons_town_rocks", "umhlanga_sunrise", "coast_rocks_05", "boulder_01", "dry_river_pebbles", "low_tide_rocks"):
+    assert "/a/"+name in (R/"Docs/Credits.md").read_text(), "Uncredited coastal input: "+name
+for topic in ("--shoal", "Film.py", "--portrait", "Impact", "Wash", "-AFNoFloat", "-AFPass=", "F5", "F2"):
+    assert topic in (R/"Docs/Shoal.md").read_text(),topic
 assert "AfterformDynamics" in (R / "README.md").read_text()
 assert "AddRegionImpulse" in (R / "Plugins/AfterformDynamics/README.md").read_text()
 assert (R / "Docs/Start.html").read_text().count("[truncated]") == 0

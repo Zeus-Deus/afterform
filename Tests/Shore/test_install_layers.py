@@ -23,6 +23,14 @@ with tempfile.TemporaryDirectory(prefix="Shore Consumer ", dir=os.getenv("TMPDIR
         assert (c.returncode == 0) == ok, (argv, c.stdout, c.stderr)
         return c.stdout + c.stderr
 
+    core = {"Name": "AfterformCore", "Enabled": True}
+    for refs in ([core, dict(core, Name="afterformcore")], [dict(core, Enabled="false")], [dict(core, Enabled=1)]):
+        malformed = json.dumps(dict(d, Plugins=refs)).encode()
+        u.write_bytes(malformed)
+        assert "exactly one enabled" in run("hair", "--apply", ok=False)
+        assert u.read_bytes() == malformed and set(base.iterdir()) == {u}
+    u.write_bytes(original)
+
     plan = run("hair", "environment")
     assert "AfterformCore" in plan and not (base / "Plugins").exists() and u.read_bytes() == original
     run("hair", "environment", "--apply")
