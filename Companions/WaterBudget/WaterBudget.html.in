@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; worker-src data:; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light"><title>Water budget · Afterform</title>
+<style>
+:root{--ink:#143637;--muted:#4b6463;--line:#b6c8c0;--paper:#f6f4ea;--accent:#00675c;--rust:#a43b14;--cyan:#106285;--wash:#e0ede5;--mono:'SFMono-Regular','Liberation Mono',Consolas,monospace;--serif:'Iowan Old Style',Georgia,'Liberation Serif',serif;color:var(--ink);background:var(--paper);font:16px/1.45 'Avenir Next','Adwaita Sans','Segoe UI',Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums}
+
+*{box-sizing:border-box}
+body,h1,h2,p,figure,dl,dd,pre{margin:0}
+main{max-width:1270px;margin:auto;padding:0 clamp(16px,4.2vw,68px) 25px}
+button,input,summary{font:inherit;color:inherit;accent-color:var(--accent);cursor:pointer}
+button{background:none;border:1px solid #97ada4;min-height:44px;padding:0 16px;font-weight:600;line-height:1.15;display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;font-size:15px;border-radius:4px}
+button:hover:not(:disabled){background:var(--wash);border-color:var(--accent)}
+button:disabled{cursor:default;opacity:.5}
+button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid var(--rust);outline-offset:3px}
+svg{display:block;flex:none}
+button svg{width:18px;height:18px}
+button.primary{color:white;background:var(--accent);border-color:var(--accent);min-width:154px}
+button.primary:hover:not(:disabled){background:#004e46}
+.actions,.brand,header,.tools,.lead,.range,.head,.score,.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{height:81px;border-bottom:1px solid var(--ink)}
+.brand{font-weight:680;letter-spacing:-.03em;font-size:23px}
+.brand svg{color:var(--accent);width:38px}
+small,.kicker,th,code,.unit,output{font-family:var(--mono)}
+small,.kicker,th{font-size:12px;letter-spacing:.065em;text-transform:uppercase;font-weight:500;line-height:1.3;color:var(--muted)}
+small{padding-left:12px;border-left:1px solid var(--line)}
+.actions{gap:8px}
+.lead{align-items:flex-end;padding:31px 0 25px}
+.lead>div{flex:1}
+.lead p{color:var(--muted);max-width:570px;line-height:1.5}
+h1{font:normal clamp(40px,4.8vw,62px)/1.02 var(--serif);letter-spacing:-.045em}
+h2{font-size:19px;letter-spacing:-.025em;font-weight:650}
+.controls{border-bottom:1px solid var(--line);border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1.15fr;gap:clamp(22px,6vw,80px);padding:19px 0 17px}
+.controls>*{min-width:0}
+.range{gap:7px}
+.range label,.head label{font-weight:620}
+.range output{font-size:18px;font-weight:600;color:var(--accent)}
+#budget{display:block;width:100%;margin:1px 0 0;height:44px}
+#reset{border:none;text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:0 2px;color:var(--muted);font-size:14px;font-weight:500}
+.selection{display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+.selection strong{font:normal clamp(25px,2.5vw,36px)/1.13 var(--serif);letter-spacing:-.035em;color:var(--accent)}
+.selection p{margin-top:5px;color:var(--muted);font-size:14px}
+.selection[data-empty=yes] strong{color:var(--rust)}
+.top{padding:21px 0 8px}
+.top .unit{font-size:13px;color:var(--muted)}
+.track{background:#e2e8de;height:13px;position:relative;display:block;width:100%}
+.track b,.track em{position:absolute;background:var(--ink);height:100%;left:0;top:0;width:0}
+.track b{opacity:.23}
+.track i{display:block;position:absolute;top:-5px;height:23px;width:2px;background:var(--rust);left:0;visibility:hidden}
+.track.active i{visibility:visible}
+.swatch{flex:none;width:24px;border-top:3px solid currentColor}
+.low{color:var(--accent)}
+.medium{color:var(--cyan)}
+.high{color:var(--rust)}
+.swatch.medium{border-top-style:dashed}
+.swatch.high{border-top-style:dotted}
+.top p{font-size:14px;color:var(--muted)}
+.key{font-size:13px;display:flex;align-items:center;gap:7px;flex-wrap:wrap;color:var(--muted)}
+.key>*{display:inline-block;vertical-align:middle}
+.key b,.key em{width:18px;height:9px;background:var(--ink)}
+.key em{opacity:.25;margin-left:10px}
+.key i{width:2px;height:16px;background:var(--rust);margin-left:10px}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+th,td{text-align:right;border-bottom:1px solid var(--line);padding:11px 8px 11px 0}
+th:first-child,td:first-child{text-align:left;padding-left:9px}
+td{font:15px/1.3 var(--mono)}
+th:nth-child(1){width:21%}
+th:nth-child(2){width:auto}
+th:nth-child(3),th:nth-child(4),th:nth-child(5){width:10%}
+th:nth-child(6){width:12%}
+td:nth-child(2){padding-inline:7px 25px}
+th:nth-child(2){text-align:left;padding-left:7px}
+.detail{display:flex;align-items:center;gap:9px;font:600 16px/1.25 'Avenir Next','Adwaita Sans','Segoe UI',Helvetica,Arial,sans-serif}
+.grid{font:12px/1.25 var(--mono);color:var(--muted);white-space:nowrap}
+.status{font:600 14px/1.3 'Avenir Next','Adwaita Sans','Segoe UI',Helvetica,Arial,sans-serif;color:var(--muted)}
+.best{background:var(--wash)}
+.best .status{color:var(--accent)}
+.over .status{color:var(--rust)}
+.tail{font-weight:700}
+progress{width:100%;height:4px;display:block;margin:0;appearance:none;background:var(--line);border:0}
+progress::-webkit-progress-bar{background:var(--line)}
+progress::-webkit-progress-value{background:var(--accent)}
+progress::-moz-progress-bar{background:var(--accent)}
+.method{font-size:14px;color:var(--muted);margin:10px 0 0}
+.plot{margin:23px 0 0}
+.plot p{font-size:14px;color:var(--muted)}
+canvas{display:block;width:100%;height:178px;margin-top:8px;touch-action:pan-y}
+.head{flex-wrap:wrap;gap:5px 15px}
+.plot figcaption{font-size:13px;color:var(--muted);line-height:1.5}
+details{border-top:1px solid var(--line);margin-top:17px}
+summary{min-height:46px;padding:12px 0;font-weight:610}
+details p{max-width:89ch;margin:0 0 12px;color:var(--muted);font-size:15px}
+pre{font:13px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto}
+code{font-size:13px;overflow-wrap:anywhere}
+#notice{color:var(--rust);padding:14px 0}
+#instructions{margin-top:11px}
+.actions .stop{display:none}
+body[data-state=running] .actions .stop{display:block}
+body[data-state=running] .actions .go{display:none}
+body[data-state=running] #run{background:var(--rust);border-color:var(--rust)}
+
+@media(max-width:955px){.lead{display:block}
+.lead p{margin-top:12px;max-width:760px}
+.detail{gap:6px;flex-wrap:wrap}
+.grid{flex-basis:100%;padding-left:30px;font-size:11px}
+th:nth-child(1){width:20%}
+th:nth-child(3),th:nth-child(4),th:nth-child(5){width:12%}
+th:nth-child(6){width:12%}
+td{font-size:14px}
+.controls{gap:26px}
+.lead{padding:22px 0 18px}
+}
+
+@media(max-width:755px){.controls{display:block;padding:9px 0 15px}
+.selection{min-height:76px;margin-top:3px}
+.selection strong{font-size:28px}
+.top{align-items:flex-start;flex-direction:column;gap:7px}
+.brand small{display:none}
+header{height:70px}
+.lead p{font-size:15px}
+.lead h1{font-size:42px}
+.grid{padding:0}
+.top .key{font-size:12px}
+.detail{font-size:15px}
+.swatch{width:17px}
+td:nth-child(2),th:nth-child(2),.key{display:none}
+th:nth-child(1){width:29%}
+th:nth-child(3),th:nth-child(4),th:nth-child(5){width:17%}
+th:nth-child(6){width:20%}
+th,td{font-size:13px;padding:10px 5px 10px 0}
+th{font-size:11px;letter-spacing:0}
+th:first-child,td:first-child{padding-left:3px}
+.status{font-size:13px}
+.method{font-size:13px}
+.actions{gap:6px}
+.actions button{padding:0 10px}
+.primary#run{min-width:121px}
+#save span{display:none}
+#save{width:44px}
+.brand{gap:7px;font-size:19px}
+.brand svg{width:29px}
+canvas{height:164px}
+}
+
+@media(max-width:430px){.brand svg{width:26px}
+.brand{font-size:18px}
+.primary#run{min-width:103px;padding:0 10px;font-size:14px}
+.lead h1{font-size:38px}
+.range{flex-wrap:wrap}
+.range output{font-size:16px}
+.range label{font-size:15px}
+.detail{font-size:14px;gap:4px}
+td .swatch{width:13px}
+td .grid{font-size:10px}
+.status{font-size:12px}
+td{font-size:12px}
+.selection strong{font-size:25px}
+th{font-size:10px}
+td,th{padding-right:3px}
+.selection{min-height:84px}
+.lead{padding:18px 0 15px}
+.top{padding-top:17px}
+.plot{margin-top:18px}
+}
+
+@media(max-width:360px){.brand svg{display:none}
+.brand{font-size:17px}
+.actions .go,.actions .stop,body[data-state=running] .actions .stop{display:none}
+.primary#run{min-width:88px}
+#reset{font-size:13px}
+.lead h1{font-size:34px}
+.range label{font-size:14px}
+.range output{font-size:15px}
+.swatch{width:10px}
+.detail{font-size:13px}
+.status{font-size:11px}
+.controls{padding-top:4px}
+.range{gap:4px}
+th:nth-child(1){width:28%}
+th:nth-child(3),th:nth-child(4),th:nth-child(5){width:18%}
+th:nth-child(6){width:18%}
+}
+
+#save .narrow{display:none}
+.track:not(.active){height:1px;background:var(--line)}
+body:not([data-state="done"]) canvas{height:110px}
+
+#legend span{display:inline-block;white-space:nowrap;margin-right:15px}
+#legend span:last-child{margin-right:0}
+@media(max-width:755px){#save .narrow{display:inline}
+#save svg{display:none}
+#save{width:auto;padding-inline:12px}
+}
+
+</style></head>
+<body data-state="ready" data-choice=""><main>
+<header><div class="brand"><svg viewBox="0 0 42 32" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M1 22Q10 22 17 10T32 5M6 27Q16 27 23 15T38 10M15 30Q24 30 30 20T40 14"/></svg>Afterform <small>Water / CPU</small></div>
+<div class="actions"><button id="save" disabled aria-label="Save CSV" title="Save CSV"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M10 1v12m-5-5 5 5 5-5M2 12v5h16v-5"/></svg><span>Save CSV</span><span class="narrow">CSV</span></button><button type="button" class="primary" id="run"><svg class="go" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M5 3l12 7-12 7z"/></svg><svg class="stop" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M4 4h12v12H4z"/></svg><span>Run test</span></button></div></header>
+<progress id="progress" value="0" max="180" aria-label="Measured windows"></progress>
+<noscript>Enable JavaScript and WebAssembly in a modern browser to run this test.</noscript><div id="notice" role="alert" hidden></div>
+<div class="lead"><div><h1>Water budget</h1></div><p>How much detail fits on this device? Time the same swell, splashes and 16 buoyancy probes at three settings. Nothing leaves your browser.</p></div>
+<div class="controls"><div><div class="range"><label for="budget">CPU time per step</label><output id="allow" for="budget">2.00 ms</output><button type="button" id="reset">Reset</button></div><input id="budget" type="range" min="0.05" max="8" step="0.05" value="2"></div>
+<div class="selection"><strong id="choice" aria-live="polite">Ready when you are</strong><p id="status">Choose an allowance and run the test. You can compare other budgets without running it again.</p></div></div>
+<div class="top"><h2>Step time <span class="unit">/ ms</span></h2><div class="key" aria-hidden="true"><b></b>Median <em></em>95th percentile <i></i>Budget</div></div>
+<table aria-label="Physics step costs in milliseconds, averaged over groups of eight steps"><thead><tr><th>Detail</th><th>Time per step <span id="axis"></span></th><th>Median</th><th>P95</th><th>Max</th><th>Fit</th></tr></thead><tbody id="results"></tbody></table>
+<p class="method">Each timing averages eight steps. A setting fits if at least 57 of its 60 timings meet your budget (P95). Selection uses unrounded times. No rendering.</p>
+<figure class="plot"><div class="head"><h2>Float height</h2><p>Centimetres above or below still water</p></div><canvas id="trace" role="img" aria-label="Run the test to compare float height across settings"></canvas><figcaption id="legend">The same inputs drive a fresh water simulation at each setting. The grid changes, so motion can differ.</figcaption></figure>
+<details id="instructions"><summary>Using these results</summary><p>Pick a CPU allowance for one 60 Hz simulation step. A game displaying 30 frames per second normally runs two such steps per frame. Leave room for drawing, input and the rest of the game. This tests browser physics, not Unreal rendering or frame rate.</p>
+<p>Each run uses a private worker. It builds a coast, warms up for 120 steps, then times 480 steps with four impacts, four paddle strokes and 16 sphere loads per step. The chart starts at the end of warm-up. Medium and high change the grid and the local wake patch. The CPU budget only filters the results. It never silently lowers a running world’s accuracy.</p>
+<p>In Station, choose the suggested <b>Detail</b> before playing. For your own game, pass it to <code>createShoal({detail})</code> when creating a world. Recheck with your own scene and device. Avoid running on a hidden tab or while another application is busy.</p>
+<p><b>P95</b> is the 57th result after sorting the 60 window averages from fastest to slowest. <b>Max</b> is the slowest average, not the slowest individual step. A coarse privacy timer can make small differences unreliable. The CSV holds all 180 timings and the last readings of each window, without a device identifier.</p>
+<p>Water API 1 · SHA-256 <code>@@HASH@@</code></p></details>
+<details><summary>Runtime notices</summary><pre>@@NOTICES@@</pre></details>
+</main>
+<script type="text/plain" id="water">@@WATER@@</script>
+<script type="text/plain" id="trial">@@WORKER@@</script>
+<script type="module" id="policy">@@POLICY@@
+if (typeof document !== 'undefined') window.waterCosts = Object.freeze({recommend, summarize});
+</script>
+<script type="module">@@VIEW@@</script>
+</body></html>

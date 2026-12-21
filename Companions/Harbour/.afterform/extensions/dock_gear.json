@@ -1,0 +1,10 @@
+{
+  "id": "dock_gear",
+  "version": 1,
+  "capabilities": [
+    "materials"
+  ],
+  "providers": [
+    "dock.weathering"
+  ]
+}

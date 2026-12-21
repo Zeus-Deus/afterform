@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Keel · Afterform / Water studies</title>
+<style>@@STYLE@@</style></head>
+<body data-ready="no" data-running="false">
+<main>
+<header><div class="maker"><svg viewBox="0 0 42 32" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3.2" d="M1 22C13 22 13 5 24 5S32 16 41 16M1 29C15 29 16 12 24 12S32 23 41 23"/></svg>Afterform</div><div class="series">Water studies <b>/</b> 05</div></header>
+<div class="intro"><h1>Keel</h1><p>Drag the orange crate across the ferry.<br class="wide"> Watch which float takes the weight.</p></div>
+<noscript>Open in a browser with JavaScript and WebAssembly enabled.</noscript>
+<p id="error" role="alert" hidden></p>
+<div class="work">
+<section class="view" aria-label="Ferry cross-section">
+<div id="stage">
+<canvas id="scene" aria-label="Looking along the ferry. A rail carries one crate above two submerged floats."></canvas>
+<div id="cargo" tabindex="0" role="slider" aria-label="Move the 92 kilogram crate" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0" aria-orientation="horizontal"></div>
+<div class="slate"><span id="waterName">Still water</span><span id="clock">0.00 s</span></div>
+</div>
+<div class="gauges">
+<div><span>Left lift</span><strong id="liftL">—</strong><i><em id="barL"></em></i></div>
+<div class="heel"><span>Deck angle</span><strong id="angle">—</strong><small id="side">Level</small></div>
+<div><span>Right lift</span><strong id="liftR">—</strong><i><em id="barR"></em></i></div>
+</div>
+<div class="transport">
+<button id="play" class="primary"><svg viewBox="0 0 18 18" aria-hidden="true"><path id="transportIcon" d="M4 2L15.5 9 4 16Z"/></svg><span id="playLabel">Play</span></button>
+<button id="step" title="Pause and advance one physics step">Step</button>
+<button id="reset"><svg viewBox="0 0 20 20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" d="M3 9a7 7 0 1 1 2 6M2 3v6h6"/></svg>Reset</button>
+<span id="stepCount">Step 0</span>
+</div>
+</section>
+<aside aria-label="Experiment controls">
+<section><div class="row"><h2>Cargo</h2><output id="offset" for="rail">Centred</output></div>
+<label class="visuallyHidden" for="rail">Target position on deck in centimetres</label><input id="rail" type="range" min="-100" max="100" value="0" step="1">
+<div class="choices steps"><button id="left">Left</button><button id="middle" aria-pressed="true">Centre</button><button id="right">Right</button></div>
+<p class="note" id="railNote">92 kg on a two-metre rail.</p></section>
+<section><h2>Water</h2><div class="choices" role="group" aria-label="Water source"><button id="basin" aria-pressed="true">Still</button><button id="swell" aria-pressed="false">Swell</button></div>
+<p class="note" id="seaNote">A level surface, three metres deep.</p></section>
+<section><div class="row"><h2>Local wake</h2><span class="tiny" id="activity">Quiet</span></div>
+<div class="choices" role="group" aria-label="Wake method"><button id="off" aria-pressed="false">Off</button><button id="rings" aria-pressed="true">Rings</button><button id="grid" aria-pressed="false">Grid</button></div>
+<p class="note" id="methodNote">Ripples spread out from each splash.</p>
+<div class="actions"><button id="wash"><svg viewBox="0 0 22 22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" d="M11 1Q7 7 7 9a4 4 0 0 0 8 0Q15 7 11 1ZM5 13C-4 18 8 21 15 19S22 15 17 13"/></svg>Paddle right</button><button id="clear">Clear</button></div>
+<div id="confirm" hidden><p id="discardText">The wake is still moving. Changing method will clear it.</p><div class="actions"><button id="discard">Clear &amp; switch</button><button id="keep">Keep</button></div></div>
+<p id="feedback" role="status">Tap the water to make a ripple.</p></section>
+</aside>
+</div>
+<details id="notes"><summary>How the ferry works</summary>
+<div class="reading"><div><h3>One step, two floats</h3><p>The ferry can rise and tilt. Each float samples the local current, depth and slope. Afterform returns the forces on both spheres and their turning effect about the deck’s centre line. The ferry adds gravity, rail motion and damping, then advances the water once.</p><p>The gauges show the upward force used in the last step, including drag. The angle shows the resulting pose. One step lasts 1/60 of a second. Paused? Set a destination, then step or play. The outlined notch marks the target.</p></div>
+<div><h3>Change the water, keep the boat</h3><p>Still and Swell are two JavaScript functions. Rings follows a few travelling pulses. Grid spreads a disturbance across 81 × 81 cells. Off removes only those disturbances. None of these choices changes the clock, the cargo or the drawing style.</p><p>A two-float approximation for games, not a vessel design tool. The distant ripples and scenery are drawn for atmosphere. The near waterline is sampled from the simulation.</p></div></div>
+<div class="downloads"><button id="saveData">Save readings · CSV</button><button id="saveModule">Save water module</button><button id="saveTender">Save ferry model</button></div><p class="note">The log keeps the last 30 seconds of accepted steps. The code runs in a modern browser or Node 22+; the water module includes WebAssembly.</p></details>
+<footer><span>Afterform / Keel</span><span>Metres · newtons · seconds</span></footer>
+</main>
+<script type="module">
+// Keep the same module bytes available for direct download, without a network request.
+// START:Water
+@@ENGINE@@// END:Water
+// START:Tender
+@@TENDER@@// END:Tender
+// Scope presentation separately from the fixed-step model, just as in an importing game.
+{
+@@CLOCK@@
+@@PAINT@@
+@@APP@@
+}
+</script></body></html>
