@@ -388,12 +388,12 @@ private:
         const Point r0 = m0 - b0, r1 = e0 - m0;
         const float A = r0.norm(), B = r1.norm();
         Point d = c - a;
-        const float reach = d.norm(), l = std::clamp(reach, std::abs(A - B) + .1f, (A + B) * .9995f);
-        reachError = std::max(reachError, reach - l);
+        const float span = d.norm(), l = std::clamp(span, std::abs(A - B) + .1f, (A + B) * .9995f);
+        reachError = std::max(reachError, span - l);
         const Point axis = d.unit({0, 0, -1});
-        const float along = (l * l + A * A - B * B) / (2 * l);
+        const float fore = (l * l + A * A - B * B) / (2 * l);
         const Point side = (pole - axis * pole.dot(axis)).unit({1, 0, 0});
-        const Point mid = a + axis * along + side * std::sqrt(std::max(0.f, A * A - along * along));
+        const Point mid = a + axis * fore + side * std::sqrt(std::max(0.f, A * A - fore * fore));
         upper = {a, Rotor::between(frame * r0, mid - a) * frame};
         lower = {mid, Rotor::between(frame * r1, a + axis * l - mid) * frame};
     }
@@ -444,10 +444,10 @@ private:
                 {
                     // A bent toe is higher than a stiff one would be.
                     const float relax = flex(pitch) * (1 - .8f * ease(u * 3));
-                    Point arm = tip - rig.ankle[i];
+                    Point lever = tip - rig.ankle[i];
                     if (rig.toes && tip.x == rig.toe[i].x)
-                        arm = rig.ball[i] - rig.ankle[i] + peel(i, -relax) * (tip - rig.ball[i]);
-                    const float z = ankles[i].z + (peel(i, pitch) * arm).z;
+                        lever = rig.ball[i] - rig.ankle[i] + peel(i, -relax) * (tip - rig.ball[i]);
+                    const float z = ankles[i].z + (peel(i, pitch) * lever).z;
                     const float gap = floor + .9f * std::sin(3.1415927f * u) - z;
                     if (gap > 0)
                         ankles[i].z += gap;

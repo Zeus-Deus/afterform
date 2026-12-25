@@ -16,6 +16,10 @@ for source in Tests/Shore/*.cpp;do
     "${CXX:-clang++}" -std=c++20 -O2 -Wall -Wextra -Werror "${incs[@]}" "$source" -o "$BUILD/$name"
     "$BUILD/$name"
 done
+# Unreal treats shadowed names as errors, and nothing in the sample includes these headers.
+for header in Plugins/AfterformMotion/Source/AfterformMotion/Public/*.h;do
+    "${CXX:-clang++}" -std=c++20 -Wall -Wextra -Wshadow -Werror -fsyntax-only "${incs[@]}" -include "$header" -x c++ /dev/null
+done
 for actor in Mira Theo;do "$BUILD/ClearCord" "Content/Motion/$actor.afw";done
 for check in layers consumer_inputs install_layers update_layers counterflow pattern artist_uv transfer artist_cape blender_addon starter archive_scope kit capture_checks shoal_film;do
     "$PY" -B "Tests/Shore/test_$check.py"

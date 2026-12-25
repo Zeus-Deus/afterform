@@ -151,7 +151,7 @@ struct Persona
     StyleNet::Habit habit() const
     {
         const auto &a = net->habit[from], &b = net->habit[to];
-        auto m = [&](float x, float y) { return x + (y - x) * blend; };
+        auto m = [&](float p, float q) { return p + (q - p) * blend; };
         return {m(a.speed, b.speed), m(a.step, b.step), m(a.period, b.period), m(a.width, b.width),
                 m(a.lift, b.lift)};
     }
