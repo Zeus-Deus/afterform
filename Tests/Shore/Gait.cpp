@@ -3,7 +3,7 @@
 #include "AFGait.h"
 using namespace af;
 // One bind pose, scaled, with the arms down or held out as in an A-pose.
-static Biped person(float s, bool spread)
+static Biped person(float s, bool spread, bool toes = false)
 {
     Biped b;
     b.pelvis = Point{0, 0, 90} * s;
@@ -18,6 +18,8 @@ static Biped person(float s, bool spread)
         b.ankle[i] = Point{0, w * y, 9} * s;
         b.heel[i] = Point{-6, w * y, 0} * s;
         b.toe[i] = Point{17, (w + 2) * y, 0} * s;
+        b.ball[i] = Point{9, (w + 1) * y, 1.5f} * s;
+        b.toes = toes;
         b.shoulder[i] = Point{0, 18 * y, 140} * s;
         b.elbow[i] = Point{0, (spread ? 36.f : 20.f) * y, spread ? 121.f : 112.f} * s;
         b.hand[i] = Point{8, (spread ? 52.f : 21.f) * y, spread ? 106.f : 87.f} * s;
@@ -33,10 +35,10 @@ int main()
     float worst = 0, behind = 0;
     int steps = 0;
     for (float size : {.62f, 1.f, 1.12f, 1.55f})
-        for (bool spread : {false, true})
+        for (int kind = 0; kind < 4; ++kind)
             for (float dt : {1.f / 30, 1.f / 60, 1.f / 144})
             {
-                const Biped rig = person(size, spread);
+                const Biped rig = person(size, kind & 1, kind & 2);
                 Gait g;
                 assert(g.bind(rig, {}, 0));
                 Point at;
@@ -64,7 +66,9 @@ int main()
                         {
                             // Whichever end of the sole carries the weight must not travel.
                             const Point heel = p.foot[i].at + p.foot[i].turn * (rig.heel[i] - rig.ankle[i]);
-                            const Point toe = p.foot[i].at + p.foot[i].turn * (rig.toe[i] - rig.ankle[i]);
+                            Point toe = p.foot[i].at + p.foot[i].turn * (rig.toe[i] - rig.ankle[i]);
+                            if (rig.toes)
+                                toe = p.toe[i].at + p.toe[i].turn * (rig.toe[i] - rig.ball[i]);
                             assert(std::min(heel.z, toe.z) > -.02f * size && std::min(heel.z, toe.z) < .02f * size);
                             worst = std::max(worst, length(f.flat, planted[i]) / size);
                         }

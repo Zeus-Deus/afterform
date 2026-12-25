@@ -49,6 +49,10 @@ struct Biped
     Point heel[2], toe[2];
     // Optional: which way each palm faces in the bind pose. Zero leaves the hands as they come.
     Point palm[2]{};
+    // Optional: the joint at the ball of the foot, for characters with toe bones. The shoe then
+    // bends there while the toes stay down, instead of tipping over as one block.
+    Point ball[2]{};
+    bool toes = false;
 };
 // Replace any of these to change the way someone walks.
 struct GaitStyle
@@ -56,16 +60,34 @@ struct GaitStyle
     float swagger = 1, armSwing = 1, bounce = 1, stepLength = 1, energy = 1;
     float width = .72f; // distance between the feet, relative to the hip joints
     float toeOut = .1f;
+    float lift = 1;         // how high the feet come
+    float patience = 1.22f; // longest time for two steps, seconds
 };
 struct Limb
 {
     Point at;
     Rotor turn;
 };
+// How a particular person carries themselves right now. A trained model, a clip or a designer can
+// fill this in; the solver still owns the feet, so nobody slides whatever the upper body does.
+struct Manner
+{
+    Point pelvis;            // offset from a plain upright stance, in leg lengths
+    Rotor hips, chest, head; // relative to the direction the character faces
+    Point upperArm[2]{{0, -.1f, -1}, {0, .1f, -1}}, forearm[2]{{.2f, 0, -1}, {.2f, 0, -1}}; // in the chest
+    float weight = 0;
+};
 // World transforms: vertex = at + turn * (bindVertex - bindJoint).
 struct BodyPose
 {
-    Limb pelvis, spine, chest, head, thigh[2], shin[2], foot[2], upperArm[2], forearm[2], hand[2];
+    Limb pelvis, spine, chest, head, thigh[2], shin[2], foot[2], upperArm[2], forearm[2], hand[2], toe[2];
+};
+// Ask a hand to be somewhere: a phone, a torch, a door handle. The arm works out the rest.
+struct Reach
+{
+    Point at;   // wrist, world space
+    Rotor turn; // the hand's rotation away from its bind pose
+    float weight = 0;
 };
 
 // The game keeps deciding where a character goes. Advance with that position and heading.
@@ -83,6 +105,9 @@ struct Gait
     GaitStyle style;
     BodyPose pose;
     Foot foot[2];
+    Reach reach[2];
+    Manner manner;
+    Point nod; // extra head motion in radians: roll, pitch, yaw
     Point body, velocity;
     float facing = 0, spin = 0, phase = 0, amount = 0, clock = 0, reachError = 0;
 
@@ -152,7 +177,7 @@ struct Gait
         const float effort = speed + std::abs(spin) * leg * .3f;
         amount += (sat(speed / (leg * .9f)) - amount) * (1 - std::exp(-dt * 7));
         const float step = leg * (.34f + .33f * speed / leg) * style.stepLength;
-        const float period = std::clamp(2 * step / std::max(effort, 1.f), .82f, 1.22f);
+        const float period = std::clamp(2 * step / std::max(effort, 1.f), .72f, style.patience);
         duty = .64f - .03f * amount;
 
         const bool airborne = foot[0].swinging || foot[1].swinging;
@@ -231,6 +256,8 @@ struct Gait
         advance(target, targetYaw, dt, [&](float, float) { return target.z; });
     }
 
+    float legLength() const { return (rig.knee[0] - rig.hip[0]).norm() + (rig.ankle[0] - rig.knee[0]).norm(); }
+
 private:
     float arm[2]{}, armSpeed[2]{}, bend[2]{}, bendSpeed[2]{};
     float drop = 0, dropSpeed = 0, lean = 0, leanSpeed = 0, look = 0, duty = .62f, gaze = 0, gazeSpeed = 0;
@@ -251,7 +278,6 @@ private:
     {
         return rig.pelvis.y + (rig.hip[i].y - rig.pelvis.y) * (1 + (style.width - 1) * amount);
     }
-    float legLength() const { return (rig.knee[0] - rig.hip[0]).norm() + (rig.ankle[0] - rig.knee[0]).norm(); }
     float local(int i) const { return wrap01(phase + (i ? .5f : 0.f)); }
     Point stand(int i) const
     {
@@ -273,10 +299,21 @@ private:
             return strike * (1 - ease(p / .1f));
         return .86f * amount * std::pow(sat((p - .34f) / (duty - .34f)), 1.7f);
     }
+    // How much of the pitch is taken by the bend across the toes.
+    float flex(float pitch) const { return rig.toes ? std::clamp(pitch, 0.f, .62f) : 0.f; }
     Point pivoted(Point flat, float yaw, float pitch, int i) const
     {
-        const Point pivot = (pitch > 0 ? rig.toe[i] : rig.heel[i]) - rig.ankle[i];
-        return flat + Rotor::yaw(yaw + trim[i]) * (pivot - peel(i, pitch) * pivot);
+        const Rotor turn = Rotor::yaw(yaw + trim[i]);
+        const float hinge = flex(pitch), rest = pitch - hinge;
+        Point at = {0, 0, 0};
+        if (hinge > 0)
+        {
+            const Point pivot = rig.ball[i] - rig.ankle[i];
+            at = pivot - peel(i, hinge) * pivot;
+        }
+        const Point pivot = (rest > 0 ? rig.toe[i] : rig.heel[i]) - rig.ankle[i];
+        at = pivot + peel(i, rest) * (at - pivot);
+        return flat + turn * at;
     }
     // Pitch about the shoe's own width, whichever way it points in the bind pose.
     Rotor peel(int i, float pitch) const { return Rotor::about(along[i] * Point{0, 1, 0}, pitch); }
@@ -328,28 +365,43 @@ private:
                 Point way = end - f.from;
                 way.z = 0;
                 ankles[i] = mix(f.from, end, s * .72f + u * .28f);
-                ankles[i].z += std::sin(3.1415927f * std::pow(u, .85f)) * (1.2f + .035f * way.norm());
+                ankles[i].z += std::sin(3.1415927f * std::pow(u, .85f)) * (1.2f + .035f * way.norm()) * style.lift;
                 // Keep both ends of the sole off the floor it is passing over.
                 const float floor = f.goal.z - rig.ankle[i].z;
                 for (Point tip : {rig.toe[i], rig.heel[i]})
                 {
-                    const float z = ankles[i].z + (peel(i, pitch) * (tip - rig.ankle[i])).z;
+                    // A bent toe is higher than a stiff one would be.
+                    const float relax = flex(pitch) * (1 - .8f * ease(u * 3));
+                    Point arm = tip - rig.ankle[i];
+                    if (rig.toes && tip.x == rig.toe[i].x)
+                        arm = rig.ball[i] - rig.ankle[i] + peel(i, -relax) * (tip - rig.ball[i]);
+                    const float z = ankles[i].z + (peel(i, pitch) * arm).z;
                     const float gap = floor + .9f * std::sin(3.1415927f * u) - z;
                     if (gap > 0)
                         ankles[i].z += gap;
                 }
             }
             pose.foot[i] = {ankles[i], Rotor::yaw(yaw + trim[i]) * peel(i, pitch)};
+            const float hinge = f.swinging ? flex(pitch) * (1 - .8f * ease(f.u * 3)) : flex(pitch);
+            const Rotor turn = pose.foot[i].turn;
+            pose.toe[i] = {ankles[i] + turn * (rig.ball[i] - rig.ankle[i]), turn * peel(i, -hinge)};
             toward[i] = yaw;
         }
 
         const float sway = std::cos(mid) * -1.f; // toward the standing leg
-        const Rotor hips = root * Rotor::yaw(.095f * k * style.swagger * std::cos(w))
-                           * Rotor::roll(-.055f * k * style.swagger * std::cos(mid) + .012f * idle * shift)
-                           * Rotor::pitch(lean * .35f);
+        const float own = sat(manner.weight);
+        Rotor hips = root * Rotor::yaw(.095f * k * style.swagger * std::cos(w))
+                     * Rotor::roll(-.055f * k * style.swagger * std::cos(mid) + .012f * idle * shift)
+                     * Rotor::pitch(lean * .35f);
         Point p = body + root * Point{rig.pelvis.x, rig.pelvis.y, rig.pelvis.z};
         p += root * Point{0, 2.1f * k * style.swagger * sway + 1.3f * idle * shift, 0};
         p.z += style.bounce * k * 1.5f * std::cos(2 * mid) - .6f * k - .35f;
+        if (own > 0)
+        {
+            hips = blend(hips, root * manner.hips, own);
+            const Point there = body + root * (rig.pelvis + manner.pelvis * legLength());
+            p = mix(p, there, own);
+        }
         float want = 0;
         for (int i = 0; i < 2; ++i)
         {
@@ -364,9 +416,11 @@ private:
         p.z -= std::max(drop, want);
         pose.pelvis = {p, hips};
 
-        const Rotor chest = root * Rotor::yaw(-.085f * k * style.swagger * std::cos(w - .15f))
-                            * Rotor::roll(.022f * k * std::cos(mid) - .01f * idle * shift)
-                            * Rotor::pitch(lean + .008f * breath * style.energy);
+        Rotor chest = root * Rotor::yaw(-.085f * k * style.swagger * std::cos(w - .15f))
+                      * Rotor::roll(.022f * k * std::cos(mid) - .01f * idle * shift)
+                      * Rotor::pitch(lean + .008f * breath * style.energy);
+        if (own > 0)
+            chest = blend(chest, root * Rotor::pitch(lean * .5f) * manner.chest, own);
         const Rotor middle = blend(hips, chest);
         pose.spine = {p + hips * (rig.spine - rig.pelvis), middle};
         pose.chest = {pose.spine.at + middle * (rig.chest - rig.spine), chest};
@@ -375,7 +429,10 @@ private:
                              + idle * (.10f * std::sin(clock * .37f + .6f) + .05f * std::sin(clock * .91f));
         if (dt > 0)
             spring(gaze, gazeSpeed, glance, 9.f, 1, dt);
-        const Rotor head = root * Rotor::yaw(gaze) * Rotor::pitch(lean * .15f + .012f * std::sin(clock * .7f));
+        Rotor head = root * Rotor::yaw(gaze + nod.z)
+                     * Rotor::pitch(lean * .15f + .012f * std::sin(clock * .7f) + nod.y) * Rotor::roll(nod.x);
+        if (own > 0)
+            head = blend(head, root * Rotor::yaw(gaze * .6f + nod.z) * Rotor::pitch(nod.y) * manner.head, own);
         pose.head = {pose.chest.at + chest * (rig.head - rig.chest), head};
 
         for (int i = 0; i < 2; ++i)
@@ -386,9 +443,14 @@ private:
             bone(pose.thigh[i], pose.shin[i], hipAt, ankles[i], rig.hip[i], rig.knee[i], rig.ankle[i], knee, hips);
 
             const Point at = pose.chest.at + chest * (rig.shoulder[i] - rig.chest);
-            const Point hang = Rotor::pitch(-arm[i]) * Point{0, side * .115f, -1};
-            const Point fore = Rotor::pitch(-arm[i] - bend[i]) * Point{0, side * (.10f - .16f * bend[i]), -1};
+            Point hang = Rotor::pitch(-arm[i]) * Point{0, side * .115f, -1};
+            Point fore = Rotor::pitch(-arm[i] - bend[i]) * Point{0, side * (.10f - .16f * bend[i]), -1};
             const Point r0 = rig.elbow[i] - rig.shoulder[i], r1 = rig.hand[i] - rig.elbow[i];
+            if (own > 0)
+            {
+                hang = mix(hang.unit({0, 0, -1}), manner.upperArm[i], own);
+                fore = mix(fore.unit({0, 0, -1}), manner.forearm[i], own);
+            }
             const Rotor upper = chest * Rotor::between(r0, hang);
             Rotor lower = chest * Rotor::between(r1, fore);
             pose.upperArm[i] = {at, upper};
@@ -409,12 +471,45 @@ private:
             pose.hand[i] = {pose.forearm[i].at + lower * r1,
                             Rotor::about((lower * r1).unit({0, 0, -1}), twist) * lower
                                 * Rotor::pitch(std::clamp(armSpeed[i] * .05f, -.12f, .12f))};
+            if (reach[i].weight > 0)
+                hold(i, at, r0, r1, chest);
         }
     }
-    static Rotor blend(Rotor a, Rotor b)
+    // Bring a hand to its target, elbow down and out, and share the wrist's twist with the forearm.
+    void hold(int i, Point at, Point r0, Point r1, Rotor chest)
+    {
+        const float side = i ? 1.f : -1.f, k = ease(reach[i].weight);
+        const Point goal = mix(pose.hand[i].at, reach[i].at, k);
+        const Rotor turn = blend(pose.hand[i].turn, reach[i].turn, k);
+        const Point pole = Rotor::yaw(facing) * Point{-.35f, side * .5f, -1};
+        const float before = reachError;
+        Limb upper, lower;
+        bone(upper, lower, at, goal, Point{}, r0, r0 + r1, pole, chest);
+        reachError = before; // an arm that is too short is the caller's to notice, see handError
+        const Point axis = (lower.turn * r1).unit({0, 0, -1});
+        const Point any = std::abs(axis.z) < .9f ? Point{0, 0, 1} : Point{1, 0, 0};
+        const Point a = axis.cross(any).unit({0, 1, 0});
+        // Same material direction seen by both bones, measured around the forearm.
+        const Point local = conjugate(lower.turn) * a;
+        Point b = turn * local;
+        b = (b - axis * b.dot(axis)).unit(a);
+        const float twist = std::clamp(std::atan2(axis.dot(a.cross(b)), a.dot(b)), -2.2f, 2.2f);
+        lower.turn = Rotor::about(axis, twist * .6f) * lower.turn;
+        pose.upperArm[i] = {at, blend(pose.upperArm[i].turn, upper.turn, k)};
+        pose.forearm[i] = {at + pose.upperArm[i].turn * r0, blend(pose.forearm[i].turn, lower.turn, k)};
+        pose.hand[i] = {pose.forearm[i].at + pose.forearm[i].turn * r1, turn};
+        handError[i] = (pose.hand[i].at - goal).norm();
+    }
+
+public:
+    float handError[2]{};
+    static Rotor conjugate(Rotor r) { return {-r.x, -r.y, -r.z, r.w}; }
+    static Rotor blend(Rotor a, Rotor b, float t = .5f)
     {
         const float s = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w < 0 ? -1.f : 1.f;
-        Rotor q{a.x + s * b.x, a.y + s * b.y, a.z + s * b.z, a.w + s * b.w};
+        const float u = 1 - t;
+        t *= s;
+        Rotor q{a.x * u + t * b.x, a.y * u + t * b.y, a.z * u + t * b.z, a.w * u + t * b.w};
         const float n = std::sqrt(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w);
         return {q.x / n, q.y / n, q.z / n, q.w / n};
     }
