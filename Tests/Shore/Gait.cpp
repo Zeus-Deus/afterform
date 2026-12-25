@@ -1,0 +1,95 @@
+#include <cassert>
+#include <cstdio>
+#include "AFGait.h"
+using namespace af;
+// One bind pose, scaled, with the arms down or held out as in an A-pose.
+static Biped person(float s, bool spread)
+{
+    Biped b;
+    b.pelvis = Point{0, 0, 90} * s;
+    b.spine = Point{0, 0, 100} * s;
+    b.chest = Point{0, 0, 118} * s;
+    b.head = Point{2, 0, 150} * s;
+    for (int i = 0; i < 2; ++i)
+    {
+        const float y = i ? 1.f : -1.f, w = spread ? 17.f : 9.f;
+        b.hip[i] = Point{0, 9 * y, 87} * s;
+        b.knee[i] = Point{2, (spread ? 13.f : 9.f) * y, 48} * s;
+        b.ankle[i] = Point{0, w * y, 9} * s;
+        b.heel[i] = Point{-6, w * y, 0} * s;
+        b.toe[i] = Point{17, (w + 2) * y, 0} * s;
+        b.shoulder[i] = Point{0, 18 * y, 140} * s;
+        b.elbow[i] = Point{0, (spread ? 36.f : 20.f) * y, spread ? 121.f : 112.f} * s;
+        b.hand[i] = Point{8, (spread ? 52.f : 21.f) * y, spread ? 106.f : 87.f} * s;
+    }
+    return b;
+}
+static float length(Point a, Point b)
+{
+    return (a - b).norm();
+}
+int main()
+{
+    float worst = 0, behind = 0;
+    int steps = 0;
+    for (float size : {.62f, 1.f, 1.12f, 1.55f})
+        for (bool spread : {false, true})
+            for (float dt : {1.f / 30, 1.f / 60, 1.f / 144})
+            {
+                const Biped rig = person(size, spread);
+                Gait g;
+                assert(g.bind(rig, {}, 0));
+                Point at;
+                float yaw = 0;
+                bool swinging[2]{};
+                Point planted[2]{g.foot[0].flat, g.foot[1].flat};
+                for (float t = 0; t < 12; t += dt)
+                {
+                    // Stand, walk, turn a corner, walk, stop.
+                    const float speed = t > 1 && t < 8 ? 95 * size : 0;
+                    if (t > 4 && t < 5)
+                        yaw += 1.6f * dt;
+                    at += Point{std::cos(yaw), std::sin(yaw), 0} * (speed * dt);
+                    g.advance(at, yaw, dt);
+                    if (t > 2 && t < 3.9f)
+                        behind = std::max(behind, length(g.body, at) / size);
+                    assert(g.pose.pelvis.at.finite() && g.pose.hand[0].at.finite() && g.pose.hand[1].at.finite());
+                    assert(g.reachError < .05f * size);
+                    assert(!(g.foot[0].swinging && g.foot[1].swinging)); // a walk always has a foot down
+                    for (int i = 0; i < 2; ++i)
+                    {
+                        const auto& f = g.foot[i];
+                        const auto& p = g.pose;
+                        if (!f.swinging && !swinging[i])
+                        {
+                            // Whichever end of the sole carries the weight must not travel.
+                            const Point heel = p.foot[i].at + p.foot[i].turn * (rig.heel[i] - rig.ankle[i]);
+                            const Point toe = p.foot[i].at + p.foot[i].turn * (rig.toe[i] - rig.ankle[i]);
+                            assert(std::min(heel.z, toe.z) > -.02f * size && std::min(heel.z, toe.z) < .02f * size);
+                            worst = std::max(worst, length(f.flat, planted[i]) / size);
+                        }
+                        steps += f.swinging && !swinging[i];
+                        swinging[i] = f.swinging;
+                        planted[i] = f.flat;
+                        // Bones keep their length.
+                        assert(std::abs(length(p.shin[i].at, p.thigh[i].at) - length(rig.knee[i], rig.hip[i]))
+                               < .02f * size);
+                        assert(std::abs(length(p.foot[i].at, p.shin[i].at) - length(rig.ankle[i], rig.knee[i]))
+                               < .1f * size);
+                        assert(std::abs(length(p.hand[i].at, p.forearm[i].at) - length(rig.hand[i], rig.elbow[i]))
+                               < .02f * size);
+                    }
+                }
+                assert(length(g.body, at) < .2f * size && !g.foot[0].swinging && !g.foot[1].swinging);
+                // A respawn starts from a clean stance instead of a sprint across the map.
+                g.advance({5000, 0, 0}, 1, dt);
+                assert(length(g.body, {5000, 0, 0}) < .001f && g.velocity.norm() < .001f);
+            }
+    assert(worst < .001f && behind < 1.5f && steps > 24 * 8);
+    Gait g;
+    Biped broken = person(1, false);
+    broken.toe[0] = broken.heel[0];
+    assert(!g.bind(broken, {}, 0));
+    printf("PASS %d steps, planted drift %.4f cm, body within %.2f cm of the game's position\n", steps, worst,
+           behind);
+}

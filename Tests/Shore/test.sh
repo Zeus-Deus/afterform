@@ -8,7 +8,7 @@ PY=${PY:-python3}
 BUILD=Saved/Shore/Tests
 mkdir -p "$BUILD"
 incs=()
-for layer in Core Cloth Hair Interaction Environment;do
+for layer in Core Cloth Hair Interaction Environment Motion;do
     incs+=("-IPlugins/Afterform$layer/Source/Afterform$layer/Public")
 done
 for source in Tests/Shore/*.cpp;do
