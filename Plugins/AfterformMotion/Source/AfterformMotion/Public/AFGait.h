@@ -237,6 +237,14 @@ struct Gait
                     Point g = body + velocity * left + r * offset;
                     if (speed > 1)
                         g += Point{velocity.x, velocity.y, 0} * (.47f * step / speed * sat(speed / (leg * .3f)));
+                    // Setting off or catching up takes several ordinary steps, never one long lunge.
+                    const float going = std::min(speed, std::sqrt(pace.x * pace.x + pace.y * pace.y));
+                    const float most = std::max(leg * (.34f + .33f * going / leg) * style.stepLength, going * period * .5f) * 1.04f;
+                    Point stride = g - foot[1 - i].flat - r * Point{0, lane(i) - lane(1 - i), 0};
+                    stride.z = 0;
+                    const float length = stride.norm();
+                    if (length > most)
+                        g += stride * (most / length - 1);
                     g.z = ground(g.x, g.y) + rig.ankle[i].z;
                     f.goal = g;
                     f.goalYaw = ahead;
@@ -361,7 +369,7 @@ private:
         const float strike = -.27f * amount;
         if (p < .1f)
             return strike * (1 - ease(p / .1f));
-        return .86f * amount * std::pow(sat((p - .34f) / (duty - .34f)), 1.7f);
+        return .86f * amount * std::pow(sat((p - .38f) / (duty - .38f)), 1.7f);
     }
     // How much of the pitch is taken by the bend across the toes.
     float flex(float pitch) const { return rig.toes ? std::clamp(pitch, 0.f, .62f) : 0.f; }
