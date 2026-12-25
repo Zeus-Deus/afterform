@@ -10,6 +10,17 @@ A source-only runtime component for secondary motion on a **prepared** skeletal 
 4. On Begin Play call **Bind Mesh** with the correct skeletal component, then **Validate Bindings**. The component auto-selects the owner's first skeletal component if no mesh was supplied. Keep **Read Bones**, **Simulate** and **Neural** on for normal animation. Validation checks the actual bone names, distinct prefixes, positive spans and three morphs per entry; it cannot judge the painted weights. Call **Reset Motion** after a teleport, mesh or binding change. Bind again after replacing the target.
 5. Play a walk, jump and landing. Use **Get Offset** for signed displacement of one region in rest-mesh axes (cm). Toggle **Neural** off for the separate coupled spring reference. Turn **Simulate** off to clear all dynamic morphs on the next tick. Keep the visual size sliders and physical parameters separate; this code does not deduce composition from sex, clothing, or a mesh file.
 
+## A seat that follows the leg
+
+By default a region follows one bone, so a seat bound to the pelvis does not notice a leg lifting. Four optional fields change that:
+
+- **Limb Bone** and **Limb Share**: the second bone the tissue hangs on, e.g. `thigh_l`, and how much of its motion counts. 0.35 is a good start for a seat.
+- **Crease Morph**: one morph for the fold under the seat. It deepens as the leg goes back and opens slightly as it comes forward.
+- **Stretch Morph**: one morph for the seat pulled long and flat by a raised leg.
+- **Heavy**: adds the slow swing of heavier tissue. It grows with **Size**, so the same setting barely shows on a slim body. 0.6 is a good start; 0 keeps the original response.
+
+`Tools/Tissue/seat_shapes.py` computes the crease, the stretch and the two weight masks from vertex positions alone. Run it on the body *and* on tight clothing, import the morphs under the same names on both meshes, then call **Add Follower** with the garment so it moves with the skin. The shapes are a starting point: check them at 25 degrees back and 50 and 95 degrees forward on your own mesh, and sculpt further where it needs it. They do not repair poor hip weights, and there is no collision between seat, thigh and hand.
+
 ## Feed an animation event from C++ or Blueprint
 
 ```cpp

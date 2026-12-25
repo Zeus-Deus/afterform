@@ -2,6 +2,7 @@
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
 #include "AfterformNeural.h"
+#include "AfterformFold.h"
 #include "AfterformLoad.h"
 #include "AfterformComponent.generated.h"
 
@@ -39,6 +40,20 @@ struct AFTERFORMDYNAMICS_API FAfterformBinding
     float Support = .22f;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Afterform", meta = (ClampMin = "0", ClampMax = "1"))
     float Damping = .42f;
+    // Slow swing of heavy tissue, on top of the normal response. Zero keeps the original behaviour.
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Afterform", meta = (ClampMin = "0", ClampMax = "1.5"))
+    float Heavy = 0.f;
+    // Second bone the tissue hangs on, e.g. the thigh for a seat bound to the pelvis. Optional.
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Afterform|Joint")
+    FName LimbBone;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Afterform|Joint",
+              meta = (ClampMin = "0", ClampMax = "1"))
+    float LimbShare = .35f;
+    // Optional morphs: crease runs from -0.3 (opened out) to 1 (deep), stretch from 0 to 1 (limb raised).
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Afterform|Joint")
+    FName CreaseMorph;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Afterform|Joint")
+    FName StretchMorph;
 };
 
 struct FAfterformSample
@@ -47,6 +62,8 @@ struct FAfterformSample
     FQuat RestToWorld = FQuat::Identity;
     // Optional external drive in bind axes (cm/s^2).
     FVector ExternalAcceleration = FVector::ZeroVector;
+    // Limb direction in the anchor's bind axes; (0, 0, -1) is standing, zero means no limb.
+    FVector Limb = FVector::ZeroVector;
 };
 
 UCLASS(ClassGroup = (Animation), meta = (BlueprintSpawnableComponent))
@@ -67,6 +84,9 @@ public:
     float Weight = 1.f;
     UFUNCTION(BlueprintCallable, Category = "Afterform")
     void BindMesh(USkeletalMeshComponent* Target);
+    // Clothing that carries the same morph names moves with the skin.
+    UFUNCTION(BlueprintCallable, Category = "Afterform")
+    void AddFollower(USkeletalMeshComponent* Garment);
     UFUNCTION(BlueprintCallable, Category = "Afterform")
     void ResetMotion();
     UFUNCTION(BlueprintPure, Category = "Afterform")
@@ -97,13 +117,19 @@ private:
     {
         afterform::Model Model;
         afterform::NeuralModel Learned;
+        afterform::Sway Sway;
+        afterform::Fold Fold;
         bool bLastNeural = true;
         FVector Previous = FVector::ZeroVector, Velocity = FVector::ZeroVector, Accel = FVector::ZeroVector,
                 Delta = FVector::ZeroVector;
         double LastDt = 0.;
         int32 Frames = 0;
-        FName Prefix, Axes[3];
+        FName Prefix, Axes[3], Crease, Stretch;
     };
+    void SetMorph(FName Name, float Value);
+    void ClearMorphs(const FState& S);
+    UPROPERTY(Transient)
+    TArray<TObjectPtr<USkeletalMeshComponent>> Followers;
     UPROPERTY(Transient)
     TObjectPtr<USkeletalMeshComponent> Mesh;
     TArray<FState> State;

@@ -30,13 +30,32 @@ void UAfterformComponent::BindMesh(USkeletalMeshComponent* Target)
 }
 void UAfterformComponent::ResetMotion()
 {
-    if (IsValid(Mesh))
-        for (const FState& S : State)
-            for (auto Axis : S.Axes)
-                if (!Axis.IsNone())
-                    Mesh->SetMorphTarget(Axis, 0.f);
+    for (const FState& S : State)
+        ClearMorphs(S);
     State.Reset();
     ClearRegionLoads();
+}
+void UAfterformComponent::AddFollower(USkeletalMeshComponent* Garment)
+{
+    if (IsValid(Garment) && Garment != Mesh)
+        Followers.AddUnique(Garment);
+}
+void UAfterformComponent::SetMorph(FName Name, float Value)
+{
+    if (Name.IsNone())
+        return;
+    if (IsValid(Mesh))
+        Mesh->SetMorphTarget(Name, Value);
+    for (const auto& Garment : Followers)
+        if (IsValid(Garment))
+            Garment->SetMorphTarget(Name, Value);
+}
+void UAfterformComponent::ClearMorphs(const FState& S)
+{
+    for (auto Axis : S.Axes)
+        SetMorph(Axis, 0.f);
+    SetMorph(S.Crease, 0.f);
+    SetMorph(S.Stretch, 0.f);
 }
 void UAfterformComponent::ClearRegionLoads()
 {
@@ -53,6 +72,11 @@ bool UAfterformComponent::ValidateBindings() const
             || B.MorphSpanCm < .01f || Used.Contains(B.MorphPrefix))
             return false;
         Used.Add(B.MorphPrefix);
+        if (!B.LimbBone.IsNone() && Mesh->GetBoneIndex(B.LimbBone) == INDEX_NONE)
+            return false;
+        for (auto Name : {B.CreaseMorph, B.StretchMorph})
+            if (!Name.IsNone() && (B.LimbBone.IsNone() || !Mesh->GetSkeletalMeshAsset()->FindMorphTarget(Name)))
+                return false;
         for (auto Axis : {TEXT("X"), TEXT("Y"), TEXT("Z")})
             if (!Mesh->GetSkeletalMeshAsset()->FindMorphTarget(FName(*(B.MorphPrefix.ToString() + Axis))))
                 return false;
@@ -102,14 +126,13 @@ void UAfterformComponent::Advance(double Dt, TConstArrayView<FAfterformSample> I
         const auto& B = Bindings[I];
         const auto& X = In[I];
         auto& S = State[I];
-        if (S.Prefix != B.MorphPrefix)
+        if (S.Prefix != B.MorphPrefix || S.Crease != B.CreaseMorph || S.Stretch != B.StretchMorph)
         {
-            if (Mesh)
-                for (auto Axis : S.Axes)
-                    if (!Axis.IsNone())
-                        Mesh->SetMorphTarget(Axis, 0.f);
+            ClearMorphs(S);
             S = FState{};
             S.Prefix = B.MorphPrefix;
+            S.Crease = B.CreaseMorph;
+            S.Stretch = B.StretchMorph;
             const FString Base = B.MorphPrefix.ToString();
             S.Axes[0] = FName(*(Base + TEXT("X")));
             S.Axes[1] = FName(*(Base + TEXT("Y")));
@@ -122,9 +145,14 @@ void UAfterformComponent::Advance(double Dt, TConstArrayView<FAfterformSample> I
             S.Accel = S.Delta = FVector::ZeroVector;
             S.Model.reset();
             S.Learned.reset();
+            S.Sway.reset();
+            S.Fold.reset();
         }
         if (X.Position.ContainsNaN() || X.RestToWorld.ContainsNaN())
             continue;
+        if (!X.Limb.IsNearlyZero())
+            S.Fold.step(Dt, {X.Limb.X, X.Limb.Y, X.Limb.Z},
+                        {B.Size, B.Firmness, B.Damping, B.Support, static_cast<afterform::Region>(B.Region)});
         FVector Velocity = (X.Position - S.Previous) / Dt;
         if (S.Frames >= 2)
         {
@@ -150,7 +178,13 @@ void UAfterformComponent::Advance(double Dt, TConstArrayView<FAfterformSample> I
                 S.Learned.reset();
             }
             const afterform::Vec Input{F.X, F.Y, F.Z};
-            const auto D = bNeural ? S.Learned.step(Dt, Input, P) : S.Model.step(Dt, Input, P);
+            auto D = bNeural ? S.Learned.step(Dt, Input, P) : S.Model.step(Dt, Input, P);
+            if (B.Heavy > 0.f)
+            {
+                const FVector M = X.RestToWorld.UnrotateVector(Load - S.Accel)
+                                  + X.ExternalAcceleration.GetClampedToMaxSize(3600.);
+                D = D + S.Sway.step(Dt, {M.X, M.Y, M.Z}, P) * FMath::Min(B.Heavy, 1.5f);
+            }
             S.Delta = FVector(D.x, D.y, D.z);
         }
         S.Velocity = Velocity;
@@ -172,8 +206,10 @@ void UAfterformComponent::Apply()
     {
         const FVector D = GetOffset(I) / FMath::Max(.01f, Bindings[I].MorphSpanCm);
         for (int32 K = 0; K < 3; ++K)
-            if (!State[I].Axes[K].IsNone())
-                Mesh->SetMorphTarget(State[I].Axes[K], FMath::Clamp(float(D[K]), -1.f, 1.f));
+            SetMorph(State[I].Axes[K], FMath::Clamp(float(D[K]), -1.f, 1.f));
+        const float Amount = FMath::Clamp(Weight, 0.f, 1.f);
+        SetMorph(State[I].Crease, Amount * FMath::Clamp(float(State[I].Fold.crease), -1.2f, 1.2f));
+        SetMorph(State[I].Stretch, Amount * FMath::Clamp(float(State[I].Fold.stretch), -.2f, 1.2f));
     }
 }
 void UAfterformComponent::TickComponent(float Dt, ELevelTick TickType, FActorComponentTickFunction* TickFn)
@@ -198,10 +234,29 @@ void UAfterformComponent::TickComponent(float Dt, ELevelTick TickType, FActorCom
             return;
         }
         const auto Bone = Mesh->GetSocketTransform(B.Bone);
-        FQuat Rest = FQuat::Identity;
-        for (int32 J = Index; J != INDEX_NONE; J = Ref.GetParentIndex(J))
-            Rest = Ref.GetRefBonePose()[J].GetRotation() * Rest;
-        Samples.Add(FAfterformSample{Bone.TransformPosition(B.Offset), Bone.GetRotation() * Rest.Inverse()});
+        auto Bind = [&Ref](int32 J)
+        {
+            FTransform T = FTransform::Identity;
+            for (; J != INDEX_NONE; J = Ref.GetParentIndex(J))
+                T = T * Ref.GetRefBonePose()[J];
+            return T;
+        };
+        const FTransform Rest = Bind(Index);
+        FAfterformSample Sample{Bone.TransformPosition(B.Offset),
+                                Bone.GetRotation() * Rest.GetRotation().Inverse()};
+        const int32 LimbIndex = B.LimbBone.IsNone() ? INDEX_NONE : Mesh->GetBoneIndex(B.LimbBone);
+        if (LimbIndex != INDEX_NONE)
+        {
+            // The same patch of skin seen from the limb, so a moving leg pulls on it.
+            const auto Limb = Mesh->GetSocketTransform(B.LimbBone);
+            const FTransform LimbRest = Bind(LimbIndex);
+            const FVector There = LimbRest.InverseTransformPosition(Rest.TransformPosition(B.Offset));
+            Sample.Position = FMath::Lerp(Sample.Position, Limb.TransformPosition(There),
+                                          double(FMath::Clamp(B.LimbShare, 0.f, 1.f)));
+            Sample.Limb = Sample.RestToWorld.UnrotateVector(
+                (Limb.GetRotation() * LimbRest.GetRotation().Inverse()).RotateVector(FVector(0, 0, -1)));
+        }
+        Samples.Add(Sample);
     }
     Advance(Dt, Samples);
     Apply();
