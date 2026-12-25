@@ -77,6 +77,15 @@ struct Manner
     Point upperArm[2]{{0, -.1f, -1}, {0, .1f, -1}}, forearm[2]{{.2f, 0, -1}, {.2f, 0, -1}}; // in the chest
     float weight = 0;
 };
+// Steps that are not walking: a dance, a kick, a shuffle. Positions are on the floor, relative to
+// where the character stands and faces, in leg lengths. A foot that is down never moves.
+struct Footwork
+{
+    Point at[2]; // z is how high the foot is
+    float yaw[2]{};
+    bool down[2]{true, true};
+    bool active = false;
+};
 // World transforms: vertex = at + turn * (bindVertex - bindJoint).
 struct BodyPose
 {
@@ -107,6 +116,7 @@ struct Gait
     Foot foot[2];
     Reach reach[2];
     Manner manner;
+    Footwork steps;
     Point nod; // extra head motion in radians: roll, pitch, yaw
     Point body, velocity;
     float facing = 0, spin = 0, phase = 0, amount = 0, clock = 0, reachError = 0;
@@ -133,7 +143,8 @@ struct Gait
         body = aim = position;
         facing = look = yaw;
         velocity = {};
-        walking = false;
+        walking = stepping = false;
+        steps = {};
         gaze = gazeSpeed = 0;
         spin = phase = amount = clock = drop = dropSpeed = lean = leanSpeed = 0;
         for (int i = 0; i < 2; ++i)
@@ -200,42 +211,45 @@ struct Gait
         if (travelling || closing)
             phase = wrap01(phase + dt * rate);
 
-        for (int i = 0; i < 2; ++i)
-        {
-            Foot& f = foot[i];
-            const float p = local(i);
-            if (p >= duty && (travelling || closing) && !f.swinging && !foot[1 - i].swinging)
+        if (steps.active || stepping)
+            dance(dt, ground);
+        else
+            for (int i = 0; i < 2; ++i)
             {
-                f.from = ankleOf(f, p, i);
-                f.fromPitch = pitchOf(p);
-                f.fromYaw = f.yaw;
-                f.swinging = true;
+                Foot& f = foot[i];
+                const float p = local(i);
+                if (p >= duty && (travelling || closing) && !f.swinging && !foot[1 - i].swinging)
+                {
+                    f.from = ankleOf(f, p, i);
+                    f.fromPitch = pitchOf(p);
+                    f.fromYaw = f.yaw;
+                    f.swinging = true;
+                }
+                if (!f.swinging)
+                    continue;
+                const float u = p >= duty ? (p - duty) / (1 - duty) : 1.f;
+                const float left = (1 - std::min(u, 1.f)) * (1 - duty) * period;
+                if (u < .82f)
+                {
+                    const float ahead = facing + spin * (left + .12f);
+                    const Rotor r = Rotor::yaw(ahead);
+                    Point offset{rig.pelvis.x, lane(i), 0};
+                    Point g = body + velocity * left + r * offset;
+                    if (speed > 1)
+                        g += Point{velocity.x, velocity.y, 0} * (.47f * step / speed * sat(speed / (leg * .3f)));
+                    g.z = ground(g.x, g.y) + rig.ankle[i].z;
+                    f.goal = g;
+                    f.goalYaw = ahead;
+                }
+                f.u = u;
+                if (u >= 1.f)
+                {
+                    f.swinging = false;
+                    f.flat = f.goal;
+                    f.yaw = f.goalYaw;
+                    f.land = amount;
+                }
             }
-            if (!f.swinging)
-                continue;
-            const float u = p >= duty ? (p - duty) / (1 - duty) : 1.f;
-            const float left = (1 - std::min(u, 1.f)) * (1 - duty) * period;
-            if (u < .82f)
-            {
-                const float ahead = facing + spin * (left + .12f);
-                const Rotor r = Rotor::yaw(ahead);
-                Point offset{rig.pelvis.x, lane(i), 0};
-                Point g = body + velocity * left + r * offset;
-                if (speed > 1)
-                    g += Point{velocity.x, velocity.y, 0} * (.47f * step / speed * sat(speed / (leg * .3f)));
-                g.z = ground(g.x, g.y) + rig.ankle[i].z;
-                f.goal = g;
-                f.goalYaw = ahead;
-            }
-            f.u = u;
-            if (u >= 1.f)
-            {
-                f.swinging = false;
-                f.flat = f.goal;
-                f.yaw = f.goalYaw;
-                f.land = amount;
-            }
-        }
 
         // Arms and trunk follow through instead of copying the leg clock exactly.
         const float w = 6.2831853f * phase;
@@ -259,6 +273,56 @@ struct Gait
     float legLength() const { return (rig.knee[0] - rig.hip[0]).norm() + (rig.ankle[0] - rig.knee[0]).norm(); }
 
 private:
+    bool stepping = false;
+    float air[2]{}, tread[2]{}, hurry[2]{};
+    // Follow the asked-for steps with real contacts: lift, travel, plant, stay.
+    template <typename Ground> void dance(float dt, Ground ground)
+    {
+        const Rotor root = Rotor::yaw(facing);
+        const float leg = legLength();
+        if (!stepping)
+            for (int i = 0; i < 2; ++i)
+            {
+                foot[i].flat = foot[i].swinging ? pose.foot[i].at : foot[i].flat;
+                foot[i].swinging = false;
+                air[i] = tread[i] = hurry[i] = 0;
+            }
+        stepping = true;
+        bool home = true;
+        for (int i = 0; i < 2; ++i)
+        {
+            Foot& f = foot[i];
+            Point goal = steps.active ? body + root * Point{steps.at[i].x * leg, steps.at[i].y * leg, 0} : stand(i);
+            const float turn = steps.active ? facing + steps.yaw[i] : facing;
+            Point way = goal - f.flat;
+            way.z = 0;
+            const float off = way.norm();
+            const bool other = tread[1 - i] < .5f;
+            // Too far from where the dance has this foot: take a small step to get there.
+            if (tread[i] < .5f && off > leg * (steps.active ? .10f : .05f) && other)
+                hurry[i] = .26f;
+            hurry[i] = std::max(0.f, hurry[i] - dt);
+            const bool up = hurry[i] > 0 || (steps.active && !steps.down[i]);
+            home = home && !up && off < leg * .06f;
+            if (up)
+            {
+                const float k = 1 - std::exp(-dt * 20);
+                f.flat += way * k;
+                f.yaw += wrapAngle(turn - f.yaw) * k;
+            }
+            const float floor = ground(f.flat.x, f.flat.y) + rig.ankle[i].z;
+            f.flat.z = floor;
+            const float want =
+                !up ? 0.f : std::max(steps.active ? steps.at[i].z * leg : 0.f, hurry[i] > 0 ? 3.f : 1.2f);
+            air[i] += (want - air[i]) * (1 - std::exp(-dt * (up ? 18 : 30)));
+            tread[i] = up ? 1.f : 0.f;
+        }
+        if (!steps.active && home && air[0] < .1f && air[1] < .1f)
+        {
+            stepping = false;
+            phase = duty * .5f;
+        }
+    }
     float arm[2]{}, armSpeed[2]{}, bend[2]{}, bendSpeed[2]{};
     float drop = 0, dropSpeed = 0, lean = 0, leanSpeed = 0, look = 0, duty = .62f, gaze = 0, gazeSpeed = 0;
     bool walking = false;
@@ -348,7 +412,15 @@ private:
         {
             const Foot& f = foot[i];
             float pitch, yaw;
-            if (!f.swinging)
+            if (stepping)
+            {
+                // A lifted foot leaves heel first and hangs a little toe-down.
+                pitch = std::clamp(air[i] * .045f, 0.f, .5f);
+                yaw = f.yaw;
+                ankles[i] = pivoted(f.flat, yaw, pitch, i);
+                ankles[i].z += air[i] * .45f;
+            }
+            else if (!f.swinging)
             {
                 const float p = local(i);
                 pitch = walking ? pitchOf(p) : 0;

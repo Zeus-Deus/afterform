@@ -51,6 +51,23 @@ int main()
                e.wide, o.jaw, o.round);
         assert(a.jaw > e.jaw + .15f && a.jaw > o.jaw + .15f && e.wide > .4f && o.round > .35f);
     }
+    // Nobody smiles unless asked to, and a smile gives way to speech.
+    const auto voice = vowel(500, 1500, .2f);
+    Voice ear;
+    Face plain, happy;
+    happy.smile = 1;
+    for (int i = 0; i < 240; ++i)
+    {
+        const auto heard = ear.read(voice.data(), int(voice.size()));
+        plain.advance(heard, 1.f / 120);
+        happy.advance(heard, 1.f / 120);
+    }
+    const float during = happy.shape.smile;
+    for (int i = 0; i < 240; ++i)
+        happy.advance({}, 1.f / 120);
+    printf("smile: unasked %.2f, while talking %.2f, in a pause %.2f\n", plain.shape.smile, during,
+           happy.shape.smile);
+    assert(plain.shape.smile == 0 && during < .6f && happy.shape.smile > .9f);
     // Blinks: every few seconds, complete, never stuck.
     Face f;
     int blinks = 0, shut = 0, longest = 0;

@@ -1,16 +1,22 @@
 import torch,numpy as np,json,time,sys
 import walks as D
 torch.manual_seed(7);torch.set_num_threads(10)
-S=['Neutral','Drunk','Old','Depressed','Proud','Angry','Zombie','Rushed','Heavyset','Strutting','HandsInPockets','LimpLeft']
+S=['Neutral','Drunk','Old','Depressed','Proud','Angry','Zombie','Rushed','Heavyset','Strutting','HandsInPockets','LimpLeft','March','Tiptoe','Robot','Crouched','ArmsFolded','LeanBack','WiggleHips','SwingShoulders','OnPhoneLeft','Stiff','Monk','Superman','Casual']
 raw={};info={}
-for s in S:raw[s]=[D.take(s,'FW')];info[s]=raw[s][0][3]
+import clips
+def load(s):
+    if s!='Casual':return D.take(s,'FW')
+    p,v,y,i=clips.walk();i.update(leg=1.,frames=len(p),hz=30);return p,v,y,i
+for s in S:raw[s]=[load(s)];info[s]=raw[s][0][3]
 from scipy.spatial.transform import Rotation as R
 def mats(y,i):f=y[:,i:i+3];u=y[:,i+3:i+6];return np.stack([f,np.cross(u,f),u],2)
 N=raw['Neutral'][0][2];hm=mats(N,15).mean(0);U,_,V=np.linalg.svd(hm);hm=U@V;z0=N[:,2].mean()+.006
 B=[]
 for k,s in enumerate(S):
     for p,v,y,_ in raw[s]:
-        y=y.copy();m=mats(y,15)@hm.T;y[:,15:18]=m[:,:,0];y[:,18:21]=m[:,:,2];y[:,2]-=z0;y[:,0]-=0;B.append((np.full(len(p),k),p,v,y))
+        y=y.copy()
+        if s=='Casual':B.append((np.full(len(p),k),p,v,y));continue
+        m=mats(y,15)@hm.T;y[:,15:18]=m[:,:,0];y[:,18:21]=m[:,:,2];y[:,2]-=z0;y[:,0]-=0;B.append((np.full(len(p),k),p,v,y))
 KN=36;W=4;off=0;ki=[];kf=[]
 for b in B:
     t=np.arange(len(b[0]))/KN;ki.append(off+t.astype(int));kf.append(t%1);off+=int(t[-1])+2

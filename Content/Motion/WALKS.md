@@ -1,15 +1,31 @@
-# Walks.afs
+# Learned movement
 
-Twelve ways of walking in one network of 14,529 numbers: Neutral, Drunk, Old, Depressed, Proud, Angry,
-Zombie, Rushed, Heavyset, Strutting, HandsInPockets, LimpLeft. `AFStyle.h` loads and runs it.
+`AFStyle.h` runs `Walks.afs`; `AFDance.h` runs `Dances.afs`. Both are small networks that describe how the body is
+carried. The solver keeps the feet.
 
-It is trained on the forward walks of the 100STYLE dataset by Ian Mason, Sebastian Starke and Taku Komura,
-https://zenodo.org/records/8127870, licensed CC BY 4.0. The recordings were converted to body directions per step
-and are not included. Keep this credit if you ship the file or a network trained from it.
+## Walks.afs
 
-To train your own, download `100STYLE.zip` and run, with NumPy, SciPy and PyTorch:
+Neutral, Drunk, Old, Depressed, Proud, Angry, Zombie, Rushed, Heavyset, Strutting, HandsInPockets, LimpLeft, March,
+Tiptoe, Robot, Crouched, ArmsFolded, LeanBack, WiggleHips, SwingShoulders, OnPhoneLeft, Stiff, Monk, Superman, Casual.
 
-    WALKS_ZIP=/path/to/100STYLE.zip python Tools/Motion/train_walks.py
-    python Tools/Motion/export_walks.py
+All but Casual are trained on the forward walks of the 100STYLE dataset by Ian Mason, Sebastian Starke and Taku Komura,
+https://zenodo.org/records/8127870, licensed CC BY 4.0. The recordings were converted to body directions per step and
+are not included. Keep this credit if you ship the file or a network trained from it.
 
-Edit the list `S` in `train_walks.py` to choose other styles from the dataset.
+Casual comes from a five second clip generated with Wan 2.2 (Apache 2.0) and read with MediaPipe Pose (Apache 2.0).
+
+## Dances.afs
+
+House and Salsa, each from one five second Wan 2.2 clip. They are examples: train your own to replace them.
+
+## Your own walks and dances
+
+Film or generate one person, whole body in view, with a camera that does not move. Use footage you have the right to
+train on; many video services forbid it. Then, with NumPy, SciPy, OpenCV, PyTorch and MediaPipe, from the folder that
+holds `disco.mp4` and `pose_landmarker_heavy.task`:
+
+    python Tools/Motion/pose.py disco
+    python Tools/Motion/dances.py disco
+
+Dances are read facing the camera with one foot staying in place. Walks are read from the side, on a treadmill.
+`train_walks.py` also needs `WALKS_ZIP=/path/to/100STYLE.zip`; choose styles in its list `S`.

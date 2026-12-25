@@ -98,7 +98,8 @@ struct Face
         t.teeth = s.hiss * loud;
         // A dip in the middle of speech is a closed consonant: the lips meet.
         t.press = talk * std::clamp((.16f - s.level) / .16f, 0.f, 1.f) * .75f;
-        t.smile = smile * (1 - .35f * t.round);
+        // Words pull the mouth out of a smile; it comes back in the pauses.
+        t.smile = smile * (1 - .35f * t.round) * (1 - .55f * talk);
         t.squint = .45f * smile + .1f * t.wide;
         slow += (s.level - slow) * (1 - std::exp(-dt * 3));
         const float stress = std::clamp((s.level - slow) * 1.7f, 0.f, 1.f) * talk;

@@ -31,14 +31,14 @@ int main()
     for (float f; in.read(reinterpret_cast<char*>(&f), 4);)
         d.push_back(f);
     StyleNet net;
-    assert(net.load(d.data(), d.size()) && net.styles == 12);
+    assert(net.load(d.data(), d.size()) && net.styles == 25);
     StyleNet bad;
     assert(!bad.load(d.data(), d.size() - 1) && !bad.styles && !bad.load(nullptr, 0));
     auto broken = d;
     broken[900] = NAN;
     assert(!bad.load(broken.data(), broken.size()));
 
-    float slip = 0, shortest = 0, stoop[12]{}, reach[12]{};
+    float slip = 0, shortest = 0, stoop[25]{}, reach[25]{};
     for (int s = 0; s < net.styles; ++s)
         for (float dt : {1.f / 30, 1.f / 60, 1.f / 120})
         {
@@ -92,6 +92,6 @@ int main()
     assert(stoop[2] > stoop[0] + .3f);  // Old bends over
     assert(reach[6] > reach[0] + 25);   // Zombie holds the arms out
     assert(stoop[3] > stoop[4] + .15f); // Depressed slumps, Proud does not
-    printf("PASS 12 learned walks at 3 frame rates: planted feet moved %.4f cm, legs short by %.2f cm\n", slip,
+    printf("PASS 25 learned walks at 3 frame rates: planted feet moved %.4f cm, legs short by %.2f cm\n", slip,
            shortest);
 }

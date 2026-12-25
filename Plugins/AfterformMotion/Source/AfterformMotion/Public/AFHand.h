@@ -191,12 +191,16 @@ struct Hand
         return Rotor::about(fingers, std::atan2(fingers.dot(a.cross(b)), a.dot(b))) * first;
     }
     // A hand on a bar is free to roll around it. Pick the roll that keeps the wrist straightest.
-    // Pass the forearm's direction, and the bar's direction from little finger to index.
-    Rotor along(Point bar, Point forearm) const
+    // Pass the bar's direction in the world, the forearm's direction, and how the bar lies in the
+    // hand: from little finger to index by default, or tilted towards the fingers like a torch.
+    Rotor along(Point bar, Point forearm, Point held = {}) const
     {
+        held = held.unit(across);
         bar = bar.unit(across);
-        const Point fingers = forearm - bar * forearm.dot(bar);
-        return facing(fingers.unit(reach), bar);
+        const Rotor first = Rotor::between(held, bar);
+        const Point a = first * (reach - held * reach.dot(held)).unit(palm);
+        const Point b = (forearm - bar * forearm.dot(bar)).unit(a);
+        return Rotor::about(bar, std::atan2(bar.dot(a.cross(b)), a.dot(b))) * first;
     }
     // Where the wrist has to be for something in the hand to end up at a point in the world.
     Point wristFor(Point world, Point inHand, Rotor turn) const { return world - turn * (inHand - rig.wrist); }
