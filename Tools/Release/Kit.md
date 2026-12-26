@@ -8,7 +8,7 @@ This is the **source plugin kit**, not the Waterline player. It includes an edit
 
 **Optional Blender panel:** Install `Afterform-Blender.zip` using Blender’s **Preferences → Add-ons → Install from Disk**. Open `Examples/Crew.blend`. Its 18 front edges are selected. Choose **Afterform → Make Opening on Copy** in the viewport sidebar, then **Export .afw**. To convert your own mesh, mark pins and select a collar-to-hem edge path first. [Step-by-step guide](Docs/Garments.md).
 
-Other choices: `dynamics`, `hair`, `interaction`, `environment`, `core`, `extensions`. Request the layers you need in one invocation. `extensions` installs the project-owned provider registry; it does not add a solver or automatically add Core. You can also install manually.
+Other choices: `dynamics`, `hair`, `interaction`, `environment`, `motion`, `core`, `extensions`. Request the layers you need in one invocation. `extensions` installs the project-owned provider registry; it does not add a solver or automatically add Core. You can also install manually.
 
 For a world without characters, substitute `environment` for `cloth`. Keep your terrain and renderer: an existing Z-up map in metres can provide water through `AFMetricSource.h`. See [the water API, renderer-free browser module and two offline examples](Docs/Hydro.md). Already installed? [Check, update or roll back](Docs/Updates.md).
 

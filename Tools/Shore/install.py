@@ -7,7 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 PLUGINS = {
     s.lower(): "Afterform" + s
-    for s in ("Core", "Dynamics", "Hair", "Cloth", "Interaction", "Environment", "Extensions")
+    for s in ("Core", "Dynamics", "Hair", "Cloth", "Interaction", "Environment", "Extensions", "Motion")
 }
 
 

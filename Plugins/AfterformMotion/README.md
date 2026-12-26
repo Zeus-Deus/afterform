@@ -1,26 +1,37 @@
 # Afterform Motion
 
-**Early preview.** Portable C++ headers that work out how a character moves: planted steps, toes, fingers, a face driven by a voice, and learned walks and dances. You bring the character and decide where it goes.
+**Preview.** Makes a character walk instead of glide. Feet stay where they land, on flat ground, slopes and stairs, and the body follows. You bring the character and decide where it goes.
 
-There is no component or Blueprint node yet. Your game passes in joint positions and applies the returned transforms to its own skeleton. The walk has been run on skeletal characters in UE 5.9. Hands, face, learned walks and dances compile there but have only been tested on their own. The installer and the release archives do not include this module yet; build it from source.
+## Add it to a character
 
-| Header | What it does |
+1. Install the `motion` layer and rebuild: `python3 Tools/Shore/install.py /path/to/Game.uproject motion --apply`
+2. Open your character Blueprint, choose **Add**, then **Afterform Motion**.
+3. Press Play.
+
+It runs on top of the animation you already have. Standing still, your animation keeps the upper body. While falling, crouching, simulating physics or moving faster than **Max Walk Speed**, your animation takes over completely.
+
+Common bone names are found automatically, including the Unreal mannequin's. Otherwise fill in **Bones** on the component. If a bone is missing, the log and `GetProblem` say which one.
+
+| Setting or call | What it does |
 |---|---|
-| `AFGait.h` | Steps that stay where they land, balance, arm swing, toe bend, reaching |
-| `AFHand.h` | Finger shapes, closing around a prop, wrist angles |
-| `AFFace.h` | Mouth shapes from audio, smile, blinks |
-| `AFStyle.h` | 25 learned walks from `Walks.afs`, and blends between them |
-| `AFDance.h` | Two example dances from `Dances.afs`: tempo, mirroring and blending |
+| `Weight`, `UpperBody`, `Arms` | How much to use. Lower `Arms` when the character carries something |
+| `SetWalk` | 25 learned walks such as Old, Drunk or Strutting, blended over time |
+| `ArmSwing`, `HipSway`, `Bounce`, `StepLength`, `StepWidth` | Shape the walk |
+| `Dance`, `StopDancing` | Two example dances |
+| `IsFootDown`, `GetFootLocation` | Footstep sounds and prints |
+| `HeelCm`, `ToeCm` | Shoe length, if the estimate is off |
 
-Enable the plugin in your project, add `AfterformMotion` to your module, then each frame:
+`GetNaturalSpeed` gives a good walking speed for a style and leg length. A character that moves much faster takes long steps.
 
-```cpp
-af::Gait Gait;
-Gait.bind(Rig, Position, Facing);      // once, with the joints of the bind pose in cm
-Gait.advance(Position, Facing, Delta); // where the game has the character now, in cm and radians
-// then apply Gait.pose to your skeleton
-```
+## Limits
 
-The character needs normal limb bones. Finger, toe and face features need finger bones, a toe bone and face controls. `Tests/Shore/Gait.cpp`, `Hand.cpp`, `Voice.cpp`, `Style.cpp` and `Dance.cpp` are working examples.
+- Two legs only. Running, crouching and jumping stay with your own animation.
+- Very sharp turns can still cross the legs for a moment.
+- Characters whose coat and sleeves are one piece of mesh stretch when the arms swing. Lower `Arms` for those.
+- Hands and faces are C++ headers without a component yet.
 
-[Learned movement: credits, and how to train your own](../../Content/Motion/WALKS.md)
+## C++ only
+
+The solvers do not need Unreal: `AFGait.h` (steps and balance), `AFHand.h` (fingers), `AFFace.h` (mouth shapes from audio), `AFStyle.h` and `AFDance.h` (learned movement). `Tests/Shore/Gait.cpp`, `Hand.cpp`, `Voice.cpp`, `Style.cpp` and `Dance.cpp` are working examples. `FAfterformBody` poses an Unreal skeleton without an actor.
+
+[Learned movement: credits, and how to train your own](https://github.com/Zeus-Deus/afterform/blob/main/Content/Motion/WALKS.md)

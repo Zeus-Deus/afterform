@@ -10,7 +10,7 @@ if "PlayRelay" in enabled:
     relay = enabled["PlayRelay"]
     assert relay.get("Optional") is True, "a clean clone must build without the local adapter"
     assert {"Shipping", "Test"} <= set(relay.get("TargetConfigurationDenyList", []))
-for short in ("Core", "Hair", "Cloth", "Interaction", "Environment", "Dynamics", "Extensions"):
+for short in ("Core", "Hair", "Cloth", "Interaction", "Environment", "Dynamics", "Extensions", "Motion"):
     name = "Afterform" + short
     base = root / "Plugins" / name
     assert name in enabled and (base / (name + ".uplugin")).is_file(), "Missing opt-in " + name
@@ -25,7 +25,7 @@ for short in ("Core", "Hair", "Cloth", "Interaction", "Environment", "Dynamics",
     assert not libs.intersection(
         {"UnrealEd", "PlayRelay", "PythonScriptPlugin", "CUDA", "HairStrandsCore"}
     ), libs
-    if short in ("Core", "Dynamics", "Interaction", "Environment"):
+    if short in ("Core", "Dynamics", "Interaction", "Environment", "Motion"):
         assert not libs.intersection({"ProceduralMeshComponent", "ChaosCloth", "Niagara"})
     if short != "Dynamics":
         assert desc["EnabledByDefault"] is False

@@ -12,7 +12,7 @@ fi
 [[ -x $src/Afterform/Binaries/Linux/Afterform-Linux-Shipping ]]
 mkdir -p "$D/Plugins" "$L"
 cp -a --reflink=auto Config Content Source SourceArt Tools Afterform.uproject "$D/"
-for module in Afterform{Core,Cloth,Hair,Environment,Interaction,Dynamics,Extensions}; do
+for module in Afterform{Core,Cloth,Hair,Environment,Interaction,Dynamics,Extensions,Motion}; do
   mkdir -p "$D/Plugins/$module"
   cp -a --reflink=auto "Plugins/$module/Source" "Plugins/$module/$module.uplugin" "$D/Plugins/$module/"
 done

@@ -26,6 +26,9 @@ holds `disco.mp4` and `pose_landmarker_heavy.task`:
 
     python Tools/Motion/pose.py disco
     python Tools/Motion/dances.py disco
+    python Tools/Motion/embed.py
+
+The last line compiles the new files into the plugin.
 
 Dances are read facing the camera with one foot staying in place. Walks are read from the side, on a treadmill.
 `train_walks.py` also needs `WALKS_ZIP=/path/to/100STYLE.zip`; choose styles in its list `S`.

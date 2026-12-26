@@ -19,6 +19,7 @@ LAYERS = {
     "interaction": ("Touch", "TOUCH", ("AfterformCore", "AfterformInteraction")),
     "core": ("Budget", "BUDGET", ("AfterformCore",)),
     "dynamics": ("Dynamics", "DYNAMICS", ("AfterformDynamics",)),
+    "motion": ("Motion", "MOTION", ("AfterformCore", "AfterformMotion")),
     "extensions": ("Extensions", "EXTENSIONS", ("AfterformExtensions",)),
 }
 EXPECTED = set(LAYERS["environment"][2])

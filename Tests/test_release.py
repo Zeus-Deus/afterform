@@ -263,7 +263,7 @@ with zipfile.ZipFile(src) as z:
                 "Source/Afterform/Shoal.h" if name == "Afterform" else "Examples/Water/Shoal.h"]
     if src.name.startswith(("Afterform-0.8.0-", "Afterform-0.9.0-")):
         if name != "Afterform-Linux":
-            for k in ("Core", "Hair", "Cloth", "Environment", "Interaction", "Dynamics", "Extensions"):
+            for k in ("Core", "Hair", "Cloth", "Environment", "Interaction", "Dynamics", "Extensions", "Motion"):
                 m = "Afterform" + k
                 required += [f"Plugins/{m}/{m}.uplugin", f"Plugins/{m}/Source/{m}/{m}.Build.cs"]
         if name == "Afterform":

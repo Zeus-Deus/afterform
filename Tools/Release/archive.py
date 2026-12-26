@@ -76,7 +76,7 @@ def tree(p):
         yield str(rel), f
 
 
-MODULES = {"Afterform" + n for n in ("Core", "Hair", "Cloth", "Dynamics", "Interaction", "Environment", "Extensions")}
+MODULES = {"Afterform" + n for n in ("Core", "Hair", "Cloth", "Dynamics", "Interaction", "Environment", "Extensions", "Motion")}
 
 
 def private_path(rel):

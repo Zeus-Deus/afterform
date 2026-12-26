@@ -17,13 +17,14 @@ for source in Tests/Shore/*.cpp;do
     "$BUILD/$name"
 done
 # Unreal treats shadowed names as errors, and nothing in the sample includes these headers.
-for header in Plugins/AfterformMotion/Source/AfterformMotion/Public/*.h;do
+for header in Plugins/AfterformMotion/Source/AfterformMotion/Public/AF[A-Z]*.h;do
     "${CXX:-clang++}" -std=c++20 -Wall -Wextra -Wshadow -Werror -fsyntax-only "${incs[@]}" -include "$header" -x c++ /dev/null
 done
 for actor in Mira Theo;do "$BUILD/ClearCord" "Content/Motion/$actor.afw";done
 for check in layers consumer_inputs install_layers update_layers counterflow pattern artist_uv transfer artist_cape blender_addon starter archive_scope kit capture_checks shoal_film;do
     "$PY" -B "Tests/Shore/test_$check.py"
 done
+"$PY" -B Tools/Motion/embed.py --check
 "$PY" -B Tests/test_extensions.py
 "$PY" -B Tests/test_ascent.py
 printf 'PASS portable Afterform tests, both wearers and the imported garment\n'

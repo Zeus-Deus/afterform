@@ -2,7 +2,7 @@
 
 The optional `AfterformExtensions` plugin provides a formal project-owned extension contract. Keep the official modules stock, register custom providers in a separate game plugin, and use one explicit fixed-step owner. See [Extensions](Extensions.md).
 
-The sample uses all seven modules. **A consumer does not need the sample.** Use a UE 5.9 C++ project, or add a C++ class to a Blueprint-only project to get build targets. Linux x86-64 is the tested platform. No editor Python, training framework or inference service is required at runtime.
+The sample project enables all eight modules. **A consumer does not need the sample.** Use a UE 5.9 C++ project, or add a C++ class to a Blueprint-only project to get build targets. Linux x86-64 is the tested platform. No editor Python, training framework or inference service is required at runtime.
 
 For waves, run-up, moisture, local wakes and buoyancy, see [water](Hydro.md). For an existing managed install, use [status, update or rollback](Updates.md), not a second install.
 
@@ -25,6 +25,7 @@ Alternatively, copy just the named `Plugins/Afterform…` directories (including
 | `dynamics` | AfterformDynamics | Standalone | Afterform Component → `BindMesh` |
 | `hair` | AfterformHair | Core | Afterform Guide → `SetGuides` |
 | `interaction` | AfterformInteraction | Core | `FingerContacts` or `PressureOffset` |
+| `motion` | AfterformMotion | Core | Afterform Motion component on a character |
 | `environment` | AfterformEnvironment | Core | Afterform Flow → `InitializeFlow`, `AdvanceFlow`, `ReadWater`, `Pontoon`; older Afterform Water remains available |
 | `core` | AfterformCore | Standalone | `ChooseQuality`, `AssignBudget` or a group budget component |
 | `extensions` | AfterformExtensions | Standalone | `UAfterformExtensionSubsystem` / `IAfterformExtensionProvider` |

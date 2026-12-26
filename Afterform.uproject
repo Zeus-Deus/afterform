@@ -50,6 +50,10 @@
       "Enabled": true
     },
     {
+      "Name": "AfterformMotion",
+      "Enabled": true
+    },
+    {
       "Name": "AfterformInteraction",
       "Enabled": true
     },

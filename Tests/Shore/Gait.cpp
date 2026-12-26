@@ -44,7 +44,15 @@ int main()
                 Point at;
                 float yaw = 0;
                 bool swinging[2]{};
-                Point planted[2]{g.foot[0].flat, g.foot[1].flat};
+                // A planted shoe may pivot, but only on its ball.
+                auto ball = [&](int i)
+                {
+                    const Point b = (rig.toes ? rig.ball[i] : mix(rig.heel[i], rig.toe[i], .7f)) - rig.ankle[i];
+                    const Point way = rig.toe[i] - rig.heel[i];
+                    const float trim = (i ? 1.f : -1.f) * g.style.toeOut - std::atan2(way.y, way.x);
+                    return g.foot[i].flat + Rotor::yaw(g.foot[i].yaw + trim) * Point{b.x, b.y, 0};
+                };
+                Point planted[2]{ball(0), ball(1)};
                 for (float t = 0; t < 12; t += dt)
                 {
                     // Stand, walk, turn a corner, walk, stop.
@@ -70,11 +78,11 @@ int main()
                             if (rig.toes)
                                 toe = p.toe[i].at + p.toe[i].turn * (rig.toe[i] - rig.ball[i]);
                             assert(std::min(heel.z, toe.z) > -.02f * size && std::min(heel.z, toe.z) < .02f * size);
-                            worst = std::max(worst, length(f.flat, planted[i]) / size);
+                            worst = std::max(worst, length(ball(i), planted[i]) / size);
                         }
                         steps += f.swinging && !swinging[i];
                         swinging[i] = f.swinging;
-                        planted[i] = f.flat;
+                        planted[i] = ball(i);
                         // Bones keep their length.
                         assert(std::abs(length(p.shin[i].at, p.thigh[i].at) - length(rig.knee[i], rig.hip[i]))
                                < .02f * size);
@@ -90,6 +98,103 @@ int main()
                 assert(length(g.body, {5000, 0, 0}) < .001f && g.velocity.norm() < .001f);
             }
     assert(worst < .001f && behind < 1.5f && steps > 24 * 8);
+    // Up a slope, down again, and up and down stairs. Shoes lie on the ground and clear the edges.
+    float inside = 0, floating = 0, through = 0;
+    for (float size : {.8f, 1.f, 1.2f})
+        for (int kind = 0; kind < 2; ++kind)
+            for (float speed : {70.f, 105.f})
+            {
+                auto ground = [&](float x, float) -> float
+                {
+                    const float far = std::clamp(x < 700 ? x - 200 : 1200 - x, 0.f, 320.f);
+                    return kind ? 16 * std::ceil(far / 32) : far * .2f;
+                };
+                const Biped rig = person(size, false, true);
+                Gait g;
+                assert(g.bind(rig, {}, 0));
+                Point at;
+                int flat = 0, resting = 0;
+                for (float t = 0; t < 1500 / speed; t += 1.f / 60)
+                {
+                    at.x += speed / 60;
+                    at.z = ground(at.x, 0);
+                    g.advance(at, 0, 1.f / 60, ground);
+                    assert(g.reachError < .6f * size);
+                    for (int i = 0; i < 2; ++i)
+                    {
+                        const Point heel = g.pose.foot[i].at + g.pose.foot[i].turn * (rig.heel[i] - rig.ankle[i]);
+                        const Point toe = g.pose.toe[i].at + g.pose.toe[i].turn * (rig.toe[i] - rig.ball[i]);
+                        const float a = heel.z - ground(heel.x, 0), b = toe.z - ground(toe.x, 0);
+                        if (g.foot[i].swinging)
+                        {
+                            through = std::max(through, -std::min(a, b) / size);
+                            continue;
+                        }
+                        inside = std::max(inside, -std::min(a, b) / size);
+                        ++resting;
+                        flat += std::min(std::abs(a), std::abs(b)) < 1.2f * size;
+                    }
+                }
+                floating = std::max(floating, 1 - float(flat) / resting);
+            }
+    assert(inside < 1.5f && through < .1f && floating < .06f);
+    printf("ground: resting %.2f cm into it, swinging %.2f cm, off it %.1f%% of the time\n", inside, through, floating * 100);
+    // Turning round on the spot or on the move: shoes stay beside each other and near the hips.
+    float closest = 1e9f, twisted = 0;
+    for (float speed : {0.f, 60.f, 110.f})
+        for (float rate : {1.5f, 3.f, 4.2f})
+            for (float way : {-1.f, 1.f})
+            {
+                const Biped rig = person(1, false, true);
+                Gait g;
+                assert(g.bind(rig, {}, 0));
+                Point at;
+                float yaw = 0;
+                for (float t = 0; t < 7; t += 1.f / 60)
+                {
+                    if (t > 2 && std::abs(yaw) < 3.14f)
+                        yaw += way * rate / 60;
+                    at += Point{std::cos(yaw), std::sin(yaw), 0} * (speed / 60);
+                    g.advance(at, yaw, 1.f / 60);
+                    assert(g.reachError < .05f);
+                    // Nearest approach of the two soles, seen as lines from heel to toe.
+                    for (int a = 0; a <= 8; ++a)
+                        for (int b = 0; b <= 8; ++b)
+                        {
+                            auto on = [&](int i, float k)
+                            { return g.pose.foot[i].at + g.pose.foot[i].turn * (mix(rig.heel[i], rig.toe[i], k) - rig.ankle[i]); };
+                            closest = std::min(closest, length(on(0, a / 8.f), on(1, b / 8.f)));
+                        }
+                    for (int i = 0; i < 2; ++i)
+                        twisted = std::max(twisted, std::abs(wrapAngle(g.foot[i].yaw - g.facing)));
+                }
+            }
+    // Stop, then set off the other way while the body is still turning.
+    float dip = 0;
+    for (float speed : {70.f, 105.f, 125.f})
+        for (float wait : {0.f, .4f, 1.2f})
+            for (float way : {-1.f, 1.f})
+            {
+                const Biped rig = person(1, false, true);
+                Gait g;
+                assert(g.bind(rig, {}, 0));
+                Point at;
+                float yaw = 0, v = 0;
+                for (float t = 0; t < 9; t += 1.f / 60)
+                {
+                    const float want = t < 3 ? speed : t < 3 + speed / 380 + wait ? 0 : -speed;
+                    v += std::clamp(want - v, -380 / 60.f, 380 / 60.f);
+                    at.x += v / 60;
+                    if (want < 0)
+                        yaw += std::clamp(way * 3.14159f - yaw, -4.2f / 60, 4.2f / 60);
+                    g.advance(at, yaw, 1.f / 60);
+                    assert(g.reachError < .05f);
+                    dip = std::max(dip, rig.pelvis.z - g.pose.pelvis.at.z);
+                }
+            }
+    assert(closest > 1 && dip < 22);
+    printf("about face: hips dip at most %.1f cm\n", dip);
+    printf("turns: soles at least %.1f cm apart, foot turned at most %.0f degrees from the hips\n", closest, twisted * 57.3f);
     Gait g;
     Biped broken = person(1, false);
     broken.toe[0] = broken.heel[0];

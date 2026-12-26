@@ -12,7 +12,7 @@ import unittest
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
-NAMES = ['Afterform' + layer for layer in ('Core', 'Dynamics', 'Hair', 'Cloth', 'Interaction', 'Environment', 'Extensions')]
+NAMES = ['Afterform' + layer for layer in ('Core', 'Dynamics', 'Hair', 'Cloth', 'Interaction', 'Environment', 'Extensions', 'Motion')]
 
 
 def snapshot(folder):

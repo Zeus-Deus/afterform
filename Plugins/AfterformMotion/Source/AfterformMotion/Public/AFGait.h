@@ -107,8 +107,12 @@ struct Gait
         Point flat, from; // flat: ankle when the sole rests; from: ankle at toe-off
         float yaw = 0, fromYaw = 0, fromPitch = 0, u = 0, land = 0;
         bool swinging = false;
-        Point goal;
+        Point goal, spot; // where the ankle is heading, and the foothold it settles on
         float goalYaw = 0;
+        float tilt = 0, fromTilt = 0, goalTilt = 0; // pitch of the ground under the shoe
+        float up = 0;   // the same for stepping up: lift first, then forward
+        float down = 0; // 0 to 1: stepping down, so out first, then lower, and land on the ball
+        float clear = 0, nudge = 0; // floor height to pass over; shift that keeps the sole off a step's edge
     };
     Biped rig;
     GaitStyle style;
@@ -146,7 +150,7 @@ struct Gait
         walking = stepping = false;
         steps = {};
         gaze = gazeSpeed = 0;
-        spin = phase = amount = clock = drop = dropSpeed = lean = leanSpeed = 0;
+        spin = phase = amount = clock = drop = dropSpeed = lean = leanSpeed = steep = 0;
         for (int i = 0; i < 2; ++i)
         {
             foot[i] = {};
@@ -187,8 +191,16 @@ struct Gait
         const float speed = std::sqrt(velocity.x * velocity.x + velocity.y * velocity.y);
         const float effort = speed + std::abs(spin) * leg * .3f;
         amount += (sat(speed / (leg * .9f)) - amount) * (1 - std::exp(-dt * 7));
-        const float step = leg * (.34f + .33f * speed / leg) * style.stepLength;
-        const float period = std::clamp(2 * step / std::max(effort, 1.f), .72f, style.patience);
+        // Stairs and steep slopes take shorter, quicker steps.
+        float rise = 0;
+        if (speed > leg * .1f)
+        {
+            const Point far = Point{velocity.x, velocity.y, 0} * (leg * .7f / speed);
+            rise = std::abs(ground(body.x + far.x, body.y + far.y) - ground(body.x - far.x, body.y - far.y)) / (leg * 1.4f);
+        }
+        steep += (sat(rise / .5f) - steep) * (1 - std::exp(-dt * 9));
+        const float step = leg * (.34f + .33f * speed / leg) * style.stepLength * (1 - .42f * steep);
+        const float period = std::clamp(2 * step / std::max(effort, 1.f), .72f - .12f * steep, style.patience);
         duty = .64f - .03f * amount;
 
         const bool airborne = foot[0].swinging || foot[1].swinging;
@@ -203,10 +215,24 @@ struct Gait
                     phase = wrap01((a > b ? 0.f : .5f) + duty);
             }
             else if (!walking)
-                phase = wrap01((a >= b ? 0.f : .5f) + duty);
+            {
+                // The foot on the inside opens a turn. The other one would have to cross over.
+                const float to = wrapAngle(targetYaw - facing);
+                const bool left = std::abs(to) > .5f ? to < 0 : a >= b;
+                phase = wrap01((left ? 0.f : .5f) + duty);
+            }
         }
         walking = travelling;
-        const float rate = 1.f / period;
+        // A foot that is being left behind, on stairs or in a sharp turn, makes the next step come sooner.
+        float late = 0;
+        for (int i = 0; i < 2; ++i)
+            if (!foot[i].swinging && speed > 1)
+            {
+                const Point d = body + Rotor::yaw(facing) * Point{rig.pelvis.x, lane(i), 0} - foot[i].flat;
+                late = std::max(late, std::sqrt(d.x * d.x + d.y * d.y));
+            }
+        const float usual = step * (steep > .3f ? .45f : .5f), rushed = sat((late - usual) / (leg * .25f));
+        const float rate = (1 + std::max(1.2f * steep, 2.5f * sat(1 - 3 * steep)) * rushed) / period;
         const bool closing = !travelling && (airborne || strain(0) > leg * .055f || strain(1) > leg * .055f);
         if (travelling || closing)
             phase = wrap01(phase + dt * rate);
@@ -221,12 +247,26 @@ struct Gait
                 if (p >= duty && (travelling || closing) && !f.swinging && !foot[1 - i].swinging)
                 {
                     f.from = ankleOf(f, p, i);
-                    f.fromPitch = pitchOf(p);
+                    f.fromPitch = pitchOf(p, f.down);
                     f.fromYaw = f.yaw;
+                    f.fromTilt = f.tilt;
+                    f.clear = f.flat.z - rig.ankle[i].z;
+                    f.nudge = f.down = f.up = 0;
                     f.swinging = true;
                 }
                 if (!f.swinging)
+                {
+                    // Nobody's hip turns further than this. The shoe pivots on its ball instead.
+                    const float twist = wrapAngle(facing - f.yaw), extra = twist - std::clamp(twist, -.5f, .5f);
+                    if (extra != 0)
+                    {
+                        const Point ball = (rig.toes ? rig.ball[i] : mix(rig.heel[i], rig.toe[i], .7f)) - rig.ankle[i];
+                        const Point was = Rotor::yaw(f.yaw + trim[i]) * Point{ball.x, ball.y, 0};
+                        f.yaw += extra;
+                        f.flat += was - Rotor::yaw(f.yaw + trim[i]) * Point{ball.x, ball.y, 0};
+                    }
                     continue;
+                }
                 const float u = p >= duty ? (p - duty) / (1 - duty) : 1.f;
                 const float left = (1 - std::min(u, 1.f)) * (1 - duty) * period;
                 if (u < .82f)
@@ -239,22 +279,57 @@ struct Gait
                         g += Point{velocity.x, velocity.y, 0} * (.47f * step / speed * sat(speed / (leg * .3f)));
                     // Setting off or catching up takes several ordinary steps, never one long lunge.
                     const float going = std::min(speed, std::sqrt(pace.x * pace.x + pace.y * pace.y));
-                    const float most = std::max(leg * (.34f + .33f * going / leg) * style.stepLength, going * period * .5f) * 1.04f;
+                    const float most = std::max(leg * (.34f + .33f * going / leg) * style.stepLength * (1 - .42f * steep), going * period * .5f) * 1.04f;
                     Point stride = g - foot[1 - i].flat - r * Point{0, lane(i) - lane(1 - i), 0};
                     stride.z = 0;
                     const float length = stride.norm();
                     if (length > most)
                         g += stride * (most / length - 1);
-                    g.z = ground(g.x, g.y) + rig.ankle[i].z;
-                    f.goal = g;
+                    // In a turn the new step goes beside the standing shoe, not onto it.
+                    const float side = i ? 1.f : -1.f;
+                    const float apart = (conjugate(r) * (g - foot[1 - i].flat)).y * side;
+                    const float least = std::min(std::abs(lane(1) - lane(0)), std::abs(rig.hip[1].y - rig.hip[0].y))
+                                        * (.6f + .55f * sat(std::abs(spin) / 1.5f));
+                    if (apart < least)
+                        g += r * Point{0, side * std::min(least - apart, leg * .4f) * sat(std::abs(spin) / .6f), 0};
+                    // Never further from the hip than a leg can comfortably go.
+                    Point hip = g - (body + velocity * left + r * offset);
+                    hip.z = 0;
+                    const float far = std::max(leg * .42f, .55f * step);
+                    if (hip.norm() > far)
+                        g += hip * (far / hip.norm() - 1);
                     f.goalYaw = ahead;
+                    foothold(f, i, g, foot[1 - i].flat, steep > .3f ? most * 1.1f : 1.e9f, dt, ground);
+                    const float fall = f.from.z - f.goal.z - leg * .06f - (std::abs(f.goalTilt) > .02f ? leg : 0.f);
+                    const float climb = f.goal.z - f.from.z - leg * .06f - (std::abs(f.goalTilt) > .02f ? leg : 0.f);
+                    f.up += (sat(climb / (leg * .08f)) * amount - f.up) * (f.u > 0 ? 1 - std::exp(-dt * 28) : 1.f);
+                    f.down += (sat(fall / (leg * .08f)) * amount - f.down) * (1 - std::exp(-dt * 28));
                 }
+                else
+                    f.goal = mix(f.goal, f.spot, std::min(1.f, (u - f.u) / std::max(1 - f.u, 1.e-3f)));
+                // Follow the shoe along its own path, so it rises before a step and not inside it.
+                float over = -1.e9f, here = -1.e9f;
+                for (int n = 0; n < 5; ++n)
+                {
+                    const Swing at = swing(f, i, std::min(1.f, u + n * .035f));
+                    const Rotor turn = Rotor::yaw(at.yaw + trim[i]) * peel(i, at.pitch + at.tilt);
+                    for (int end = 0; end < 2; ++end)
+                    {
+                        const Point tip = at.ankle + turn * (end ? toeOf(at, i, u) : rig.heel[i] - rig.ankle[i]);
+                        const float z = ground(tip.x, tip.y);
+                        over = std::max(over, z);
+                        if (!n)
+                            here = std::max(here, z);
+                    }
+                }
+                f.clear = std::max(here, f.clear + (over - f.clear) * (1 - std::exp(-dt * 32)));
                 f.u = u;
                 if (u >= 1.f)
                 {
                     f.swinging = false;
                     f.flat = f.goal;
                     f.yaw = f.goalYaw;
+                    f.tilt = f.goalTilt;
                     f.land = amount;
                 }
             }
@@ -278,9 +353,81 @@ struct Gait
         advance(target, targetYaw, dt, [&](float, float) { return target.z; });
     }
 
+    // Move everything by the same amount without taking a step: a lift, a boat, a new world origin.
+    void shift(Point by)
+    {
+        body += by;
+        aim += by;
+        for (int i = 0; i < 2; ++i)
+        {
+            foot[i].flat += by;
+            foot[i].from += by;
+            foot[i].goal += by;
+            foot[i].spot += by;
+            foot[i].clear += by.z;
+            reach[i].at += by;
+        }
+    }
+
+    // Is this shoe on the ground, walking or dancing?
+    bool grounded(int i) const { return stepping ? tread[i] < .5f && air[i] < .3f : !foot[i].swinging; }
+
     float legLength() const { return (rig.knee[0] - rig.hip[0]).norm() + (rig.ankle[0] - rig.knee[0]).norm(); }
 
 private:
+    // Lay the sole on the ground at g: flat, tilted on a slope, or moved clear of an edge.
+    template <typename Ground> void foothold(Foot& f, int i, Point g, Point other, float most, float dt, Ground ground)
+    {
+        const Rotor turn = Rotor::yaw(f.goalYaw + trim[i]);
+        const Point back = turn * (rig.heel[i] - rig.ankle[i]), front = turn * (rig.toe[i] - rig.ankle[i]);
+        const Point way = Point{front.x - back.x, front.y - back.y, 0}.unit({1, 0, 0});
+        const float length = std::max((Point{front.x - back.x, front.y - back.y, 0}).norm(), 1.f);
+        float low = 0, high = 0, middle = 0;
+        auto even = [&](float shift)
+        {
+            const Point a = g + back + way * shift, b = g + front + way * shift, m = mix(a, b, .5f);
+            low = ground(a.x, a.y);
+            high = ground(b.x, b.y);
+            middle = ground(m.x, m.y);
+            // An edge right behind the heel or in front of the toe is too close.
+            const Point spare = way * (length * .07f);
+            const float slope = (high - low) * .07f, room = length * .05f;
+            return std::abs(middle - (low + high) * .5f) < length * .06f && std::abs(high - low) < length * .7f
+                   && std::abs(ground(a.x - spare.x, a.y - spare.y) - low + slope) < room
+                   && std::abs(ground(b.x + spare.x, b.y + spare.y) - high - slope) < room;
+        };
+        // The nearest level place, but not one that needs a lunge if there is another.
+        float want = 0, best = 1.e9f;
+        for (int k = 0; k <= 16; ++k)
+        {
+            const float shift = length * .06f * ((k + 1) / 2) * (k & 1 ? 1.f : -1.f);
+            if (!even(shift))
+                continue;
+            Point stride = g + way * shift - other;
+            stride.z = 0;
+            const float cost = std::abs(shift) + 3 * std::max(0.f, stride.norm() - most) + .3f * std::abs(shift - f.nudge);
+            if (cost < best)
+            {
+                best = cost;
+                want = shift;
+            }
+            if (k == 0 && most > 1.e8f)
+                break;
+        }
+        f.nudge += (want - f.nudge) * (1 - std::exp(-dt * 28));
+        auto rest = [&](float shift)
+        {
+            const bool level = even(shift);
+            f.goalTilt = level ? -std::atan2(high - low, length) : 0.f;
+            Point at = g + way * shift;
+            const Point sole = (rig.heel[i] + rig.toe[i]) * .5f;
+            at.z = level && f.goalTilt != 0 ? middle + (peel(i, f.goalTilt) * (rig.ankle[i] - sole)).z
+                                            : std::max(middle, std::max(low, high)) + rig.ankle[i].z - sole.z;
+            return at;
+        };
+        f.goal = rest(f.nudge);
+        f.spot = rest(want);
+    }
     bool stepping = false;
     float air[2]{}, tread[2]{}, hurry[2]{};
     // Follow the asked-for steps with real contacts: lift, travel, plant, stay.
@@ -332,7 +479,7 @@ private:
         }
     }
     float arm[2]{}, armSpeed[2]{}, bend[2]{}, bendSpeed[2]{};
-    float drop = 0, dropSpeed = 0, lean = 0, leanSpeed = 0, look = 0, duty = .62f, gaze = 0, gazeSpeed = 0;
+    float drop = 0, dropSpeed = 0, lean = 0, leanSpeed = 0, look = 0, duty = .62f, steep = 0, gaze = 0, gazeSpeed = 0;
     bool walking = false;
     Point aim;
 
@@ -364,16 +511,16 @@ private:
         return d.norm() + std::abs(wrapAngle(foot[i].yaw - facing)) * legLength() * .22f;
     }
     // Heel strike, flat, then the heel peels away while the ball stays put.
-    float pitchOf(float p) const
+    float pitchOf(float p, float down = 0) const
     {
-        const float strike = -.27f * amount;
+        const float strike = (-.27f + .57f * down) * amount;
         if (p < .1f)
             return strike * (1 - ease(p / .1f));
         return .86f * amount * std::pow(sat((p - .38f) / (duty - .38f)), 1.7f);
     }
     // How much of the pitch is taken by the bend across the toes.
     float flex(float pitch) const { return rig.toes ? std::clamp(pitch, 0.f, .62f) : 0.f; }
-    Point pivoted(Point flat, float yaw, float pitch, int i) const
+    Point pivoted(Point flat, float yaw, float pitch, int i, float tilt = 0) const
     {
         const Rotor turn = Rotor::yaw(yaw + trim[i]);
         const float hinge = flex(pitch), rest = pitch - hinge;
@@ -385,11 +532,43 @@ private:
         }
         const Point pivot = (rest > 0 ? rig.toe[i] : rig.heel[i]) - rig.ankle[i];
         at = pivot + peel(i, rest) * (at - pivot);
-        return flat + turn * at;
+        return flat + turn * (tilt != 0 ? peel(i, tilt) * at : at);
+    }
+    struct Swing
+    {
+        Point ankle;
+        float pitch, yaw, tilt;
+    };
+    // The shoe u of the way through its step, before it is lifted over anything.
+    Swing swing(const Foot& f, int i, float u) const
+    {
+        const float s = ease(u), strike = pitchOf(0, f.down);
+        Swing at;
+        at.pitch = f.fromPitch * (1 - ease(u * 1.55f)) + strike * ease((u - .45f) / .55f);
+        at.yaw = f.fromYaw + wrapAngle(f.goalYaw - f.fromYaw) * s;
+        at.tilt = f.fromTilt + (f.goalTilt - f.fromTilt) * s;
+        const Point end = pivoted(f.goal, f.goalYaw, strike, i, f.goalTilt);
+        Point way = end - f.from;
+        way.z = 0;
+        const float even = s * .72f + u * .28f;
+        const float out = even + (ease(u / .72f) - even) * f.down + (ease((u - .2f) / .8f) - even) * f.up;
+        const float rise = even + (ease((u - .4f) / .6f) - even) * f.down + (ease(u / .55f) - even) * f.up;
+        at.ankle = mix(f.from, end, out);
+        at.ankle.z = f.from.z + (end.z - f.from.z) * rise
+                     + std::sin(3.1415927f * std::pow(u, .85f)) * (1.2f + .035f * way.norm()) * style.lift;
+        return at;
+    }
+    // A bent toe is higher than a stiff one would be.
+    Point toeOf(const Swing& at, int i, float u) const
+    {
+        if (!rig.toes)
+            return rig.toe[i] - rig.ankle[i];
+        const float relax = flex(at.pitch) * (1 - .8f * ease(u * 3));
+        return rig.ball[i] - rig.ankle[i] + peel(i, -relax) * (rig.toe[i] - rig.ball[i]);
     }
     // Pitch about the shoe's own width, whichever way it points in the bind pose.
     Rotor peel(int i, float pitch) const { return Rotor::about(along[i] * Point{0, 1, 0}, pitch); }
-    Point ankleOf(const Foot& f, float p, int i) const { return pivoted(f.flat, f.yaw, pitchOf(p), i); }
+    Point ankleOf(const Foot& f, float p, int i) const { return pivoted(f.flat, f.yaw, pitchOf(p, f.down), i, f.tilt); }
 
     void bone(Limb& upper, Limb& lower, Point a, Point c, Point b0, Point m0, Point e0, Point pole, Rotor frame)
     {
@@ -419,49 +598,43 @@ private:
         for (int i = 0; i < 2; ++i)
         {
             const Foot& f = foot[i];
-            float pitch, yaw;
+            float pitch, yaw, tilt = f.tilt;
             if (stepping)
             {
                 // A lifted foot leaves heel first and hangs a little toe-down.
                 pitch = std::clamp(air[i] * .045f, 0.f, .5f);
                 yaw = f.yaw;
+                tilt = 0;
                 ankles[i] = pivoted(f.flat, yaw, pitch, i);
                 ankles[i].z += air[i] * .45f;
             }
             else if (!f.swinging)
             {
                 const float p = local(i);
-                pitch = walking ? pitchOf(p) : 0;
+                pitch = walking ? pitchOf(p, f.down) : 0;
                 yaw = f.yaw;
-                ankles[i] = pivoted(f.flat, yaw, pitch, i);
+                ankles[i] = pivoted(f.flat, yaw, pitch, i, tilt);
             }
             else
             {
-                const float u = sat(f.u), s = ease(u);
-                const float strike = pitchOf(0);
-                pitch = f.fromPitch * (1 - ease(u * 1.55f)) + strike * ease((u - .45f) / .55f);
-                yaw = f.fromYaw + wrapAngle(f.goalYaw - f.fromYaw) * s;
-                const Point end = pivoted(f.goal, f.goalYaw, strike, i);
-                Point way = end - f.from;
-                way.z = 0;
-                ankles[i] = mix(f.from, end, s * .72f + u * .28f);
-                ankles[i].z += std::sin(3.1415927f * std::pow(u, .85f)) * (1.2f + .035f * way.norm()) * style.lift;
+                const float u = sat(f.u);
+                const Swing at = swing(f, i, u);
+                pitch = at.pitch;
+                yaw = at.yaw;
+                tilt = at.tilt;
+                ankles[i] = at.ankle;
                 // Keep both ends of the sole off the floor it is passing over.
-                const float floor = f.goal.z - rig.ankle[i].z;
-                for (Point tip : {rig.toe[i], rig.heel[i]})
+                const float floor = f.clear;
+                for (int end = 0; end < 2; ++end)
                 {
-                    // A bent toe is higher than a stiff one would be.
-                    const float relax = flex(pitch) * (1 - .8f * ease(u * 3));
-                    Point lever = tip - rig.ankle[i];
-                    if (rig.toes && tip.x == rig.toe[i].x)
-                        lever = rig.ball[i] - rig.ankle[i] + peel(i, -relax) * (tip - rig.ball[i]);
-                    const float z = ankles[i].z + (peel(i, pitch) * lever).z;
+                    const Point lever = end ? toeOf(at, i, u) : rig.heel[i] - rig.ankle[i];
+                    const float z = ankles[i].z + (peel(i, pitch + tilt) * lever).z;
                     const float gap = floor + .9f * std::sin(3.1415927f * u) - z;
                     if (gap > 0)
                         ankles[i].z += gap;
                 }
             }
-            pose.foot[i] = {ankles[i], Rotor::yaw(yaw + trim[i]) * peel(i, pitch)};
+            pose.foot[i] = {ankles[i], Rotor::yaw(yaw + trim[i]) * peel(i, pitch + tilt)};
             const float hinge = f.swinging ? flex(pitch) * (1 - .8f * ease(f.u * 3)) : flex(pitch);
             const Rotor turn = pose.foot[i].turn;
             pose.toe[i] = {ankles[i] + turn * (rig.ball[i] - rig.ankle[i]), turn * peel(i, -hinge)};
