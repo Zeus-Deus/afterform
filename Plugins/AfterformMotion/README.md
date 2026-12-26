@@ -2,7 +2,7 @@
 
 **Early preview.** Portable C++ headers that work out how a character moves: planted steps, toes, fingers, a face driven by a voice, and learned walks and dances. You bring the character and decide where it goes.
 
-There is no component or Blueprint node yet. Your game passes in joint positions and applies the returned transforms to its own skeleton. The solvers are tested on their own and compile in UE 5.9, but have not been run on a character in Unreal. The installer and the release archives do not include this module yet; build it from source.
+There is no component or Blueprint node yet. Your game passes in joint positions and applies the returned transforms to its own skeleton. The walk has been run on skeletal characters in UE 5.9. Hands, face, learned walks and dances compile there but have only been tested on their own. The installer and the release archives do not include this module yet; build it from source.
 
 | Header | What it does |
 |---|---|
