@@ -22,9 +22,17 @@ class SeatShapes(unittest.TestCase):
         for name, d in self.s.items():
             d = np.abs(d).reshape(len(self.p), -1).max(1)
             self.assertGreater(d.max(), 0.3, name)
-            self.assertLess(d[self.p[:, 0] < -0.5].max(), 1e-6, name)
+            self.assertLess(d[self.p[:, 0] < (-4 if name == 'Seat' else -0.5)].max(), 1e-6, name)
             self.assertLess(d[self.p[:, 2] > 100].max(), 0.05, name)
             self.assertLess(d[self.p[:, 1] > 6].max(), 0.02 if name != 'Thigh' else 1.01, name)
+
+    def test_sides_meet_without_a_fold(self):
+        other = shapes.seat(self.p, HIP * [-1, 1, 1], -1, -11, 1.5)
+        both = (self.s['Seat'] + other['Seat']).reshape(self.shape)
+        self.assertLess(both.max(), 1.0 + 1e-9)
+        # Opposite swings on the two sides must cross over gradually.
+        apart = (self.s['Seat'] - other['Seat']).reshape(self.shape)
+        self.assertLess(np.abs(np.diff(apart, axis=0)).max() / 0.5, 0.4)
 
     def test_never_folds_over(self):
         for name in ('Crease', 'Stretch'):

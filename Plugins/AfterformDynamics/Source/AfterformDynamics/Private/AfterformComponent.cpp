@@ -35,6 +35,56 @@ void UAfterformComponent::ResetMotion()
     State.Reset();
     ClearRegionLoads();
 }
+bool UAfterformComponent::AddSeat(float Size, float Heavy, FName Pelvis, FName LeftThigh, FName RightThigh)
+{
+    if (!IsValid(Mesh) || !Mesh->GetSkeletalMeshAsset())
+        return false;
+    const auto& Ref = Mesh->GetSkeletalMeshAsset()->GetRefSkeleton();
+    auto Rest = [&Ref](int32 J)
+    {
+        FTransform T = FTransform::Identity;
+        for (; J != INDEX_NONE; J = Ref.GetParentIndex(J))
+            T = T * Ref.GetRefBonePose()[J];
+        return T;
+    };
+    const int32 Root = Ref.FindBoneIndex(Pelvis);
+    const int32 Thigh[2] = {Ref.FindBoneIndex(LeftThigh), Ref.FindBoneIndex(RightThigh)};
+    if (Root == INDEX_NONE || Thigh[0] == INDEX_NONE || Thigh[1] == INDEX_NONE)
+        return false;
+    const TArray<FAfterformBinding> Before = Bindings;
+    for (int32 I = 0; I < 2; ++I)
+    {
+        // Points in the middle of the seat and the upper thigh, seen from the hip joint.
+        const FVector Hip = Rest(Thigh[I]).GetTranslation();
+        const double Wide = FMath::Abs(Hip.X), Scale = Wide / 10., Side = FMath::Sign(Hip.X);
+        const FString Tag = I ? TEXT("R") : TEXT("L");
+        FAfterformBinding B;
+        B.Region = EAfterformRegion::Hip;
+        B.Bone = Pelvis;
+        B.Offset = Rest(Root).InverseTransformPosition(FVector(Side * Wide * .9, Hip.Y - 8. * Scale, Hip.Z - 2. * Scale));
+        B.MorphPrefix = FName(*(TEXT("Seat") + Tag));
+        B.Size = Size;
+        B.Firmness = .3f;
+        B.Support = .08f;
+        B.Damping = .25f;
+        B.Heavy = Heavy;
+        B.LimbBone = I ? RightThigh : LeftThigh;
+        B.CreaseMorph = FName(*(TEXT("Seat") + Tag + TEXT("Crease")));
+        B.StretchMorph = FName(*(TEXT("Seat") + Tag + TEXT("Stretch")));
+        Bindings.Add(B);
+        B.Region = EAfterformRegion::Leg;
+        B.Bone = B.LimbBone;
+        B.Offset = Rest(Thigh[I]).InverseTransformPosition(FVector(Side * Wide * 1.1, Hip.Y, Hip.Z - 18. * Scale));
+        B.MorphPrefix = FName(*(TEXT("Leg") + Tag));
+        B.Heavy = Heavy * .3f;
+        B.LimbBone = B.CreaseMorph = B.StretchMorph = NAME_None;
+        Bindings.Add(B);
+    }
+    if (ValidateBindings())
+        return true;
+    Bindings = Before;
+    return false;
+}
 void UAfterformComponent::AddFollower(USkeletalMeshComponent* Garment)
 {
     if (IsValid(Garment) && Garment != Mesh)
@@ -183,7 +233,7 @@ void UAfterformComponent::Advance(double Dt, TConstArrayView<FAfterformSample> I
             {
                 const FVector M = X.RestToWorld.UnrotateVector(Load - S.Accel)
                                   + X.ExternalAcceleration.GetClampedToMaxSize(3600.);
-                D = D + S.Sway.step(Dt, {M.X, M.Y, M.Z}, P) * FMath::Min(B.Heavy, 1.5f);
+                D = afterform::hang(D + S.Sway.step(Dt, {M.X, M.Y, M.Z}, P) * FMath::Min(B.Heavy, 1.5f), B.Heavy);
             }
             S.Delta = FVector(D.x, D.y, D.z);
         }

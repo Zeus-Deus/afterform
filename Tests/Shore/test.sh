@@ -25,6 +25,7 @@ for check in layers consumer_inputs install_layers update_layers counterflow pat
     "$PY" -B "Tests/Shore/test_$check.py"
 done
 "$PY" -B Tools/Motion/embed.py --check
+env PATH=/usr/bin:/bin blender -b --factory-startup --python-exit-code 1 --python Tests/test_add_seat.py
 "$PY" -B Tests/test_extensions.py
 "$PY" -B Tests/test_ascent.py
 printf 'PASS portable Afterform tests, both wearers and the imported garment\n'

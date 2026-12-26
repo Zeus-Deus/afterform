@@ -43,6 +43,13 @@ struct Sway
         return l > .5 * most ? at * (.5 * most * (1. + std::tanh((l - .5 * most) / (.5 * most))) / l) : at;
     }
 };
+// Skin holds tissue from above, so it drops further than it lifts. Small movement stays exact.
+inline Vec hang(Vec offset, double heavy)
+{
+    if (offset.z > 0. && heavy > 0.)
+        offset.z /= 1. + .45 * std::min(heavy, 1.) * offset.z;
+    return offset;
+}
 struct Fold
 {
     // Zero is the authored rest shape. Positive crease is deeper, a little negative is opened out.

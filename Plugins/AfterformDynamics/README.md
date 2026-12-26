@@ -12,6 +12,15 @@ A source-only runtime component for secondary motion on a **prepared** skeletal 
 
 ## A seat that follows the leg
 
+**Quick setup:** in Blender, select the body and its tight clothing, then the armature, and run `Tools/Tissue/add_seat.py`. Export, import with morph targets on and normals computed, then:
+
+```cpp
+Dynamics->BindMesh(Character->GetMesh());
+Dynamics->AddSeat(0.9f, 0.8f); // size, heavy swing
+```
+
+`AddSeat` finds the hip joints, binds the seat and the upper thighs on both sides, and returns false if a bone or morph is missing. Add Afterform Motion to the same character and its steps drive the tissue. For clothing on its own skeletal mesh, also call **Add Follower**. The rest of this section explains what the call sets up.
+
 By default a region follows one bone, so a seat bound to the pelvis does not notice a leg lifting. Four optional fields change that:
 
 - **Limb Bone** and **Limb Share**: the second bone the tissue hangs on, e.g. `thigh_l`, and how much of its motion counts. 0.35 is a good start for a seat.

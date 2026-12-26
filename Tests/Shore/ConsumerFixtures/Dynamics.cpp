@@ -33,6 +33,7 @@ public:
         Inputs.AddDefaulted();
         Component->bReadBones = false;
         VERIFY_LAYER(!Component->ValidateBindings());
+        VERIFY_LAYER(!Component->AddSeat() && Component->Bindings.Num() == 1); // no mesh: refuse, change nothing
         VERIFY_LAYER(!Component->SetRegionPressure(1, FVector::ZeroVector));
         VERIFY_LAYER(Component->FindFunction(TEXT("SetRegionPressure"))
                      && Component->FindFunction(TEXT("AddRegionImpulse")));

@@ -38,6 +38,9 @@ static double lift(double size, double share, int hz, double* late = nullptr)
 int main()
 {
     assert(lift(.9, 0, 120) == 0.); // the old behaviour: a leg alone moved nothing
+    // Heavy tissue drops further than it lifts, and nothing changes without the heavy setting.
+    assert(hang({1, 1, 2}, 0).z == 2. && hang({0, 0, -2}, .8).z == -2.);
+    assert(hang({0, 0, 2}, .8).z < 1.4 && hang({0, 0, 2}, .8).z > hang({0, 0, 1}, .8).z && hang({0, 0, .05}, .8).z > .049);
     double after = 0;
     const double slim = lift(.2, .35, 120), curvy = lift(.95, .35, 120, &after);
     std::cout << "leg lift moves tissue, cm: slim " << slim << ", curvy " << curvy << ", curvy after the leg stops "

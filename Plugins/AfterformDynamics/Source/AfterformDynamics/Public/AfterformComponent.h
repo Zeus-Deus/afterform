@@ -84,6 +84,11 @@ public:
     float Weight = 1.f;
     UFUNCTION(BlueprintCallable, Category = "Afterform")
     void BindMesh(USkeletalMeshComponent* Target);
+    // Soft seat and upper thighs in one call, for a mesh prepared with Tools/Tissue/add_seat.py. Size and Heavy
+    // are the settings to play with. Call it after BindMesh. False if a bone or morph is missing.
+    UFUNCTION(BlueprintCallable, Category = "Afterform")
+    bool AddSeat(float Size = .7f, float Heavy = .6f, FName Pelvis = TEXT("pelvis"), FName LeftThigh = TEXT("thigh_l"),
+                 FName RightThigh = TEXT("thigh_r"));
     // Clothing that carries the same morph names moves with the skin.
     UFUNCTION(BlueprintCallable, Category = "Afterform")
     void AddFollower(USkeletalMeshComponent* Garment);

@@ -80,6 +80,8 @@ if len(sys.argv) > 1:
             "Docs/Garments.md",
             "Tools/Afterform/extensions.py",
             "Tools/Shore/install.py",
+            "Tools/Tissue/add_seat.py",
+            "Tools/Tissue/seat_shapes.py",
             "Tools/Shore/export_garment.py",
             "Tools/Shore/pattern.py",
         } <= files

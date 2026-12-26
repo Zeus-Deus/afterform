@@ -57,9 +57,11 @@ def seat(points, hip, side, fold=-11.0, depth=1.0):
     stretch = np.zeros_like(p)
     stretch[:, 1] = wide * (1.9 * bump(z, -2.0, 7.5) - 0.9 * bump(d, -4, 5))
     stretch[:, 2] = wide * (-1.0 * bump(z, -4, 6))
-    # What swings: full over the seat, gone at the waist and the bone, and mostly held at the crease.
-    hang = ease(u, -0.3, 3) * (1 - 0.75 * ease(u, hx + 2, hx + 9)) * ease(back, -1, 7)
-    weight = hang * (1 - ease(z, 3, 13)) * (0.12 + 0.88 * ease(d, -1.2, 3.5)) * ease(d, -7, -1)
+    # What swings: full over the seat, gone at the waist and the bone. It fades slowly through the crease, or the
+    # seat drops over the thigh with a hard edge. Both sides share the middle and add up to one there: sides that
+    # stop at the centre line pull apart in a sharp fold.
+    hang = ease(u, -4, 4) * (1 - 0.75 * ease(u, hx + 2, hx + 9)) * ease(back, -1, 7)
+    weight = hang * (1 - ease(z, -2, 15)) * ease(d, -10, 6)
     round_ = np.hypot(u - hx * 1.1, back)
-    thigh = ease(u, 0.2, 3) * ease(round_, 1, 7) * bump(z, -18, 7) * (1 - ease(d, -3, 1.5))
+    thigh = ease(u, 0.2, 6) * ease(round_, 1, 7) * bump(z, -18, 7) * (1 - ease(d, -9, 6))
     return {'Crease': crease, 'Stretch': stretch, 'Seat': weight, 'Thigh': thigh}

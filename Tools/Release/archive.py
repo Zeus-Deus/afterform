@@ -191,6 +191,8 @@ def kit():
         "Tools/Shore/blender_addon.py",
         "Tools/Shore/make_addon.py",
         "Tests/Shore/test_blender_addon.py",
+        "Tools/Tissue/add_seat.py",
+        "Tools/Tissue/seat_shapes.py",
         "Tools/Shore/export_garment.py",
         "Tools/Shore/pattern.py",
         "Tools/Shore/example_garment.py",
