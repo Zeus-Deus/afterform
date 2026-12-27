@@ -43,6 +43,10 @@ public:
     // Blends over about half a second when it changes.
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Afterform")
     FAfterformMood Mood;
+    // The language of the words given to Speak: en, nl, fr, de, es, it, pt or pl. For any other, leave the
+    // words out and the lips follow the sound.
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Afterform")
+    FString Language = TEXT("en");
     // How much the face moves while speaking.
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Afterform", meta = (ClampMin = "0", ClampMax = "2"))
     float Energy = 1.f;

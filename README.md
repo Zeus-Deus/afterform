@@ -28,4 +28,4 @@ For water alone, substitute `environment` for `cloth`. See [water and the browse
 
 ---
 
-AfterformFace's optional test head is built from [ICT-FaceKit](https://github.com/USC-ICT/ICT-FaceKit), © 2020 USC Institute for Creative Technologies ([MIT](Docs/Notices/ICT-FaceKit.txt)). Nothing else here uses it.
+AfterformFace's optional test head, and the optional tool that adds face shapes to a character, use the expression shapes of [ICT-FaceKit](https://github.com/USC-ICT/ICT-FaceKit), © 2020 USC Institute for Creative Technologies ([MIT](Docs/Notices/ICT-FaceKit.txt)). Nothing else here uses it.

@@ -94,6 +94,7 @@ struct FHeardLine
     std::vector<af::Heard> Heard;
     af::Line Line;
     bool bWords = false;
+    bool bUnread = false; // there were words, but they could not be followed
     float Seconds = 0.f;
 };
 // All of a compressed sound as mono samples. Works in a packaged game too.
@@ -443,69 +444,77 @@ void UAfterformFaceComponent::Begin(TArray<float>&& Mono, int32 SampleRate, cons
     TStrongObjectPtr<USoundWave> Keep(Sound);
     bSpeaking = true;
     // Seven seconds of speech take around a tenth of a second, so do it beside the game.
-    Async(EAsyncExecution::ThreadPool,
-          [Self, Take, Keep = MoveTemp(Keep), Data, Mono = MoveTemp(Mono), SampleRate, Words]() mutable
-          {
-              int32 Rate = SampleRate;
-              if (Data)
-                  Mono = Decode(Data.ToSharedRef(), Rate);
-              TSharedPtr<FHeardLine> Line = MakeShared<FHeardLine>();
-              if (Mono.Num() > 0 && Rate > 0)
-              {
-                  std::vector<float> X = af::resample(Mono.GetData(), Mono.Num(), Rate);
-                  X.resize(X.size() + af::Listener::Rate / 10);
-                  af::Listener Listening(Ear());
-                  Listening.feed(X.data(), int(X.size()));
-                  Line->Seconds = float(Mono.Num()) / Rate;
-                  Line->bWords = !Words.IsEmpty() && Line->Line.align(TCHAR_TO_UTF8(*Words), Listening.heard);
-                  Line->Heard = MoveTemp(Listening.heard);
-              }
-              AsyncTask(ENamedThreads::GameThread,
-                        [Self, Take, Keep = MoveTemp(Keep), Line, Mono = MoveTemp(Mono), Rate]() mutable
-                        {
-                            UAfterformFaceComponent* Me = Self.Get();
-                            if (!Me || !Me->State || Me->State->Take != Take || !Me->GetWorld())
-                                return;
-                            if (Line->Heard.empty())
-                            {
-                                UE_LOG(LogAfterformFace, Warning,
-                                       TEXT("%s: could not read the sound. Is audio switched off?"),
-                                       *GetNameSafe(Me->GetOwner()));
-                                Me->bSpeaking = false;
-                                return;
-                            }
-                            USoundWave* Playing = Keep.Get();
-                            if (!Playing)
-                            {
-                                USoundWaveProcedural* Made = NewObject<USoundWaveProcedural>(Me);
-                                Made->SetSampleRate(Rate);
-                                Made->NumChannels = 1;
-                                Made->Duration = Line->Seconds;
-                                Made->SoundGroup = SOUNDGROUP_Voice;
-                                TArray<int16> Pcm;
-                                Pcm.SetNumUninitialized(Mono.Num());
-                                for (int32 I = 0; I < Mono.Num(); ++I)
-                                    Pcm[I] = int16(FMath::Clamp(Mono[I], -1.f, 1.f) * 32767.f);
-                                Made->QueueAudio(reinterpret_cast<const uint8*>(Pcm.GetData()),
-                                                 Pcm.Num() * sizeof(int16));
-                                Playing = Made;
-                            }
-                            if (!Me->Voice)
-                            {
-                                Me->Voice = NewObject<UAudioComponent>(Me->GetOwner());
-                                Me->Voice->bAutoActivate = false;
-                                const bool bHead = Me->Mesh && Me->State->Head != INDEX_NONE;
-                                Me->Voice->SetupAttachment(
-                                    Me->Mesh ? Me->Mesh.Get() : Me->GetOwner()->GetRootComponent(),
-                                    bHead ? Me->Mesh->GetBoneName(Me->State->Head) : NAME_None);
-                                Me->Voice->RegisterComponent();
-                            }
-                            Me->Voice->SetSound(Playing);
-                            Me->Voice->Play();
-                            Me->State->Line = Line;
-                            Me->State->Time = 0.f;
-                        });
-          });
+    Async(
+        EAsyncExecution::ThreadPool,
+        [Self, Take, Keep = MoveTemp(Keep), Data, Mono = MoveTemp(Mono), SampleRate, Words,
+         Tongue = Language]() mutable
+        {
+            int32 Rate = SampleRate;
+            if (Data)
+                Mono = Decode(Data.ToSharedRef(), Rate);
+            TSharedPtr<FHeardLine> Line = MakeShared<FHeardLine>();
+            if (Mono.Num() > 0 && Rate > 0)
+            {
+                std::vector<float> X = af::resample(Mono.GetData(), Mono.Num(), Rate);
+                X.resize(X.size() + af::Listener::Rate / 10);
+                af::Listener Listening(Ear());
+                Listening.feed(X.data(), int(X.size()));
+                Line->Seconds = float(Mono.Num()) / Rate;
+                Line->bWords = !Words.IsEmpty()
+                               && Line->Line.align(TCHAR_TO_UTF8(*Words), Listening.heard, TCHAR_TO_UTF8(*Tongue));
+                Line->bUnread = !Words.IsEmpty() && !Line->bWords;
+                Line->Heard = MoveTemp(Listening.heard);
+            }
+            AsyncTask(
+                ENamedThreads::GameThread,
+                [Self, Take, Keep = MoveTemp(Keep), Line, Mono = MoveTemp(Mono), Rate]() mutable
+                {
+                    UAfterformFaceComponent* Me = Self.Get();
+                    if (!Me || !Me->State || Me->State->Take != Take || !Me->GetWorld())
+                        return;
+                    if (Line->Heard.empty())
+                    {
+                        UE_LOG(LogAfterformFace, Warning,
+                               TEXT("%s: could not read the sound. Is audio switched off?"),
+                               *GetNameSafe(Me->GetOwner()));
+                        Me->bSpeaking = false;
+                        return;
+                    }
+                    if (Line->bUnread)
+                        UE_LOG(LogAfterformFace, Warning,
+                               TEXT("%s: could not follow the words in language '%s', so the lips follow the sound "
+                                    "alone."),
+                               *GetNameSafe(Me->GetOwner()), *Me->Language);
+                    USoundWave* Playing = Keep.Get();
+                    if (!Playing)
+                    {
+                        USoundWaveProcedural* Made = NewObject<USoundWaveProcedural>(Me);
+                        Made->SetSampleRate(Rate);
+                        Made->NumChannels = 1;
+                        Made->Duration = Line->Seconds;
+                        Made->SoundGroup = SOUNDGROUP_Voice;
+                        TArray<int16> Pcm;
+                        Pcm.SetNumUninitialized(Mono.Num());
+                        for (int32 I = 0; I < Mono.Num(); ++I)
+                            Pcm[I] = int16(FMath::Clamp(Mono[I], -1.f, 1.f) * 32767.f);
+                        Made->QueueAudio(reinterpret_cast<const uint8*>(Pcm.GetData()), Pcm.Num() * sizeof(int16));
+                        Playing = Made;
+                    }
+                    if (!Me->Voice)
+                    {
+                        Me->Voice = NewObject<UAudioComponent>(Me->GetOwner());
+                        Me->Voice->bAutoActivate = false;
+                        const bool bHead = Me->Mesh && Me->State->Head != INDEX_NONE;
+                        Me->Voice->SetupAttachment(Me->Mesh ? Me->Mesh.Get() : Me->GetOwner()->GetRootComponent(),
+                                                   bHead ? Me->Mesh->GetBoneName(Me->State->Head) : NAME_None);
+                        Me->Voice->RegisterComponent();
+                    }
+                    Me->Voice->SetSound(Playing);
+                    Me->Voice->Play();
+                    Me->State->Line = Line;
+                    Me->State->Time = 0.f;
+                });
+        });
 }
 void UAfterformFaceComponent::Hear(const TArray<float>& Samples, int32 SampleRate)
 {
