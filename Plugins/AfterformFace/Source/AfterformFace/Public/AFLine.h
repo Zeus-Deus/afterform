@@ -5,7 +5,7 @@
 #include <map>
 #include <string>
 #include <vector>
-#include "AFHear.h"
+#include "AFSpell.h"
 namespace af
 {
 // Speech weights in the terms every face understands. 0 is a relaxed, closed mouth.
@@ -63,14 +63,192 @@ struct Sounded
 };
 // A line whose words are known. The text says which sounds come, the recording says when. This is
 // what makes m, b, p, f and v close at the right moment; sound alone can only guess at those.
+// Numbers may stay written as digits: they get their time from the words around them and their shapes from the
+// sound.
 struct Line
 {
     std::vector<Sounded> sounds;
     std::vector<std::string> words;
 
-    // English spelling to mouth shapes. It only has to be right about the lips, not the accent.
+    // Languages whose spelling is known: en, nl, fr, de, es, it, pt and pl. A region behind it, as in nl-BE, is
+    // allowed and changes nothing.
+    static bool knows(const std::string& language) { return english(language) || Spelling::of(language); }
+
+    // Spelling to mouth shapes. It only has to be right about the lips, not the accent.
     // Write a word in braces to say it yourself with ARPAbet symbols: {S AH M}.
-    static std::vector<Lip> spell(const std::string& word)
+    static std::vector<Lip> spell(const std::string& word, const std::string& language = "en")
+    {
+        std::vector<Lip> out;
+        for (const Said& s : say(word, language, false))
+            out.push_back(s.lip);
+        return out;
+    }
+
+    // `heard` is what a Listener made of the whole recording. False if the language or its script is not known
+    // here, or if there are more words than sound: use what was heard on its own then.
+    bool align(const std::string& text, const std::vector<Heard>& heard, const std::string& language = "en")
+    {
+        sounds.clear();
+        words.clear();
+        struct Slot
+        {
+            Lip lip = Lip::Rest;
+            int word = -1;
+            bool optional = true;
+            float open = 0; // a number: this long or so, and it may sound like anything
+        };
+        std::vector<Token> token;
+        if (!knows(language) || !split(text, token))
+            return false;
+        std::vector<Slot> slot(1);
+        for (int i = 0; i < int(token.size()); ++i)
+        {
+            words.push_back(token[i].text);
+            if (token[i].digits)
+                slot.push_back({Lip::Uh, i, false, .28f * float(token[i].digits)});
+            else
+                for (const Said& s : say(token[i].text, language, i + 1 < int(token.size()) && token[i + 1].vowel))
+                    slot.push_back({s.lip, i, s.maybe});
+            slot.push_back({}); // people may pause between any two words
+        }
+        constexpr float step = float(Listener::Hop) / Listener::Rate;
+        const int late = int(Listener::Delay / step + .5f), T = int(heard.size()) - late, N = int(slot.size());
+        if (T < 2 || N < 3)
+            return false;
+        // Cheapest way to lay the sounds over the recording, each with a believable length.
+        std::vector<std::vector<float>> sum(N, std::vector<float>(T + 1));
+        for (int n = 0; n < N; ++n)
+            for (int t = 0; t < T; ++t)
+            {
+                const Heard& h = heard[size_t(t + late)];
+                sum[n][t + 1] = sum[n][t] + (slot[n].open > 0 ? 2 * h.chance[0] - .5f : miss(slot[n].lip, h));
+            }
+        constexpr float Far = 1.e9f;
+        std::vector<std::vector<float>> best(N + 1, std::vector<float>(T + 1, Far));
+        std::vector<std::vector<int>> from(N + 1, std::vector<int>(T + 1, -1));
+        best[0][0] = 0;
+        for (int n = 0; n < N; ++n)
+        {
+            const bool rest = slot[n].lip == Lip::Rest, open = slot[n].open > 0;
+            const float usual = open ? slot[n].open : usually(slot[n].lip);
+            // A pause costs the same however long it is, so only its cheapest beginning matters.
+            const int settled = int(.08f / step + .5f);
+            const int most = rest   ? settled - 1
+                             : open ? int((slot[n].open * 3 + .4f) / step)
+                                    : std::max(2, int(.42f / step)),
+                      least = std::max(1, int((open ? .12f : .025f) / step));
+            float lowest = Far;
+            int began = -1;
+            for (int t = 0; t <= T; ++t)
+            {
+                if (const int s = t - settled; rest && s >= 0)
+                {
+                    if (best[n][s] < Far && best[n][s] - sum[n][s] * .5f < lowest)
+                    {
+                        lowest = best[n][s] - sum[n][s] * .5f;
+                        began = s;
+                    }
+                    if (const float cost = lowest + sum[n][t] * .5f + .15f; began >= 0 && cost < best[n + 1][t])
+                    {
+                        best[n + 1][t] = cost;
+                        from[n + 1][t] = began;
+                    }
+                }
+                if (best[n][t] >= Far)
+                    continue;
+                if (slot[n].optional && best[n][t] < best[n + 1][t])
+                {
+                    best[n + 1][t] = best[n][t];
+                    from[n + 1][t] = t;
+                }
+                for (int e = t + least; e <= std::min(T, t + most); ++e)
+                {
+                    const float length = (e - t) * step, r = std::log(length / usual);
+                    const float cost = best[n][t] + (sum[n][e] - sum[n][t]) * .5f + (rest ? .8f : .32f * r * r);
+                    if (cost < best[n + 1][e])
+                    {
+                        best[n + 1][e] = cost;
+                        from[n + 1][e] = t;
+                    }
+                }
+            }
+        }
+        if (best[N][T] >= Far)
+            return false;
+        for (int n = N, t = T; n > 0; --n)
+        {
+            const int s = from[n][t];
+            if (s < t && slot[n - 1].open > 0)
+                listen(heard, late, s, t, slot[n - 1].word);
+            else if (s < t)
+                sounds.push_back({slot[n - 1].lip, s * step, t * step, slot[n - 1].word});
+            t = s;
+        }
+        std::reverse(sounds.begin(), sounds.end());
+        return true;
+    }
+    // The mouth at a moment. Neighbouring sounds overlap, because lips start moving for the next one early.
+    Mouth at(float t) const
+    {
+        Mouth m;
+        float total = 0;
+        for (const Sounded& s : sounds)
+        {
+            const bool lips = s.lip == Lip::Closed || s.lip == Lip::Tuck;
+            const bool round = s.lip == Lip::Oo || s.lip == Lip::Glide || s.lip == Lip::Oh;
+            const float lead = lips ? .055f : round ? .11f : .075f, tail = lips ? .05f : .07f;
+            if (t < s.start - lead || t > s.end + tail)
+                continue;
+            const float in = std::clamp((t - s.start + lead) / (2 * lead), 0.f, 1.f),
+                        out = std::clamp((s.end + tail - t) / (2 * tail), 0.f, 1.f);
+            // Lips that must meet win over whatever stands next to them.
+            const float k = in * in * (3 - 2 * in) * out * out * (3 - 2 * out)
+                            * (lips                  ? 3.2f
+                               : s.lip == Lip::Ridge ? .7f
+                                                     : 1.f);
+            m.add(mouth(s.lip), k);
+            total += k;
+        }
+        Mouth r;
+        if (total > 1.e-4f)
+            r.add(m, 1 / std::max(total, .35f));
+        return r;
+    }
+    // Seconds until the next word after a pause, or a large number. For the breath before speaking.
+    float untilSpeech(float t) const
+    {
+        for (size_t i = 0; i < sounds.size(); ++i)
+            if (sounds[i].word >= 0 && sounds[i].start >= t
+                && (i == 0 || (sounds[i - 1].word < 0 && sounds[i - 1].end - sounds[i - 1].start > .25f)))
+                return sounds[i].start - t;
+        return 1.e6f;
+    }
+
+private:
+    static bool english(const std::string& l)
+    {
+        return l.size() >= 2 && (l[0] | 32) == 'e' && (l[1] | 32) == 'n'
+               && (l.size() == 2 || l[2] == '-' || l[2] == '_');
+    }
+    static std::vector<Said> say(const std::string& word, const std::string& language, bool vowelNext)
+    {
+        std::vector<Said> out;
+        std::u32string w;
+        if (word.empty() || !Spelling::read(word, w))
+            return out;
+        if (const Spelling* rules = word[0] == '{' ? nullptr : Spelling::of(language))
+            return rules->say(w, vowelNext);
+        std::string plain;
+        for (char32_t c : w)
+            if (c == 0xe9) // é keeps its sound at the end of a word, as in café
+                plain += "ay";
+            else if (const char32_t b = Spelling::bare(c); b < 128)
+                plain += char(b);
+        for (Lip l : word[0] == '{' || english(language) ? spellEnglish(plain) : std::vector<Lip>())
+            out.push_back({l, false});
+        return out;
+    }
+    static std::vector<Lip> spellEnglish(const std::string& word)
     {
         std::vector<Lip> out;
         if (!word.empty() && word[0] == '{')
@@ -247,132 +425,87 @@ struct Line
         }
         return out;
     }
-
-    // `heard` is what a Listener made of the whole recording.
-    bool align(const std::string& text, const std::vector<Heard>& heard)
+    struct Token
     {
-        sounds.clear();
-        words.clear();
-        std::string word;
+        std::string text;
+        int digits = 0;     // more than none: a number, whose words are not written out
+        bool vowel = false; // starts with one
+    };
+    // False if some of it is in letters this cannot read, or is not UTF-8.
+    static bool split(const std::string& text, std::vector<Token>& out)
+    {
+        Token now;
         bool brace = false;
         auto done = [&]
         {
-            if (!word.empty())
-                words.push_back(word);
-            word.clear();
+            if (std::u32string w; !now.text.empty() && Spelling::read(now.text, w))
+            {
+                size_t i = 0;
+                while (i < w.size() && Spelling::quote(w[i]))
+                    ++i;
+                now.vowel = i < w.size() && (Spelling::vowel(w[i]) || w[i] == 'h');
+                if (i < w.size())
+                    out.push_back(now);
+            }
+            now = {};
         };
-        for (char c : text)
+        for (size_t i = 0; i < text.size();)
         {
+            size_t n = 1;
+            while (i + n < text.size() && (uint8_t(text[i + n]) & 0xc0) == 0x80)
+                ++n;
+            const std::string letter = text.substr(i, n);
+            std::u32string read;
+            if (!Spelling::read(letter, read))
+                return false;
+            const char32_t c = read.empty() ? U'\'' : read[0];
+            i += n;
+            if (c == '{')
+                done();
             brace = c == '{' || (brace && c != '}');
-            if (std::isalpha((unsigned char)c) || c == '\'' || c == '{' || c == '}' || brace)
-                word += c;
+            const bool digit = c >= '0' && c <= '9';
+            const bool within = now.digits && i < text.size() && text[i] >= '0' && text[i] <= '9'
+                                && (c == '.' || c == ',' || c == ':' || c == '/');
+            if (brace || c == '}' || Spelling::latin(c) || Spelling::quote(c) || digit || within)
+            {
+                now.text += letter;
+                now.digits += digit && !brace;
+            }
+            else if (c == '%' || c == 0x20ac || c == '$' || c == 0xa3)
+            {
+                // Said after the number, wherever it is written.
+                now.text += letter;
+                now.digits += 2;
+            }
+            else if (Spelling::silent(c))
+                done();
             else
+                return false;
+            if (c == '}')
                 done();
         }
         done();
-        struct Slot
-        {
-            Lip lip;
-            int word;
-            bool optional;
-        };
-        std::vector<Slot> slot{{Lip::Rest, -1, true}};
-        for (int i = 0; i < int(words.size()); ++i)
-        {
-            for (Lip l : spell(words[i]))
-                slot.push_back({l, i, false});
-            slot.push_back({Lip::Rest, -1, true}); // people may pause between any two words
-        }
-        constexpr float step = float(Listener::Hop) / Listener::Rate;
-        const int late = int(Listener::Delay / step + .5f), T = int(heard.size()) - late, N = int(slot.size());
-        if (T < 2 || N < 3)
-            return false;
-        // Cheapest way to lay the sounds over the recording, each with a believable length.
-        std::vector<std::vector<float>> sum(N, std::vector<float>(T + 1));
-        for (int n = 0; n < N; ++n)
-            for (int t = 0; t < T; ++t)
-                sum[n][t + 1] = sum[n][t] + miss(slot[n].lip, heard[size_t(t + late)]);
-        constexpr float Far = 1.e9f;
-        std::vector<std::vector<float>> best(N + 1, std::vector<float>(T + 1, Far));
-        std::vector<std::vector<int>> from(N + 1, std::vector<int>(T + 1, -1));
-        best[0][0] = 0;
-        for (int n = 0; n < N; ++n)
-        {
-            const bool rest = slot[n].lip == Lip::Rest;
-            const float usual = usually(slot[n].lip);
-            const int most = rest ? T : std::max(2, int(.42f / step)), least = std::max(1, int(.025f / step));
-            for (int t = 0; t <= T; ++t)
-            {
-                if (best[n][t] >= Far)
-                    continue;
-                if (slot[n].optional && best[n][t] < best[n + 1][t])
-                {
-                    best[n + 1][t] = best[n][t];
-                    from[n + 1][t] = t;
-                }
-                for (int e = t + least; e <= std::min(T, t + most); ++e)
-                {
-                    const float length = (e - t) * step, r = std::log(length / usual);
-                    const float cost = best[n][t] + (sum[n][e] - sum[n][t]) * .5f
-                                       + (rest ? (length < .08f ? .8f : .15f) : .32f * r * r);
-                    if (cost < best[n + 1][e])
-                    {
-                        best[n + 1][e] = cost;
-                        from[n + 1][e] = t;
-                    }
-                }
-            }
-        }
-        if (best[N][T] >= Far)
-            return false;
-        for (int n = N, t = T; n > 0; --n)
-        {
-            const int s = from[n][t];
-            if (s < t)
-                sounds.push_back({slot[n - 1].lip, s * step, t * step, slot[n - 1].word});
-            t = s;
-        }
-        std::reverse(sounds.begin(), sounds.end());
         return true;
     }
-    // The mouth at a moment. Neighbouring sounds overlap, because lips start moving for the next one early.
-    Mouth at(float t) const
+    // What a stretch sounds like when nobody wrote down its words. Last sound first.
+    void listen(const std::vector<Heard>& heard, int late, int from, int to, int word)
     {
-        Mouth m;
-        float total = 0;
-        for (const Sounded& s : sounds)
+        constexpr float step = float(Listener::Hop) / Listener::Rate;
+        auto lip = [&](int t)
         {
-            const bool lips = s.lip == Lip::Closed || s.lip == Lip::Tuck;
-            const bool round = s.lip == Lip::Oo || s.lip == Lip::Glide || s.lip == Lip::Oh;
-            const float lead = lips ? .055f : round ? .11f : .075f, tail = lips ? .05f : .07f;
-            if (t < s.start - lead || t > s.end + tail)
-                continue;
-            const float in = std::clamp((t - s.start + lead) / (2 * lead), 0.f, 1.f),
-                        out = std::clamp((s.end + tail - t) / (2 * tail), 0.f, 1.f);
-            // Lips that must meet win over whatever stands next to them.
-            const float k = in * in * (3 - 2 * in) * out * out * (3 - 2 * out)
-                            * (lips                  ? 3.2f
-                               : s.lip == Lip::Ridge ? .7f
-                                                     : 1.f);
-            m.add(mouth(s.lip), k);
-            total += k;
+            const auto& c = heard[size_t(t + late)].chance;
+            return Lip(std::max_element(c.begin(), c.end()) - c.begin());
+        };
+        for (int e = to; e > from;)
+        {
+            const Lip l = lip(e - 1);
+            int s = e - 1;
+            while (s > from && (lip(s - 1) == l || e - s < 3))
+                --s;
+            sounds.push_back({l, s * step, e * step, word});
+            e = s;
         }
-        Mouth r;
-        if (total > 1.e-4f)
-            r.add(m, 1 / std::max(total, .35f));
-        return r;
     }
-    // Seconds until the next word after a pause, or a large number. For the breath before speaking.
-    float untilSpeech(float t) const
-    {
-        for (size_t i = 0; i < sounds.size(); ++i)
-            if (sounds[i].word >= 0 && sounds[i].start >= t
-                && (i == 0 || (sounds[i - 1].word < 0 && sounds[i - 1].end - sounds[i - 1].start > .25f)))
-                return sounds[i].start - t;
-        return 1.e6f;
-    }
-
-private:
     static void sound(const std::string& s, std::vector<Lip>& out)
     {
         static const std::map<std::string, std::vector<Lip>> say = {

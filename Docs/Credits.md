@@ -20,7 +20,11 @@ The data used in this project was obtained from mocap.cs.cmu.edu. The database w
 ## Faces
 
 - **Test head only:** `Tools/Face/make_head.py` builds an optional talking test head from the face model and expression shapes of [ICT-FaceKit](https://github.com/USC-ICT/ICT-FaceKit), copyright (c) 2020 USC Institute for Creative Technologies, MIT License. Changes made here: turning eyeballs, tighter blinks, a small neck rig. The kit is not included in this project. A head built from it must keep the [license notice](Notices/ICT-FaceKit.txt), which the tool saves next to it. The AfterformFace component, its lip timing and its behaviour contain no ICT-FaceKit code or data and work with any head that has the usual shapes.
-- **Lip timing:** `Content/Face/Lips.aff` is a small network trained for this project on [LibriSpeech](https://www.openslr.org/12) by Vassil Panayotov, Guoguo Chen, Daniel Povey and Sanjeev Khudanpur, with the [LibriSpeech Alignments](https://zenodo.org/records/2619474) by Loren Lugosch. Both are [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modified: reduced to 16 mouth shapes. The recordings are not included. See [how it was made](../Content/Face/LIPS.md).
+- **Lip timing:** `Content/Face/Lips.aff` is a small network trained for this project on speech in thirteen languages, all [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modified: reduced to 16 mouth shapes. The recordings are not included. See [how it was made](../Content/Face/LIPS.md).
+  - [LibriSpeech](https://www.openslr.org/12) by Vassil Panayotov, Guoguo Chen, Daniel Povey and Sanjeev Khudanpur, with the [LibriSpeech Alignments](https://zenodo.org/records/2619474) by Loren Lugosch.
+  - [Multilingual LibriSpeech](https://www.openslr.org/94) by Vineel Pratap, Qiantong Xu, Anuroop Sriram, Gabriel Synnaeve and Ronan Collobert.
+  - [FLEURS](https://huggingface.co/datasets/google/fleurs) by Alexis Conneau, Min Ma, Simran Khanuja, Yu Zhang, Vera Axelrod, Siddharth Dalmia, Jason Riesa, Clara Rivera and Ankur Bapna.
+  - The sounds in the last two were written down by [wav2vec2-xlsr-53-espeak-cv-ft](https://huggingface.co/facebook/wav2vec2-xlsr-53-espeak-cv-ft) by Qiantong Xu, Alexei Baevski and Michael Auli, Apache License 2.0. It is not included.
 
 ## Light and materials
 
