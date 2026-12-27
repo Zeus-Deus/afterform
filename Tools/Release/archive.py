@@ -209,6 +209,9 @@ def kit():
         "Docs/Notices/Inter-OFL.txt",
         "Docs/Notices/ICT-FaceKit.txt",
         "Tools/Face/make_head.py",
+        "Tools/Face/add_shapes.py",
+        "Tools/Face/find_face.py",
+        "Tests/Shore/test_add_shapes.py",
     ):
         if rel not in scope:
             raise ValueError("Missing reviewed kit member: " + rel)
