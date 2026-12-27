@@ -11,7 +11,7 @@ if not __debug__:
 
 root = Path(__file__).resolve().parents[2]
 assert "ProjectVersion=0.9.0" in (root / "Config/DefaultGame.ini").read_text()
-modules = ["Afterform" + k for k in ("Core", "Dynamics", "Hair", "Cloth", "Interaction", "Environment", "Extensions", "Motion")]
+modules = ["Afterform" + k for k in ("Core", "Dynamics", "Hair", "Cloth", "Interaction", "Environment", "Extensions", "Motion", "Face")]
 for key in modules:
     p = root / "Plugins" / key
     d = json.loads((p / (key + ".uplugin")).read_text())
@@ -55,6 +55,8 @@ if len(sys.argv) > 1:
             "Docs/Shallows.md",
             "Docs/Updates.md",
             "Docs/Notices/WaterRuntime.txt",
+            "Docs/Notices/ICT-FaceKit.txt",
+            "Tools/Face/make_head.py",
             "Examples/Water/Shoal.h",
             "Examples/Water/Counterflow.cpp",
             "Examples/Water/EngineWater/CoveWaterBridge.cpp",

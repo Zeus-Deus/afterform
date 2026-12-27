@@ -2,7 +2,7 @@
 
 ![A runner on the indoor track in Afterform](Docs/Preview.jpg)
 
-Modular physics for **Unreal Engine 5.9**. Add water and buoyancy to a world, or contact, cloth, hair and secondary motion to prepared characters. Choose the layers you need. Your game owns the look.
+Modular physics for **Unreal Engine 5.9**. Add water to a world, or contact, cloth, hair and secondary motion to prepared characters. Choose the layers you need.
 
 ## Run the sample
 
@@ -20,8 +20,12 @@ Close the editor. Preview a cloth-only install, then repeat with `--apply` and r
 python3 Tools/Shore/install.py /path/to/Game.uproject cloth
 ```
 
-This selects `AfterformCloth` and `AfterformCore`. [Prepare a garment](Docs/Garments.md), [choose other layers](Docs/Integration.md), or add a project-owned provider through [Afterform Extensions](Docs/Extensions.md). For body motion alone, use [AfterformDynamics](Plugins/AfterformDynamics/README.md). [AfterformMotion](Plugins/AfterformMotion/README.md) is a preview component that makes characters walk instead of glide.
+This selects `AfterformCloth` and `AfterformCore`. [Prepare a garment](Docs/Garments.md), [choose other layers](Docs/Integration.md), or add a project-owned provider through [Afterform Extensions](Docs/Extensions.md). For body motion alone, use [AfterformDynamics](Plugins/AfterformDynamics/README.md). [AfterformMotion](Plugins/AfterformMotion/README.md) makes characters walk instead of glide, [AfterformFace](Plugins/AfterformFace/README.md) makes them talk and look at you. Both are previews.
 
 For water alone, substitute `environment` for `cloth`. See [water and the browser examples](Docs/Hydro.md) and [safe updates](Docs/Updates.md).
 
 [Shoal and film export](Docs/Shoal.md) · [Waterline controls](Docs/Waterline.md) · [Movement Lab](Docs/Manual.md) · [Credits and asset terms](Docs/Credits.md)
+
+---
+
+AfterformFace's optional test head is built from [ICT-FaceKit](https://github.com/USC-ICT/ICT-FaceKit), © 2020 USC Institute for Creative Technologies ([MIT](Docs/Notices/ICT-FaceKit.txt)). Nothing else here uses it.

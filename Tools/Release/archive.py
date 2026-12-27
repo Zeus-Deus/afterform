@@ -76,7 +76,7 @@ def tree(p):
         yield str(rel), f
 
 
-MODULES = {"Afterform" + n for n in ("Core", "Hair", "Cloth", "Dynamics", "Interaction", "Environment", "Extensions", "Motion")}
+MODULES = {"Afterform" + n for n in ("Core", "Hair", "Cloth", "Dynamics", "Interaction", "Environment", "Extensions", "Motion", "Face")}
 
 
 def private_path(rel):
@@ -207,6 +207,8 @@ def kit():
         "Tests/Shore/Placket.cpp",
         "Tests/Shore/ClearCord.cpp",
         "Docs/Notices/Inter-OFL.txt",
+        "Docs/Notices/ICT-FaceKit.txt",
+        "Tools/Face/make_head.py",
     ):
         if rel not in scope:
             raise ValueError("Missing reviewed kit member: " + rel)

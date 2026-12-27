@@ -69,8 +69,8 @@ spec.loader.exec_module(m)
 assert hasattr(m, "module_files") and hasattr(m, "reviewed_paths"), (
     "kit does not yet isolate the reviewed plugins"
 )
-modules = {"Afterform" + name for name in ("Core", "Dynamics", "Hair", "Cloth", "Interaction", "Environment", "Extensions", "Motion")}
-assert m.MODULES == modules, "archive scope must contain exactly the seven stock modules"
+modules = {"Afterform" + name for name in ("Core", "Dynamics", "Hair", "Cloth", "Interaction", "Environment", "Extensions", "Motion", "Face")}
+assert m.MODULES == modules, "archive scope must contain exactly the stock modules"
 with tempfile.TemporaryDirectory(dir=os.getenv("TMPDIR")) as tmp:
     base = Path(tmp)
     # A rejected new archive must not replace the last usable download.

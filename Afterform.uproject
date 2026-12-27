@@ -54,6 +54,10 @@
       "Enabled": true
     },
     {
+      "Name": "AfterformFace",
+      "Enabled": true
+    },
+    {
       "Name": "AfterformInteraction",
       "Enabled": true
     },

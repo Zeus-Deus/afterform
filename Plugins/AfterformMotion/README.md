@@ -28,7 +28,7 @@ Common bone names are found automatically, including the Unreal mannequin's. Oth
 - Two legs only. Running, crouching and jumping stay with your own animation.
 - Very sharp turns can still cross the legs for a moment.
 - Characters whose coat and sleeves are one piece of mesh stretch when the arms swing. Lower `Arms` for those.
-- Hands and faces are C++ headers without a component yet.
+- Hands are a C++ header without a component yet. For faces, install the `face` layer.
 
 ## C++ only
 

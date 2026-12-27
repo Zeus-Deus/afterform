@@ -20,6 +20,7 @@ LAYERS = {
     "core": ("Budget", "BUDGET", ("AfterformCore",)),
     "dynamics": ("Dynamics", "DYNAMICS", ("AfterformDynamics",)),
     "motion": ("Motion", "MOTION", ("AfterformCore", "AfterformMotion")),
+    "face": ("Face", "FACE", ("AfterformCore", "AfterformFace")),
     "extensions": ("Extensions", "EXTENSIONS", ("AfterformExtensions",)),
 }
 EXPECTED = set(LAYERS["environment"][2])
