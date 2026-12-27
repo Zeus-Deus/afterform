@@ -1,7 +1,12 @@
 #include "AfterformFaceComponent.h"
 #include "AFPerformance.h"
+#include "AFRigs.h"
 #include "AfterformLips.inl"
+#include "Animation/AnimInstance.h"
+#include "Animation/AnimInstanceProxy.h"
+#include "Animation/AnimNode_LinkedInputPose.h"
 #include "Animation/MorphTarget.h"
+#include "AnimationRuntime.h"
 #include "Async/Async.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/AudioComponent.h"
@@ -46,6 +51,43 @@ FString Plain(FString Name)
     else if (Out.EndsWith(TEXT("right")))
         Out.LeftChopInline(4);
     return Out;
+}
+// Hands our values to the graph that turns them into a MetaHuman's face. It sits where that graph asks for
+// the animation it follows, so the game's own animation arrives as before, with the face added.
+struct FFaceCurves : FAnimNode_Base
+{
+    FAnimNode_LinkedInputPose* From = nullptr;
+    TArray<TPair<FName, float>> Values;
+    float Weight = 0.f;
+    virtual void Evaluate_AnyThread(FPoseContext& Output) override
+    {
+        if (From && From->bIsCachedInputPoseInitialized && From->CachedInputPose.IsValid()
+            && Output.Pose.GetNumBones() == From->CachedInputPose.GetNumBones())
+        {
+            Output.Pose.CopyBonesFrom(From->CachedInputPose);
+            Output.Curve.CopyFrom(From->CachedInputCurve);
+            Output.CustomAttributes.CopyFrom(From->CachedAttributes);
+        }
+        else
+            Output.ResetToRefPose();
+        if (Weight > 0.f)
+            for (const TPair<FName, float>& V : Values)
+                Output.Curve.Set(V.Key, FMath::Lerp(Output.Curve.Get(V.Key), V.Value, Weight));
+    }
+};
+// Never made; only a way to reach what the engine keeps for relatives.
+struct FAnimPeek : UAnimInstance
+{
+    static FAnimInstanceProxy* Proxy(UAnimInstance* Of)
+    {
+        return GetProxyOnGameThreadStatic<FAnimInstanceProxy>(Of);
+    }
+};
+bool IsMetaHuman(const USkeletalMesh* Asset)
+{
+    const FReferenceSkeleton& Bones = Asset->GetRefSkeleton();
+    return Bones.FindBoneIndex(TEXT("FACIAL_L_Eye")) != INDEX_NONE
+           && Bones.FindBoneIndex(TEXT("FACIAL_C_Jaw")) != INDEX_NONE;
 }
 struct FHeardLine
 {
@@ -104,8 +146,24 @@ struct UAfterformFaceComponent::FState
     float Time = 0.f;
     float Fade = 0.f;
     int32 Take = 0;
-    int32 Head = INDEX_NONE, Neck = INDEX_NONE, Eye[2] = {INDEX_NONE, INDEX_NONE};
+    int32 Eye[2] = {INDEX_NONE, INDEX_NONE};
+    int32 Head = INDEX_NONE;
+    FVector Front = FVector::ZeroVector; // where the face looks, in its mesh
+    // Every mesh of this character that poses its own head: the face, and the body it sits on.
+    struct FTurned
+    {
+        TWeakObjectPtr<USkeletalMeshComponent> Mesh;
+        TWeakObjectPtr<UObject> Asset;
+        FDelegateHandle Handle;
+        int32 Neck = INDEX_NONE, Head = INDEX_NONE;
+        FQuat Before = FQuat::Identity, After = FQuat::Identity;
+        FQuat Rest = FQuat::Identity;
+    };
+    TArray<FTurned> Turned;
     bool bShown = false;
+    bool bMetaHuman = false;
+    FFaceCurves Curves;
+    TWeakObjectPtr<UAnimInstance> Linked;
     explicit FState(uint32 Seed) : Performer(Seed) {}
 };
 
@@ -122,8 +180,13 @@ UAfterformFaceComponent::~UAfterformFaceComponent() = default;
 void UAfterformFaceComponent::BeginPlay()
 {
     Super::BeginPlay();
-    if (Mesh || !GetOwner())
-        return;
+    if (!Mesh)
+        FindFace();
+}
+bool UAfterformFaceComponent::FindFace()
+{
+    if (!GetOwner())
+        return false;
     // Bodies are often built from several meshes. The one that knows how to blink is the face.
     USkeletalMeshComponent* Best = nullptr;
     int32 Most = -1;
@@ -135,19 +198,32 @@ void UAfterformFaceComponent::BeginPlay()
             for (const UMorphTarget* T : Asset->GetMorphTargets())
                 for (int32 I = 0; T && I < af::Shapes; ++I)
                     Count += Plain(T->GetName()) == Plain(ANSI_TO_TCHAR(af::shapeName(I)));
+        if (M->GetSkeletalMeshAsset() && IsMetaHuman(M->GetSkeletalMeshAsset()))
+            Count = af::Shapes;
         if (Count > Most)
         {
             Most = Count;
             Best = M;
         }
     }
-    BindMesh(Best);
+    if (!Best || !Best->GetSkeletalMeshAsset())
+    {
+        Problem = TEXT("No skeletal mesh on this actor yet");
+        return false;
+    }
+    return BindMesh(Best);
 }
 void UAfterformFaceComponent::EndPlay(const EEndPlayReason::Type Reason)
 {
     StopSpeaking();
     Release();
     Super::EndPlay(Reason);
+}
+void UAfterformFaceComponent::OnUnregister()
+{
+    // Never leave a graph pointing at something that is about to go.
+    Unlink();
+    Super::OnUnregister();
 }
 void UAfterformFaceComponent::Release()
 {
@@ -157,11 +233,60 @@ void UAfterformFaceComponent::Release()
             for (const TArray<FName>& Names : State->Names)
                 for (FName N : Names)
                     Mesh->SetMorphTarget(N, 0.f);
-        Mesh->UnregisterOnBoneTransformsFinalizedDelegate(Finalized);
+        Unlink();
         Mesh->RemoveTickPrerequisiteComponent(this);
     }
-    Finalized.Reset();
+    if (State)
+        for (const FState::FTurned& T : State->Turned)
+            if (USkeletalMeshComponent* M = T.Mesh.Get())
+                M->UnregisterOnBoneTransformsFinalizedDelegate(T.Handle);
     Mesh = nullptr;
+}
+void UAfterformFaceComponent::Unlink()
+{
+    if (!State || !State->Curves.From)
+        return;
+    // The graph may be gone already, and then so is its side of the link.
+    if (UAnimInstance* Graph = State->Linked.Get())
+    {
+        FAnimPeek::Proxy(Graph); // waits for any work still using it
+        if (Graph->GetLinkedInputPoseNode() == State->Curves.From
+            && State->Curves.From->InputPose.GetLinkNode() == &State->Curves)
+            State->Curves.From->DynamicUnlink();
+    }
+    State->Curves.From = nullptr;
+    State->Linked.Reset();
+}
+void UAfterformFaceComponent::Link()
+{
+    UAnimInstance* Graph = Mesh->GetPostProcessInstance();
+    if (Graph && Graph == State->Linked.Get() && State->Curves.From
+        && Graph->GetLinkedInputPoseNode() == State->Curves.From
+        && State->Curves.From->InputPose.GetLinkNode() == &State->Curves)
+        return;
+    Unlink();
+    FAnimNode_LinkedInputPose* Input = Graph ? Graph->GetLinkedInputPoseNode() : nullptr;
+    if (!Input || Input->InputPose.GetLinkNode())
+    {
+        if (Problem.IsEmpty())
+        {
+            Problem = TEXT("This MetaHuman's face mesh has no Post Process Anim Blueprint, so nothing can move it. "
+                           "Set it on the mesh; a new MetaHuman comes with ABP_Face_PostProcess.");
+            UE_LOG(LogAfterformFace, Warning, TEXT("%s: %s"), *GetNameSafe(GetOwner()), *Problem);
+        }
+        return;
+    }
+    FAnimInstanceProxy* Proxy = FAnimPeek::Proxy(Graph);
+    FPoseLink To;
+    To.SetLinkNode(&State->Curves);
+    Input->DynamicLink(Proxy, &To, INDEX_NONE);
+#if ENABLE_ANIMGRAPH_TRAVERSAL_DEBUG
+    Input->InputPose.InitializationCounter.SynchronizeWith(Proxy->GetInitializationCounter());
+    Input->InputPose.CachedBonesCounter.SynchronizeWith(Proxy->GetCachedBonesCounter());
+#endif
+    State->Curves.From = Input;
+    State->Linked = Graph;
+    Problem.Reset();
 }
 bool UAfterformFaceComponent::BindMesh(USkeletalMeshComponent* Target)
 {
@@ -171,12 +296,13 @@ bool UAfterformFaceComponent::BindMesh(USkeletalMeshComponent* Target)
     State = MakeUnique<FState>(FCrc::StrCrc32(*GetPathNameSafe(GetOwner())));
     State->Take = Take + 1;
     bSpeaking = false;
-    if (!IsValid(Target) || !Target->GetSkeletalMeshAsset())
+    if (!GetOwner() || !IsValid(Target) || !Target->GetSkeletalMeshAsset())
     {
         Problem = TEXT("No skeletal mesh to bind");
         return false;
     }
     const USkeletalMesh* Asset = Target->GetSkeletalMeshAsset();
+    State->bMetaHuman = IsMetaHuman(Asset);
     TMultiMap<FString, FName> Has;
     for (const UMorphTarget* T : Asset->GetMorphTargets())
         if (T)
@@ -194,7 +320,7 @@ bool UAfterformFaceComponent::BindMesh(USkeletalMeshComponent* Target)
             Has.MultiFind(Key + TEXT("l"), Names);
             Has.MultiFind(Key + TEXT("r"), Names);
         }
-        if (Names.IsEmpty() && I != int32(af::Shape::TongueOut))
+        if (Names.IsEmpty() && !State->bMetaHuman && I != int32(af::Shape::TongueOut))
             Missing.Add(Usual.ToString());
         const float* G = Gain.Find(Usual);
         State->Gains[I] = G ? *G : 1.f;
@@ -210,11 +336,27 @@ bool UAfterformFaceComponent::BindMesh(USkeletalMeshComponent* Target)
     };
     State->Head =
         Find(HeadBone, {TEXT("head"), TEXT("mixamorig:Head"), TEXT("J_Bip_C_Head"), TEXT("CC_Base_Head")});
-    State->Neck = State->Head == INDEX_NONE ? INDEX_NONE : Bones.GetParentIndex(State->Head);
-    State->Eye[0] = Find(LeftEyeBone, {TEXT("eye_l"), TEXT("LeftEye"), TEXT("FACIAL_L_Eye"),
-                                       TEXT("mixamorig:LeftEye"), TEXT("CC_Base_L_Eye")});
-    State->Eye[1] = Find(RightEyeBone, {TEXT("eye_r"), TEXT("RightEye"), TEXT("FACIAL_R_Eye"),
-                                        TEXT("mixamorig:RightEye"), TEXT("CC_Base_R_Eye")});
+    if (!State->bMetaHuman) // there the face graph turns the eyes
+    {
+        State->Eye[0] = Find(LeftEyeBone, {TEXT("eye_l"), TEXT("LeftEye"), TEXT("FACIAL_L_Eye"),
+                                           TEXT("mixamorig:LeftEye"), TEXT("CC_Base_L_Eye")});
+        State->Eye[1] = Find(RightEyeBone, {TEXT("eye_r"), TEXT("RightEye"), TEXT("FACIAL_R_Eye"),
+                                            TEXT("mixamorig:RightEye"), TEXT("CC_Base_R_Eye")});
+    }
+    // Some characters look along their actor's arrow and some do not, MetaHumans among them. The eyes know.
+    const int32 L = State->bMetaHuman ? Bones.FindBoneIndex(TEXT("FACIAL_L_Eye")) : State->Eye[0],
+                R = State->bMetaHuman ? Bones.FindBoneIndex(TEXT("FACIAL_R_Eye")) : State->Eye[1];
+    const FVector Up =
+        Target->GetComponentTransform().InverseTransformVectorNoScale(GetOwner()->GetActorUpVector());
+    if (L != INDEX_NONE && R != INDEX_NONE)
+        State->Front = (FAnimationRuntime::GetComponentSpaceTransformRefPose(Bones, R).GetLocation()
+                        - FAnimationRuntime::GetComponentSpaceTransformRefPose(Bones, L).GetLocation())
+                           .Cross(Up)
+                           .GetSafeNormal();
+    if (State->Front.IsNearlyZero())
+        State->Front = Target->GetComponentTransform()
+                           .InverseTransformVectorNoScale(GetOwner()->GetActorForwardVector())
+                           .RotateAngleAxis(FrontYaw, Up);
     if (!Missing.IsEmpty())
         Problem = FString::Printf(TEXT("%d of 51 face shapes are missing: %s"), Missing.Num(),
                                   *FString::Join(Missing, TEXT(", ")));
@@ -233,8 +375,41 @@ bool UAfterformFaceComponent::BindMesh(USkeletalMeshComponent* Target)
     Mesh = Target;
     BoundAsset = Target->GetSkeletalMeshAsset();
     Mesh->AddTickPrerequisiteComponent(this);
-    Finalized = Mesh->RegisterOnBoneTransformsFinalizedDelegate(
-        FOnBoneTransformsFinalizedMultiCast::FDelegate::CreateUObject(this, &UAfterformFaceComponent::OnPose));
+    // A part that follows another mesh has no pose of its own, so the one it follows is turned instead.
+    TArray<USkeletalMeshComponent*> Posing;
+    auto Pose = [&](USkeletalMeshComponent* M)
+    {
+        if (USkeletalMeshComponent* Leader =
+                M ? Cast<USkeletalMeshComponent>(M->LeaderPoseComponent.Get()) : nullptr)
+            M = Leader;
+        if (M && M->GetSkeletalMeshAsset())
+            Posing.AddUnique(M);
+    };
+    Pose(Mesh);
+    if (GetOwner())
+    {
+        TInlineComponentArray<USkeletalMeshComponent*> All(GetOwner());
+        for (USkeletalMeshComponent* M : All)
+            Pose(M);
+    }
+    const FName HeadName = State->Head == INDEX_NONE ? NAME_None : Bones.GetBoneName(State->Head);
+    for (USkeletalMeshComponent* M : Posing)
+    {
+        const FReferenceSkeleton& Own = M->GetSkeletalMeshAsset()->GetRefSkeleton();
+        FState::FTurned T;
+        T.Mesh = M;
+        T.Asset = M->GetSkeletalMeshAsset();
+        T.Head = HeadName.IsNone() ? INDEX_NONE : Own.FindBoneIndex(HeadName);
+        T.Neck = T.Head == INDEX_NONE ? INDEX_NONE : Own.GetParentIndex(T.Head);
+        if (T.Head != INDEX_NONE)
+            T.Rest = FAnimationRuntime::GetComponentSpaceTransformRefPose(Own, T.Head).GetRotation();
+        if (T.Head == INDEX_NONE && M != Mesh)
+            continue;
+        T.Handle = M->RegisterOnBoneTransformsFinalizedDelegate(
+            FOnBoneTransformsFinalizedMultiCast::FDelegate::CreateUObject(
+                this, &UAfterformFaceComponent::OnPose, TWeakObjectPtr<USkeletalMeshComponent>(M)));
+        State->Turned.Add(T);
+    }
     return true;
 }
 
@@ -388,8 +563,8 @@ FVector UAfterformFaceComponent::EyePoint() const
 FVector2f UAfterformFaceComponent::AimAt(const FVector& World) const
 {
     const FVector D = World - EyePoint();
-    const FVector Front = GetOwner()->GetActorForwardVector(), Up = GetOwner()->GetActorUpVector(),
-                  Right = Up.Cross(Front);
+    const FVector Front = Mesh->GetComponentTransform().TransformVectorNoScale(State->Front),
+                  Up = GetOwner()->GetActorUpVector(), Right = Up.Cross(Front);
     const double F = D.Dot(Front), R = D.Dot(Right), U = D.Dot(Up);
     return FVector2f(float(FMath::RadiansToDegrees(FMath::Atan2(-R, F))),
                      float(FMath::RadiansToDegrees(FMath::Atan2(U, FMath::Sqrt(F * F + R * R)))));
@@ -398,9 +573,16 @@ FVector2f UAfterformFaceComponent::AimAt(const FVector& World) const
 void UAfterformFaceComponent::TickComponent(float Delta, ELevelTick TickType, FActorComponentTickFunction* TickFn)
 {
     Super::TickComponent(Delta, TickType, TickFn);
-    if (!State || !IsValid(Mesh) || TickType == LEVELTICK_ViewportsOnly || IsNetMode(NM_DedicatedServer)
-        || !(Delta > 0.f))
+    if (TickType == LEVELTICK_ViewportsOnly || IsNetMode(NM_DedicatedServer) || !(Delta > 0.f))
         return;
+    if (!State || !IsValid(Mesh))
+    {
+        // Characters are often put together after they appear, so keep looking for a while.
+        Wait += Delta;
+        if (Looked < 60 && Wait > Looked * .5f && !FindFace() && ++Looked == 6)
+            UE_LOG(LogAfterformFace, Warning, TEXT("%s: %s"), *GetNameSafe(GetOwner()), *Problem);
+        return;
+    }
     if (BoundAsset.Get() != Mesh->GetSkeletalMeshAsset() && !BindMesh(Mesh))
         return;
     FState& S = *State;
@@ -440,6 +622,7 @@ void UAfterformFaceComponent::TickComponent(float Delta, ELevelTick TickType, FA
             for (const TArray<FName>& Names : S.Names)
                 for (FName N : Names)
                     Mesh->SetMorphTarget(N, 0.f);
+        S.Curves.Weight = 0.f;
         S.bShown = false;
         return;
     }
@@ -475,6 +658,9 @@ void UAfterformFaceComponent::TickComponent(float Delta, ELevelTick TickType, FA
 
     const float W = S.Fade * FMath::Clamp(Weight, 0.f, 1.f);
     const bool bNear = Away < NearDistance;
+    af::Expression Shown = P.out;
+    if (S.bMetaHuman)
+        Link();
     for (int32 I = 0; I < af::Shapes; ++I)
     {
         using enum af::Shape;
@@ -483,22 +669,41 @@ void UAfterformFaceComponent::TickComponent(float Delta, ELevelTick TickType, FA
                            || Which == EyeBlinkL || Which == EyeBlinkR || Which == MouthStretchL
                            || Which == MouthStretchR || Which == MouthSmileL || Which == MouthSmileR
                            || Which == BrowInnerUp;
-        const float V = bNear || bCore ? FMath::Clamp(P.out.shape[I] * S.Gains[I], 0.f, 1.f) * W : 0.f;
+        const bool bLook =
+            Which >= EyeLookDownL && Which <= EyeLookUpR; // the only thing that turns a MetaHuman's eyes
+        Shown.shape[I] =
+            bNear || bCore || (S.bMetaHuman && bLook) ? FMath::Clamp(P.out.shape[I] * S.Gains[I], 0.f, 1.f) : 0.f;
+        const float V = Shown.shape[I] * W;
         for (FName N : S.Names[I])
             Mesh->SetMorphTarget(N, V);
     }
+    if (S.bMetaHuman)
+    {
+        const std::vector<af::Control>& Controls = af::metaHuman();
+        if (S.Curves.Values.IsEmpty())
+            for (const af::Control& C : Controls)
+                S.Curves.Values.Emplace(FName(*(TEXT("CTRL_expressions_") + FString(ANSI_TO_TCHAR(C.name)))), 0.f);
+        for (int32 I = 0; I < S.Curves.Values.Num(); ++I)
+            S.Curves.Values[I].Value = Controls[size_t(I)].of(Shown);
+        S.Curves.Weight = W;
+    }
 }
-void UAfterformFaceComponent::OnPose()
+void UAfterformFaceComponent::OnPose(TWeakObjectPtr<USkeletalMeshComponent> Weak)
 {
     // After the animation, before anything reads the pose. The skeleton is written anew every frame.
-    if (!State || !IsValid(Mesh) || State->Fade <= 0.f || BoundAsset.Get() != Mesh->GetSkeletalMeshAsset())
+    USkeletalMeshComponent* Posed = Weak.Get();
+    if (!State || !Posed || !IsValid(Mesh) || State->Fade <= 0.f)
         return;
-    const FState& S = *State;
+    FState& S = *State;
+    FState::FTurned* Me = S.Turned.FindByPredicate([&](const FState::FTurned& T) { return T.Mesh == Weak; });
+    if (!Me || Me->Asset.Get() != Posed->GetSkeletalMeshAsset())
+        return;
     const float W = S.Fade * FMath::Clamp(Weight, 0.f, 1.f);
-    auto& Pose = const_cast<TArray<FTransform>&>(Mesh->GetComponentSpaceTransforms());
-    const FReferenceSkeleton& Bones = Mesh->GetSkeletalMeshAsset()->GetRefSkeleton();
-    const FTransform T = Mesh->GetComponentTransform();
-    const FVector Front = T.InverseTransformVectorNoScale(GetOwner()->GetActorForwardVector()),
+    auto& Pose = const_cast<TArray<FTransform>&>(Posed->GetComponentSpaceTransforms());
+    const FReferenceSkeleton& Bones = Posed->GetSkeletalMeshAsset()->GetRefSkeleton();
+    const FTransform T = Posed->GetComponentTransform();
+    const FVector Front = T.InverseTransformVectorNoScale(
+                      Mesh->GetComponentTransform().TransformVectorNoScale(S.Front)),
                   Up = T.InverseTransformVectorNoScale(GetOwner()->GetActorUpVector()), Right = Up.Cross(Front);
     auto Turn = [&](float Yaw, float Pitch, float Roll)
     {
@@ -523,11 +728,36 @@ void UAfterformFaceComponent::OnPose()
         }
     };
     const af::Expression& E = S.Performer.out;
-    if (bMoveHead && S.Head != INDEX_NONE)
+    if (bMoveHead && Pose.IsValidIndex(Me->Head))
     {
-        Rotate(S.Neck, Turn(E.headYaw * .35f * W, E.headPitch * .35f * W, E.headRoll * .35f * W));
-        Rotate(S.Head, Turn(E.headYaw * .65f * W, E.headPitch * .65f * W, E.headRoll * .65f * W));
+        auto Facing = [&] { return T.GetRotation() * Pose[Me->Head].GetRotation(); };
+        Me->Before = Me->After = Facing();
+        // A head that copies its pose from the body has our turn in it already.
+        FQuat Own = Me->Before;
+        bool bCopied = false;
+        for (const FState::FTurned& Other : S.Turned)
+            if (&Other != Me && Other.Mesh.IsValid() && Other.Before.AngularDistance(Other.After) > 1.e-3
+                && Me->Before.AngularDistance(Other.After) < Me->Before.AngularDistance(Other.Before)
+                && Me->Before.AngularDistance(Other.After) < .02)
+            {
+                bCopied = true;
+                Own = Other.Before;
+            }
+        if (Posed == Mesh)
+        {
+            // How far the animation itself has turned the head away from straight ahead.
+            const FVector Now = (T.GetRotation().Inverse() * Own * Me->Rest.Inverse()).RotateVector(Front);
+            S.Performer.carried = {float(FMath::RadiansToDegrees(FMath::Atan2(-(Now | Right), Now | Front))),
+                                   float(FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(Now | Up, -1., 1.))))};
+        }
+        if (!bCopied)
+        {
+            Rotate(Me->Neck, Turn(E.headYaw * .35f * W, E.headPitch * .35f * W, E.headRoll * .35f * W));
+            Rotate(Me->Head, Turn(E.headYaw * .65f * W, E.headPitch * .65f * W, E.headRoll * .65f * W));
+            Me->After = Facing();
+        }
     }
-    for (int32 Bone : S.Eye)
-        Rotate(Bone, Turn(E.eyeYaw * W, E.eyePitch * W, 0.f));
+    if (Posed == Mesh)
+        for (int32 Bone : S.Eye)
+            Rotate(Bone, Turn(E.eyeYaw * W, E.eyePitch * W, 0.f));
 }

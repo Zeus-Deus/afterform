@@ -1,9 +1,11 @@
 #undef NDEBUG
 #include <cassert>
 #include <cstdio>
+#include <cstring>
 #include <fstream>
 #include <iterator>
 #include "AFPerformance.h"
+#include "AFRigs.h"
 using namespace af;
 // What a perfect ear would report: one shape at a time, with the network's delay.
 static std::vector<Heard> script(const std::vector<std::pair<Lip, float>>& parts)
@@ -128,6 +130,42 @@ int main()
     };
     printf("with the listener: %.0f%% attentive, %.0f%% absent\n", 100 * stays(1), 100 * stays(0));
     assert(stays(1) > .75f && stays(0) < stays(1) - .25f);
+    // Whatever the game's animation does with the head, the eyes stay with the listener.
+    for (float turned : {-25.f, 0.f, 20.f})
+    {
+        Performer p(5);
+        p.carried = {turned, 6};
+        float off = 0;
+        int calm = 0;
+        for (int i = 0; i < 1800; ++i)
+        {
+            p.advance(quiet, 1 / 60.f);
+            const float yaw = turned + p.out.headYaw + p.out.eyeYaw;
+            calm += std::fabs(yaw) < 4;
+            off = std::max(off, std::fabs(p.out.eyeYaw));
+        }
+        assert(calm > 1000 && off <= 32);
+    }
+    // A MetaHuman's controls: every shape reaches one, and each side stays on its side.
+    for (int i = 0; i < Shapes; ++i)
+    {
+        Expression one;
+        one.shape[i] = 1;
+        int moved = 0;
+        for (const Control& c : metaHuman())
+            moved += c.of(one) > .3f;
+        assert(moved > 0);
+    }
+    auto control = [&](const char* name, const Expression& e)
+    {
+        for (const Control& c : metaHuman())
+            if (!std::strcmp(c.name, name))
+                return c.of(e);
+        assert(!"no such control");
+        return 0.f;
+    };
+    assert(control("eyeLookRightL", g.out) > .1f && control("eyeLookRightR", g.out) > .1f);
+    assert(control("eyeLookLeftL", g.out) == 0 && control("eyeLookLeftR", g.out) == 0);
     // Moods move the parts they should.
     auto feel = [&](Mood m)
     {

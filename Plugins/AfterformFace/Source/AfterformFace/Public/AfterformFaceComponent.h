@@ -26,7 +26,8 @@ struct AFTERFORMFACE_API FAfterformMood
     float Disgust = 0.f;
 };
 
-// Add this to a character whose face has the usual 52 expression shapes (jawOpen, eyeBlinkLeft ...).
+// Add this to a MetaHuman, or to a character whose face has the usual 52 expression shapes (jawOpen,
+// eyeBlinkLeft ...).
 // It speaks, looks, blinks and feels on top of whatever animation is playing.
 UCLASS(ClassGroup = (Animation), meta = (BlueprintSpawnableComponent, DisplayName = "Afterform Face"))
 class AFTERFORMFACE_API UAfterformFaceComponent : public UActorComponent
@@ -75,6 +76,9 @@ public:
     // Only for shapes that are named differently: jawOpen -> the name on your mesh.
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Afterform|Rig")
     TMap<FName, FName> Rename;
+    // Degrees to turn, for a mesh without eye bones that does not look where the actor's arrow points.
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Afterform|Rig")
+    float FrontYaw = 0.f;
     // Found automatically when empty.
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Afterform|Rig")
     FName HeadBone;
@@ -124,11 +128,15 @@ public:
 protected:
     virtual void BeginPlay() override;
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+    virtual void OnUnregister() override;
 
 private:
     struct FState;
+    bool FindFace();
     void Release();
-    void OnPose();
+    void Link();
+    void Unlink();
+    void OnPose(TWeakObjectPtr<USkeletalMeshComponent> Posed);
     void Begin(TArray<float>&& Mono, int32 SampleRate, const FString& Words, USoundWave* Sound);
     FVector2f AimAt(const FVector& World) const;
     FVector EyePoint() const;
@@ -138,7 +146,8 @@ private:
     UPROPERTY(Transient)
     TObjectPtr<UAudioComponent> Voice;
     TWeakObjectPtr<UObject> BoundAsset;
-    FDelegateHandle Finalized;
     FString Problem;
     bool bSpeaking = false;
+    float Wait = 0.f;
+    int32 Looked = 0;
 };

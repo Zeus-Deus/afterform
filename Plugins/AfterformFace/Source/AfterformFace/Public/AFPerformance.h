@@ -109,6 +109,7 @@ struct Performer
     float unevenness = 1; // real faces are never symmetrical
     float attention = 1;  // 1 keeps the eyes on the listener, 0 lets them wander
     Aim listener;         // where the other person's eyes are
+    Aim carried;          // where the game's own animation already points the head; the eyes make up for it
     Expression out;
 
     explicit Performer(uint32_t s = 77) : seed(s ? s : 1), lean(rnd() < .5f ? -1.f : 1.f) {}
@@ -320,8 +321,11 @@ private:
         // Small shifts stay in the eyes. A long look brings the head along.
         const float far = std::hypot(goal.yaw - listener.yaw, goal.pitch - listener.pitch);
         const float share = cueFor > 0 ? .68f : .28f * smooth(far / 14);
-        turn(head.yaw, headSpeed.yaw, listener.yaw * .8f + (goal.yaw - listener.yaw) * share, dt);
-        turn(head.pitch, headSpeed.pitch, listener.pitch * .7f + (goal.pitch - listener.pitch) * share * .8f, dt);
+        // Animation that already turns the head is only answered halfway, so that it stays what it was.
+        const Aim still{std::clamp(listener.yaw - .5f * carried.yaw, -60.f, 60.f),
+                        std::clamp(listener.pitch - .5f * carried.pitch, -30.f, 30.f)};
+        turn(head.yaw, headSpeed.yaw, still.yaw * .8f + (goal.yaw - listener.yaw) * share, dt);
+        turn(head.pitch, headSpeed.pitch, still.pitch * .7f + (goal.pitch - listener.pitch) * share * .8f, dt);
         nod = toward(nod, stress * nodBeat, 9, dt);
     }
     static void turn(float& x, float& v, float want, float dt)
@@ -403,8 +407,8 @@ private:
         e.breath = std::clamp(air, 0.f, 1.f);
 
         // Eyes stay on their target while the head moves underneath.
-        e.eyeYaw = std::clamp(look.yaw - e.headYaw + .12f * drift(1.3f, 21), -32.f, 32.f);
-        e.eyePitch = std::clamp(look.pitch - e.headPitch + .10f * drift(1.1f, 23), -28.f, 24.f);
+        e.eyeYaw = std::clamp(look.yaw - e.headYaw - carried.yaw + .12f * drift(1.3f, 21), -32.f, 32.f);
+        e.eyePitch = std::clamp(look.pitch - e.headPitch - carried.pitch + .10f * drift(1.1f, 23), -28.f, 24.f);
         const float y = e.eyeYaw / 32;
         e[S::EyeLookOutL] = e[S::EyeLookInR] = std::max(0.f, y);
         e[S::EyeLookInL] = e[S::EyeLookOutR] = std::max(0.f, -y);
