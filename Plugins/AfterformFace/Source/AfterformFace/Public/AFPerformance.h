@@ -361,7 +361,7 @@ private:
         both(S::MouthPressL, S::MouthPressR, lips.press, .06f);
 
         // Feelings.
-        both(S::MouthSmileL, S::MouthSmileR, .80f * f.joy * free, .13f);
+        both(S::MouthSmileL, S::MouthSmileR, .95f * f.joy * free, .13f);
         both(S::CheekSquintL, S::CheekSquintR, .75f * f.joy + .15f * f.disgust, .08f);
         both(S::EyeSquintL, S::EyeSquintR, .24f * f.joy + .62f * f.anger + .14f * f.sadness + .25f * f.disgust,
              .06f);
@@ -377,13 +377,13 @@ private:
 
         // Brows: mood underneath, stressed words on top, never quite level.
         const float lift = stress * browBeat * (1 - .6f * f.anger);
-        e[S::BrowInnerUp] += .80f * f.sadness + .95f * f.fear + .70f * f.surprise
+        e[S::BrowInnerUp] += .80f * f.sadness + .95f * f.fear + .70f * f.surprise + .26f * f.joy
                              + (1 - f.anger) * (.34f * lift + .02f * (1 + drift(.13f, 1)));
         both(S::BrowOuterUpL, S::BrowOuterUpR,
              .25f * f.fear + .90f * f.surprise + .46f * lift + .04f * (1 + drift(.11f, 3)), .20f);
         both(S::BrowDownL, S::BrowDownR,
-             1.15f * f.anger + .20f * f.sadness + .32f * f.disgust + .45f * f.fear + .10f * stress * (1 - browBeat)
-                 + .05f * (1 + drift(.09f, 5)),
+             1.15f * f.anger + .20f * f.sadness + .32f * f.disgust + .45f * f.fear
+                 + (.10f * stress * (1 - browBeat) + .05f * (1 + drift(.09f, 5))) * (1 - f.joy),
              .16f);
 
         // Startle: lids, brows and lips tighten together, then let go.
@@ -422,7 +422,7 @@ private:
         };
         const float bl = lid < .4f ? shut(lid) : 0,
                     br = lid < .4f ? shut(std::max(0.f, lid - .006f * unevenness)) : 0;
-        const float droop = .05f + .10f * f.sadness + .10f * f.joy;
+        const float droop = .05f + .10f * f.sadness; // a smile narrows the eyes from below, not from above
         // A lid that already follows a downward look has less far to go.
         auto close = [&](S blinkS, S wide, S squint, S down, float b)
         {

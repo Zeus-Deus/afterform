@@ -4,7 +4,7 @@
 
 ## Add it to a character
 
-The face needs the usual 52 expression shapes, named like `jawOpen` and `eyeBlinkLeft`. Many character tools can export them as ARKit blendshapes.
+It works with a MetaHuman as it is, or with any face that has the usual 52 expression shapes, named like `jawOpen` and `eyeBlinkLeft`. Many character tools can export those as ARKit blendshapes.
 
 1. Install the `face` layer and rebuild: `python3 Tools/Shore/install.py /path/to/Game.uproject face --apply`
 2. Open your character Blueprint, choose **Add**, then **Afterform Face**.
@@ -20,6 +20,7 @@ If shapes or the head bone are missing, the log and `GetProblem` name them. For 
 | `Listener`, `Attention` | Whom the eyes are on, and how firmly. Empty means the player's camera |
 | `Glance`, `Flinch` | Look at something for a moment, or startle |
 | `Gain` | Strength per shape, for a face whose brows or lids move too little |
+| `FrontYaw` | Only for a face without eye bones that does not look where its actor's arrow points |
 | `NearDistance`, `FarDistance` | Beyond the first only mouth and lids move. Beyond the second the face rests |
 
 ## No face to try it on?
@@ -29,7 +30,8 @@ If shapes or the head bone are missing, the log and `GetProblem` name them. For 
 ## Limits
 
 - It moves a face. Skin, eyes, hair and light still decide how real it looks.
-- MetaHumans use other controls and are not connected yet.
+- A MetaHuman needs the Post Process Anim Blueprint it comes with, `ABP_Face_PostProcess`, on its face mesh. The log says so if it is missing.
+- When a body animation turns the head far away, the eyes hold on to the listener only as far as eyes can turn.
 - The word timing is for English. Without words, any language works, less precisely.
 - The tongue does not move.
 - `Speak` starts the sound after listening to it first, which takes a moment on long lines.

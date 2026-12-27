@@ -40,8 +40,8 @@ inline const std::vector<Control>& metaHuman()
         {"eyeWidenR", {{EyeWideR, 1}}},
         {"eyeSquintInnerL", {{EyeSquintL, .6f}}},
         {"eyeSquintInnerR", {{EyeSquintR, .6f}}},
-        {"eyeCheekRaiseL", {{CheekSquintL, .5f}}},
-        {"eyeCheekRaiseR", {{CheekSquintR, .5f}}},
+        {"eyeCheekRaiseL", {{CheekSquintL, .8f}}},
+        {"eyeCheekRaiseR", {{CheekSquintR, .8f}}},
         // Left and right here are directions, and each eye has its own set.
         {"eyeLookLeftL", {{EyeLookOutL, 1}}},
         {"eyeLookLeftR", {{EyeLookInR, 1}}},
