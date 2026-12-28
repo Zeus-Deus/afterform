@@ -130,6 +130,12 @@ def box(y):
     return p, f
 
 
+def rows(*heights):
+    """Boxes on top of each other, as one mesh."""
+    p, f = box(0)
+    return np.concatenate([p + [0, y, 0] for y in heights]), [[i + k * len(p) for i in q] for k in range(len(heights)) for q in f]
+
+
 BUMPS = {"brow": (3, 6), "chee": (4.8, 0), "eyeS": (3, 2.4), "eyeW": (3, 4.6), "eyeL": (3, 4.4), "nose": (1, 1), "mout": (2.2, -3.5), "jaw": (0, -7)}
 
 
@@ -140,7 +146,10 @@ def movement(name, p, lip, lid):
     if name in ("jawOpen", "mouthClose"):
         part = np.clip(1 - (p[:, 0] / 2.2) ** 2, 0, 1) * np.clip((p[:, 1] + 13) / 4, 0, 1) * (lip == -1)
         d[:, 1], d[:, 2] = -3.2 * part, -.8 * part
-        return d if name == "jawOpen" else -d
+        if name == "mouthClose":  # like the real kit's, it squeezes the lips from the sides
+            d = -d
+            d[:, 0] = -.4 * p[:, 0] * np.exp(-((p[:, 1] - MOUTH) / 1.2) ** 2 - (p[:, 0] / 3) ** 4)
+        return d
     if name.startswith("eyeBlink"):
         open_ = HIGH * np.clip(1 - ((p[:, 0] - 3 * side) / 1.4) ** 2, 0, None)
         above = np.clip(p[:, 1] - EYE - .5 * open_, 0, None)
@@ -171,11 +180,13 @@ class MadeUpKit:
         self.folder.mkdir(exist_ok=True)
         (self.folder / "LICENSE").write_text("Notice of the made-up kit\n")
         skin, faces, lip, lid = sheet(.4)
-        parts = [(skin, faces), box(-3.4), box(-4.6), ball(3), ball(-3)]
+        parts = [(skin, faces), box(-3.4), rows(-4.6, -5.2), ball(3), ball(-3)]
         start = np.cumsum([0] + [len(p) for p, _ in parts])
         self.rest = np.concatenate([p for p, _ in parts])
         self.tri = np.array([(f[0] + s, f[i - 1] + s, f[i] + s) for (_, fs), s in zip(parts, start) for f in fs for i in range(2, len(f))])
         self.skin = self.tri[(self.tri < start[1]).all(1)]
+        gum = start[2] + len(box(0)[0])  # the last box is the tongue
+        self.kind = np.where((self.tri[:, 0] >= start[1]) & (self.tri[:, 0] < gum), "M_Teeth", "M_GumsTongue")
         self.PART = {"face": (0, start[1]), "skin": (0, start[1]), "inside": (start[1], start[3]), "Left": (start[3], start[4]),
                      "Right": (start[4], start[5])}
         self.landmarks = np.zeros(68, int)
@@ -193,8 +204,11 @@ class MadeUpKit:
         self.people = np.stack([self.rest * k + n[:, None] for k in ((.05, 0, 0), (0, .05, 0), (0, 0, .05))])
 
 
-def character(open_mouth=True, step=.31):
-    """Another head than the kit's: wider, with a longer chin, in metres, facing -Y, with a skeleton and loose pieces."""
+def character(open_mouth=True, step=.31, teeth=True, eyes=0.):
+    """Another head than the kit's: wider, with a longer chin, in metres, facing -Y, with a skeleton and loose pieces.
+
+    Without teeth its mouth is empty. Eyes says how far the eyeballs are pushed out through the lids.
+    """
     bpy.ops.wm.read_factory_settings(use_empty=True)
     shape = lambda p: np.stack([p[:, 0] * 1.12, p[:, 1] * (1.05 - .012 * p[:, 1]), p[:, 2] * .95], 1)  # noqa: E731
     world = lambda p: np.stack([p[:, 0], -p[:, 2], p[:, 1] + 160], 1) / 100  # noqa: E731
@@ -210,6 +224,9 @@ def character(open_mouth=True, step=.31):
     pieces = {"Body": (skin, faces), "Eyes": (np.r_[one[0], two[0]], one[1] + [[i + len(one[0]) for i in f] for f in two[1]]),
               "LowerTeeth": box(-4.7), "UpperTeeth": box(-3.4),
               "Eyelashes": lash(3), "Hat": (np.array([(-7, 9, 12), (7, 9, 12), (7, 12, 11), (-7, 12, 11.)]), [[0, 1, 2, 3]])}
+    if not teeth:
+        del pieces["LowerTeeth"], pieces["UpperTeeth"]
+    pieces["Eyes"] = pieces["Eyes"][0] + [0, 0, eyes], pieces["Eyes"][1]
     for name, (p, f) in pieces.items():
         me = bpy.data.meshes.new(name)
         o = bpy.data.objects.new(name, me)
@@ -304,6 +321,81 @@ def helpers():
     assert np.allclose(radii, 1.6, atol=1e-3) and off < 1e-3 and abs(c[0] - 3) < 1e-3
 
 
+def new_teeth():
+    """--teeth: only for an empty mouth, in one mesh with the skin, held by the head, moved by the jaw alone, never seen outside."""
+    code, said = run(TMP / "character.blend", "--out", TMP / "own.blend", "--teeth")
+    assert code == 0 and "already has teeth" in said, said
+    bpy.ops.wm.open_mainfile(filepath=str(TMP / "own.blend"))
+    assert not [m for m in bpy.data.materials if m.name.startswith(("Teeth", "Gums"))], "a second set of teeth"
+
+    character(teeth=False)
+    source = TMP / "empty.blend"
+    bpy.ops.wm.save_as_mainfile(filepath=str(source))
+    original, before = source.read_bytes(), snapshot()
+    code, said = run(source, "--out", TMP / "plain.blend", "--report", TMP / "report.json")
+    assert code == 0 and "teeth" not in said, said  # nothing is added without being asked for
+    for out in ("teeth.blend", "teeth.fbx"):
+        code, said = run(source, "--out", TMP / out, "--teeth", "--replace", "--report", TMP / "report.json")
+        assert code == 0 and source.read_bytes() == original, said
+        measured = json.loads((TMP / "report.json").read_text())["measures"]
+        assert measured["teeth through the skin, points"] == 0 and measured["teeth seen between shut lips, square mm"] <= 1, measured
+        assert measured["mouth still open with jawOpen and mouthClose"] < .02, measured
+        if out.endswith(".blend"):
+            bpy.ops.wm.open_mainfile(filepath=str(TMP / out))
+        else:
+            bpy.ops.wm.read_factory_settings(use_empty=True)
+            bpy.ops.import_scene.fbx(filepath=str(TMP / out))
+        assert {o.name for o in bpy.data.objects if o.type == "MESH"} == set(before), "the teeth are not one mesh with the skin"
+        body, old = bpy.data.objects["Body"], before["Body"]
+        me, count = body.data, len(old[0])
+        assert len(me.vertices) > count + 40
+        assert [tuple(p.vertices) for p in me.polygons][:len(old[1])] == old[1], "the skin's own points were renumbered"
+        assert [m.name for m in me.materials] == ["Body", "Teeth", "Gums"]
+        white = me.materials[1].node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value
+        assert .3 < min(white[:3]) and max(white[:3]) < .8, "teeth are off-white"
+        assert np.allclose([u.uv for u in me.uv_layers[0].data][:len(old[2])], old[2], atol=1e-5) and len(me.uv_layers) == 1
+        if out.endswith(".blend"):
+            assert np.array_equal(np.array([v.co for v in me.shape_keys.reference_key.data])[:count], old[0]), "the rest shape changed"
+        head = body.vertex_groups["head"].index
+        assert all([(g.group, round(g.weight, 4)) for g in v.groups] == [(head, 1)] for v in me.vertices[count:])
+        d = {k: np.linalg.norm(v[count:], axis=1) for k, v in moves(body).items() if k in tool.NAMES}
+        assert set(d) == set(tool.NAMES) and {k for k, v in d.items() if v.max() > 1e-3} == {"jawOpen"}, "teeth follow the jaw alone"
+        kind = np.zeros(len(me.vertices), int)
+        for p in me.polygons:
+            kind[p.vertices] = p.material_index
+        down = moves(body)["jawOpen"][count:, 2]
+        assert (down[kind[count:] == 2] < -1.5).all(), "the tongue follows"
+        assert (np.abs(down) < 1e-3).any() and ((down < -1.5) | (np.abs(down) < 1e-3)).all(), "upper teeth stay, lower ones go"
+
+
+def pushed_eyes():
+    """Eyeballs that already cut through the lids: a blink still covers them, and the rest shape stays as it is."""
+    character(eyes=.35)
+    bpy.ops.wm.save_as_mainfile(filepath=str(TMP / "pushed.blend"))
+    before = snapshot()
+    code, said = run(TMP / "pushed.blend", "--out", TMP / "pushed_out.blend", "--report", TMP / "report.json")
+    assert code == 0 and "cuts through its lid in the rest shape" in said, said
+    measured = json.loads((TMP / "report.json").read_text())["measures"]
+    for side in ("left", "right"):
+        assert measured[f"eye still open at full blink, {side}"] < .02, measured
+        assert measured[f"dark corners at full blink, square mm, {side}"] < 6, measured
+    bpy.ops.wm.open_mainfile(filepath=str(TMP / "pushed_out.blend"))
+    after = snapshot()
+    assert all(np.array_equal(before[n][0], after[n][0]) for n in before), "the rest shape changed"
+
+
+def lips_keep_form(body):
+    """With mouthClose on an open jaw the lips and their corners are not squeezed or stretched."""
+    d = moves(body)
+    co = np.array([body.matrix_world @ v.co for v in body.data.vertices]) * 100
+    e = np.array([k.vertices for k in body.data.edges])
+    mouth = np.array([0, 0, 160 + MOUTH * (1.05 - .012 * MOUTH)])
+    near = (np.abs(co[e] - mouth)[..., [0, 2]] < [3.4, .9]).all((1, 2)) & (np.linalg.norm(co[e[:, 0]] - co[e[:, 1]], axis=1) > .05)
+    shut = co + d["jawOpen"] + d["mouthClose"]
+    ratio = np.linalg.norm(shut[e[near, 0]] - shut[e[near, 1]], axis=1) / np.linalg.norm(co[e[near, 0]] - co[e[near, 1]], axis=1)
+    assert near.sum() > 40 and np.quantile(ratio, .02) > .7 and np.quantile(ratio, .98) < 1.5, np.quantile(ratio, [.02, .5, .98])
+
+
 def main():
     helpers()
     tool.Kit = MadeUpKit
@@ -340,6 +432,7 @@ def main():
     assert measured["mouth still open with jawOpen and mouthClose"] < .02, measured
     assert measured["movement below the neck"] == 0
 
+    lips_keep_form(body)
     d = moves(body)
     co = np.array([body.matrix_world @ v.co for v in body.data.vertices]) * 100
     size = {k: np.linalg.norm(v, axis=1) for k, v in d.items()}
@@ -388,6 +481,9 @@ def main():
     code, said = run(TMP / "out.fbx", "--out", TMP / "again.fbx")
     assert code == 2 and "already has all 51" in said, said
 
+    new_teeth()
+    pushed_eyes()
+
     # What cannot work is refused in words.
     code, said = run(source, "--out", source)
     assert code == 2 and source.read_bytes() == original
@@ -402,7 +498,8 @@ def main():
     bpy.ops.wm.save_as_mainfile(filepath=str(TMP / "blind.blend"))
     code, said = run(TMP / "blind.blend", "--out", TMP / "x.fbx")
     assert code == 2 and "eyeballs" in said, said
-    print("PASS face shapes: carried to another head, eyes shut, lips meet, nothing else changed, FBX read back, bad heads refused")
+    print("PASS face shapes: carried to another head, eyes shut, lips meet, nothing else changed, new teeth in one mesh, FBX read back, "
+          "bad heads refused")
 
 
 def real(folder):
