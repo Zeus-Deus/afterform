@@ -35,7 +35,9 @@ blender -b --python-exit-code 1 --python Tools/Face/add_shapes.py -- character.f
 
 It reads `.blend`, `.fbx`, `.glb` and `.vrm`, and never changes your original. Shapes you already have are kept unless you add `--replace`.
 
-The head needs a human-like face, a gap between the lips with some inside behind it, and separate eyeballs behind open lids. If something is missing, the tool tells you what. It does not make teeth or a tongue.
+The head needs a human-like face, a gap between the lips with some inside behind it, and separate eyeballs behind open lids. If something is missing, the tool tells you what.
+
+If the mouth is empty, add `--teeth` to give it teeth, gums and a tongue. They become part of the same mesh, with their own `Teeth` and `Gums` materials.
 
 Look at `sheet.png` before you use the result, especially the corners of the mouth and eyes. If the face is not found, run it with `--marks marks.blend` instead of `--out`, move the named points into place in Blender, save, and run it again on that file.
 
