@@ -1,7 +1,7 @@
 {
   "FileVersion": 3,
   "Version": 2,
-  "VersionName": "0.9.0",
+  "VersionName": "0.10.0",
   "FriendlyName": "Afterform Face",
   "Description": "Speech, eyes, blinks, brows and mood for a face a game already has.",
   "Category": "Animation",

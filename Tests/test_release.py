@@ -13,9 +13,9 @@ src = Path(sys.argv[1])
 assert src.is_file(), f"No deliverable at {src}"
 print(src.name, src.stat().st_size)
 roots = {
-    "Afterform-0.9.0-Linux.zip": "Afterform-Linux",
-    "Afterform-0.9.0-UE59-source.zip": "Afterform",
-    "Afterform-0.9.0-Plugins.zip": "Afterform-Kit",
+    "Afterform-0.10.0-Linux.zip": "Afterform-Linux",
+    "Afterform-0.10.0-UE59-source.zip": "Afterform",
+    "Afterform-0.10.0-Plugins.zip": "Afterform-Kit",
     "Afterform-0.8.0-Linux.zip": "Afterform-Linux",
     "Afterform-0.8.0-UE59-source.zip": "Afterform",
     "Afterform-0.8.0-Plugins.zip": "Afterform-Kit",
@@ -230,7 +230,7 @@ with zipfile.ZipFile(src) as z:
             "Source/AfterformDynamics/Private/AfterformComponent.cpp",
         ]
         assert all(not x.startswith(("Content/", "Binaries/", "Intermediate/")) for x in files)
-    if src.name.startswith("Afterform-0.9.0-"):
+    if src.name.startswith("Afterform-0.10.0-"):
         if name == "Afterform-Linux":
             required += ["Film.py", "Shoal.md"]
         if name == "Afterform-Kit":
@@ -261,7 +261,7 @@ with zipfile.ZipFile(src) as z:
                 "Examples/Water/Web/Ballast.html.in", "Examples/Water/Web/Ballast.js", "Examples/Water/Web/Harbour.js", "Tests/Shore/test_ballast.py",
                 "Examples/Extensions/estuary.json", "Docs/Hydro.md", "Docs/Updates.md",
                 "Source/Afterform/Shoal.h" if name == "Afterform" else "Examples/Water/Shoal.h"]
-    if src.name.startswith(("Afterform-0.8.0-", "Afterform-0.9.0-")):
+    if src.name.startswith(("Afterform-0.8.0-", "Afterform-0.10.0-")):
         if name != "Afterform-Linux":
             for k in ("Core", "Hair", "Cloth", "Environment", "Interaction", "Dynamics", "Extensions", "Motion", "Face"):
                 m = "Afterform" + k

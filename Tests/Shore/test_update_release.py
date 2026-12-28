@@ -1,4 +1,4 @@
-"""Optional offline upgrade round trip. Supply the original 0.7 and/or 0.8 plugin ZIPs."""
+"""Optional offline upgrade round trip. Supply the original 0.7, 0.8 and/or 0.9 plugin ZIPs."""
 
 import argparse
 import hashlib
@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]
 PINS = {
     "b817918ab110b33ed4f885464045a6a8083045cd0af3c58befaaab4d3dc21de7": "0.7.0",
     "dfd02d7348cb010e8a7787defd2238abd145a0b825733f531c701f4845104801": "0.8.0",
+    "7943778197899bc1542f981e54722833a68eb108ff0d40b6777cef0e051ca8bd": "0.9.0",
 }
 
 
@@ -36,7 +37,7 @@ def verify(archive):
             package.extractall(base)
         historical = base / "Afterform-Kit"
         layers = ["core", "cloth", "dynamics", "environment", "hair", "interaction"]
-        if version == "0.8.0":
+        if version != "0.7.0":
             layers.append("extensions")
         expected = {"Afterform" + s.title() for s in layers}
         assert expected == {p.stem for p in (historical / "Plugins").glob("*/*.uplugin")}

@@ -36,7 +36,7 @@ A detected old callback blocks applying an update unless you deliberately pass `
 
 ## Testing a release
 
-Run `python3 Tests/Shore/test_update_layers.py` for local fault and rollback checks. To replay a real version change, run `python3 Tests/Shore/test_update_release.py /path/to/Afterform-0.8.0-Plugins.zip` from the new kit. The optional test accepts only the checksum-pinned original 0.7.0 and 0.8.0 plugin archives. It runs their original installers **on temporary projects only**, adds a local plugin and edits the descriptor, then checks the new updater and exact rollback. No game path or download is needed.
+Run `python3 Tests/Shore/test_update_layers.py` for local fault and rollback checks. To replay a real version change, run `python3 Tests/Shore/test_update_release.py /path/to/Afterform-0.9.0-Plugins.zip` from the new kit. The optional test accepts only the checksum-pinned original 0.7.0, 0.8.0 and 0.9.0 plugin archives. It runs their original installers **on temporary projects only**, adds a local plugin and edits the descriptor, then checks the new updater and exact rollback. No game path or download is needed.
 
 ## Recovery
 

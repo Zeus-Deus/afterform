@@ -1,4 +1,4 @@
-# Afterform water · 0.9.0
+# Afterform water · 0.10.0
 
 The game supplies the surface or uses a built-in model. A reader asks **where is the water, how deep is it, and how is it moving?** Gameplay, wetness, buoyancy and your renderer can all read that answer without advancing it. The sample art is not a dependency. The earlier `UAfterformWaterComponent` and `af::Wake` are still available.
 

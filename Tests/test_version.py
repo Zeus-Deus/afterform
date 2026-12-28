@@ -4,7 +4,7 @@ from pathlib import Path
 import json, sys
 
 root = Path(__file__).resolve().parents[1]
-version = "0.9.0"
+version = "0.10.0"
 assert ("ProjectVersion=" + version) in (root / "Config/DefaultGame.ini").read_text(), (
     "Project version does not match the reviewed kit"
 )
@@ -33,4 +33,4 @@ for tag in ("BareLens", "StillBrow", "Window", "Dusk", "Rim"):
     assert tag in plan, tag
 for name in ("light_looks", "brow_take", "eye_render"):
     assert name in (root / "Tools/Release/capture.sh").read_text()
-print("PASS: 0.9.0 project, kit and retained Movement Lab guide")
+print("PASS: 0.10.0 project, kit and retained Movement Lab guide")

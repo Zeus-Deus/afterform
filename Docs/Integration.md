@@ -1,4 +1,4 @@
-# Connect a project to Afterform · 0.9.0
+# Connect a project to Afterform · 0.10.0
 
 The optional `AfterformExtensions` plugin provides a formal project-owned extension contract. Keep the official modules stock, register custom providers in a separate game plugin, and use one explicit fixed-step owner. See [Extensions](Extensions.md).
 

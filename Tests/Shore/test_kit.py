@@ -10,13 +10,13 @@ if not __debug__:
     raise SystemExit("Assertions must be enabled")
 
 root = Path(__file__).resolve().parents[2]
-assert "ProjectVersion=0.9.0" in (root / "Config/DefaultGame.ini").read_text()
+assert "ProjectVersion=0.10.0" in (root / "Config/DefaultGame.ini").read_text()
 modules = ["Afterform" + k for k in ("Core", "Dynamics", "Hair", "Cloth", "Interaction", "Environment", "Extensions", "Motion", "Face")]
 for key in modules:
     p = root / "Plugins" / key
     d = json.loads((p / (key + ".uplugin")).read_text())
-    assert d["VersionName"] == "0.9.0", key
-assert "0.9.0" in (root / "Tools/Release/READ-ME.txt").read_text()
+    assert d["VersionName"] == "0.10.0", key
+assert "0.10.0" in (root / "Tools/Release/READ-ME.txt").read_text()
 assert "--waterline" in (root / "Tools/Release/Play.sh").read_text()
 assert "AfterformCloth" in (root / "README.md").read_text()
 assert len((root / "README.md").read_text().split()) < 260
