@@ -10,7 +10,7 @@ the face by itself. If it cannot, run it with --marks marks.blend, put the named
 and run it again on that file.
 
 With --teeth, a character with an empty mouth also gets teeth, gums and a tongue. They become part of the mesh that
-carries the face, held by the head bone, with two materials of their own, Teeth and Gums.
+carries the face, held by the head bone, with materials of their own: Teeth, Gums and BackTeeth.
 
 The shapes and teeth come from the ICT Face Model Light (USC, MIT licence). Its notice is saved next to the result.
 """
@@ -1660,7 +1660,8 @@ class Work:
 
 # ---------------------------------------------------------------- teeth for an empty mouth
 
-TOOTH, GUM = ("Teeth", (.6, .55, .45), .3), ("Gums", (.3, .08, .08), .4)  # name, colour, roughness
+TOOTH, GUM = ("Teeth", (.5, .45, .37), .3), ("Gums", (.3, .08, .08), .4)  # name, colour, roughness
+BACK = "BackTeeth", (.13, .10, .08), .5  # few games shade the inside of a mouth, and bright back teeth flash at its corners
 SLIPS = ((0, 0, 0), (.006, .003, 0), (-.003, -.005, 0))  # one ray can slip between two faces, three do not
 
 
@@ -1880,7 +1881,7 @@ class Teeth:
         tri = self.tri[:, ::-1] if np.linalg.det(m[:3, :3]) < 0 else self.tri
         me = bpy.data.meshes.new("Teeth")
         me.from_pydata((world @ m[:3, :3].T + m[:3, 3]).tolist(), [], tri.tolist())
-        for name, colour, rough in (TOOTH, GUM):
+        for name, colour, rough in (TOOTH, GUM, BACK):
             mat = bpy.data.materials.new(name)
             mat.use_nodes = True
             mat.diffuse_color = (*colour, 1)
@@ -1888,7 +1889,8 @@ class Teeth:
             shader.inputs["Base Color"].default_value = (*colour, 1)
             shader.inputs["Roughness"].default_value = rough
             me.materials.append(mat)
-        me.polygons.foreach_set("material_index", self.kind.astype("i4"))
+        deep = self.co[self.hard, 2].max() - self.co[self.tri, 2].mean(1)
+        me.polygons.foreach_set("material_index", np.where((self.kind == 0) & (deep > 1.1), 2, self.kind).astype("i4"))
         me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
         first = main.data.uv_layers.active
         flat = np.stack([self.co[:, 0] + .3 * self.co[:, 2], self.co[:, 1] - .3 * self.co[:, 2]], 1) / 12 + .5

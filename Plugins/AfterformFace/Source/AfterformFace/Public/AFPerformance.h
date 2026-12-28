@@ -355,7 +355,9 @@ private:
         e[S::MouthPucker] += lips.pucker;
         both(S::MouthStretchL, S::MouthStretchR, lips.stretch, .10f);
         both(S::MouthLowerDownL, S::MouthLowerDownR, lips.lower, .14f);
-        both(S::MouthUpperUpL, S::MouthUpperUpR, lips.upper, .18f);
+        // An open mouth lifts the upper lip off the teeth a little.
+        both(S::MouthUpperUpL, S::MouthUpperUpR, lips.upper + .6f * std::max(0.f, e[S::JawOpen] - e[S::MouthClose]),
+             .18f);
         e[S::MouthRollLower] += lips.tuck + .12f * lips.press;
         e[S::MouthRollUpper] += .16f * lips.press;
         both(S::MouthPressL, S::MouthPressR, lips.press, .06f);

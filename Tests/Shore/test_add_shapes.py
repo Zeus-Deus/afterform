@@ -350,7 +350,7 @@ def new_teeth():
         me, count = body.data, len(old[0])
         assert len(me.vertices) > count + 40
         assert [tuple(p.vertices) for p in me.polygons][:len(old[1])] == old[1], "the skin's own points were renumbered"
-        assert [m.name for m in me.materials] == ["Body", "Teeth", "Gums"]
+        assert [m.name for m in me.materials] == ["Body", "Teeth", "Gums", "BackTeeth"]
         white = me.materials[1].node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value
         assert .3 < min(white[:3]) and max(white[:3]) < .8, "teeth are off-white"
         assert np.allclose([u.uv for u in me.uv_layers[0].data][:len(old[2])], old[2], atol=1e-5) and len(me.uv_layers) == 1
