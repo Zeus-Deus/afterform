@@ -9,7 +9,10 @@ Reads .blend, .fbx, .glb and .vrm, writes .fbx, .glb or .blend, and never change
 the face by itself. If it cannot, run it with --marks marks.blend, put the named points in place in Blender
 and run it again on that file.
 
-The shapes come from the ICT Face Model Light (USC, MIT licence). Its notice is saved next to the result.
+With --teeth, a character with an empty mouth also gets teeth, gums and a tongue. They become part of the mesh that
+carries the face, held by the head bone, with two materials of their own, Teeth and Gums.
+
+The shapes and teeth come from the ICT Face Model Light (USC, MIT licence). Its notice is saved next to the result.
 """
 import argparse
 import json
@@ -43,11 +46,16 @@ MARKS = {
     "BrowOuterLeft": (26, 276), "BrowInnerLeft": (22, 285), "BrowOuterRight": (17, 46), "BrowInnerRight": (21, 55),
     "NoseTip": (30, 1), "MouthLeft": (54, 291), "MouthRight": (48, 61), "LipTop": (51, 0), "LipBottom": (57, 17),
     "Chin": (8, 152)}
+OPENS = ["jawOpen", "mouthFunnel", "mouthShrugUpper"] + [n + s for s, _ in SIDES for n in ("mouthUpperUp", "mouthLowerDown", "noseSneer")]
 MARK = "AF_Face_"
+# Shapes in which the lips are shut.
+SHUT = [n + s for s, _ in SIDES for n in ("mouthSmile", "mouthFrown", "mouthStretch", "mouthPress", "mouthDimple", "cheekSquint")]
+SHUT += ["mouthLeft", "mouthRight", "jawLeft", "jawRight", "cheekPuff", "mouthPucker", "mouthRollUpper", "mouthRollLower"]
 # The outline of the face turns with the view, so the finder's points there are no fixed places on the skin.
 OUTLINE = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149,
            150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109]
 STILL = re.compile(r"hair|braid|scalp|hat\b|helmet|glass|goggle|mask|earring|horn", re.I)
+TEETH = re.compile(r"teeth|tooth|tongue|dentur|(^|[^a-z])gums?([^a-z]|$)|molar|incisor", re.I)
 FOLLOW = re.compile(r"brow(?!n)|(eye|^|[^a-z])lash|beard|moustache|mustache|stubble", re.I)
 
 
@@ -272,6 +280,18 @@ class Character:
 
     def slice(self, i):
         return slice(self.first[i], self.first[i + 1])
+
+    def add(self, o, co, tri):
+        """Take in one more mesh, given in world space."""
+        count = len(self.co)
+        own = np.arange(count, count + len(co))
+        self.edges = np.r_[self.edges, edges_of(tri) + count]
+        self.island = np.r_[self.island, components(len(co), edges_of(tri)) + count]
+        self.co, self.tri, self.one = np.r_[self.co, co], np.r_[self.tri, tri + count], np.r_[self.one, own]
+        self.part = np.r_[self.part, np.full(len(co), len(self.objects))]
+        self.objects.append(o)
+        self.first = np.r_[self.first, count + len(co)]
+        return own
 
 
 class Kit:
@@ -1171,6 +1191,57 @@ def close_eye(skin, move, side, opening):
     return cu, wu, cl, wl
 
 
+def dark_corners(skin, move, opening, step=.03):
+    """What stays open between shut lids: places near the corners that lie clearly deeper than the skin around them.
+
+    Gives for every upright strip of it: middle, height, depth of the skin around it, and place from 0 to 1 along the eye.
+    """
+    a, b = np.sort(opening["ends"][:, 0])
+    low = min(opening["lower"][:, 1].min(), opening["ends"][:, 1].min()) - .35
+    gx, gy = np.arange(a - .45, b + .45, step), np.arange(low, opening["ends"][:, 1].max() + .45, step)
+    x, y = (g.ravel() for g in np.meshgrid(gx, gy, indexing="ij"))
+    z = skin.front(x, y, Surface(skin.co + move, skin.tri))[1].reshape(len(gx), len(gy))
+    r = int(round(.27 / step))
+    around = np.lib.stride_tricks.sliding_window_view(np.pad(z, r, "edge"), (2 * r + 1, 2 * r + 1))[..., ::3, ::3]
+    level = np.median(around.reshape(*z.shape, -1), -1)
+    out = []
+    for i, c in enumerate(z < level - .13):
+        cells = np.nonzero(c)[0]
+        for run in np.split(cells, np.nonzero(np.diff(cells) > 1)[0] + 1):
+            if len(run):
+                t = (gx[i] - opening["ends"][0, 0]) / (opening["ends"][1, 0] - opening["ends"][0, 0])
+                out.append((gx[i], gy[run].mean(), len(run) * step, level[i, run].mean(), t))
+    return np.array(out).reshape(-1, 5)
+
+
+def cover_corners(skin, move, opening):
+    """Draw the lids together over what stays open in the corners of the eye."""
+    area = lambda dark: dark[:, 2].sum() * 3  # square mm
+    dark = dark_corners(skin, move, opening)
+    best, least = move.copy(), area(dark)
+    for smooth in (True, True, True, True, False, False):  # evenly first, then what little is left
+        if area(dark) < 1:
+            break
+        now = skin.co + move
+        some = np.nonzero((np.abs(now - opening["upper"].mean(0)) < [2.6, 2, 3]).all(1))[0]
+        x, y, high, level, _ = dark.T
+        for sign, share in ((1, .65), (-1, .35)):
+            d = now[some][:, None, :2] - np.stack([x, y + sign * high / 2], 1)[None]
+            much = share * high * np.exp(-(d[..., 0] / .3) ** 2 - (np.maximum(sign * d[..., 1], 0) / .5) ** 2)
+            much *= (sign * (now[some, 1][:, None] - y) > 0) & (now[some, 2][:, None] > level - .3)
+            pull = np.zeros(len(move))
+            pull[some] = much.max(1)
+            for _ in range(2):  # evenly over the skin, but never across the gap
+                pull = np.maximum(.9 * pull, skin.net.mean(pull))
+            move[:, 1] -= sign * pull
+        if smooth:
+            ease_corners(skin, [move], opening["ends"], .07)
+        dark = dark_corners(skin, move, opening)
+        if area(dark) < least:
+            best, least = move.copy(), area(dark)
+    move[:] = best
+
+
 def ball_at(eye, points):
     """Direction from the middle of the eye, distance from it, and how far out the eyeball reaches there (0: nothing)."""
     way = points - eye["centre"]
@@ -1180,10 +1251,13 @@ def ball_at(eye, points):
     return way, far, np.where(face < 0, 0, 9 - hit)
 
 
-def keep_out(skin, move, opening, eye):
-    """Lift lids that would sink into the eyeball, at full strength or on the way there."""
+def keep_out(skin, move, opening, eye, over=False):
+    """Lift lids that would sink into the eyeball, at full strength or on the way there.
+
+    With over, also lift lids that the eyeball already cuts through at rest, so that a full blink covers it.
+    """
     close = np.linalg.norm(skin.co - opening["upper"].mean(0), axis=1) < 1.6 * opening["wide"]
-    tri = skin.tri[close[skin.tri].all(1) & (fold(move)[skin.tri].max(1) > .02)]
+    tri = skin.tri[close[skin.tri].all(1) & (over | (fold(move)[skin.tri].max(1) > .02))]
     if not len(tri):
         return
     # Look at the corners of each face and between them, since a flat face can cut into a ball that its corners miss.
@@ -1196,15 +1270,17 @@ def keep_out(skin, move, opening, eye):
     q = skin.co[tri]
     n = np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0])
     n = np.repeat(n / np.maximum(fold(n), 1e-12)[:, None], len(third), 0)
-    ok = (free > 0) & (ball > 0) & (way[:, 2] > 0) & ((n * way).sum(1) > .3)
+    inside = (free <= 0) & (free > -.6) & over
+    ok = ((free > 0) | inside) & (ball > 0) & (way[:, 2] > 0) & ((n * way).sum(1) > .3)
     owner = np.repeat(tri, len(third), 0)
     edge = np.median(np.linalg.norm(skin.co[tri[:, 0]] - skin.co[tri[:, 1]], axis=1))
     rounds = int(np.clip(.6 / edge, 4, 16))
-    for _ in range(3):
+    for _ in range(6 if over else 3):
         need = np.zeros(len(skin.co))
         for part in (1, .5):
             way, far, ball = ball_at(eye, rest + part * spots(move))
-            lift = np.where(ok & (ball > 0), np.clip(ball + np.minimum(free, .035) * part - far, 0, .5), 0) / part
+            room = np.where(inside, .03 if part == 1 else -9, np.minimum(free, .035) * part)
+            lift = np.where(ok & (ball > 0), np.clip(ball + room - far, 0, .5), 0) / part
             lift = np.minimum(lift, .5 if part == 1 else .2) * smoothstep(way[:, 2], 0, .3)
             for k in range(3):
                 np.maximum.at(need, owner[:, k], lift)
@@ -1215,7 +1291,8 @@ def keep_out(skin, move, opening, eye):
             soft = np.maximum(need, skin.net.mean(soft))
         for _ in range(rounds // 3):
             soft = skin.net.mean(soft)
-        soft[fold(move) < .01] = 0
+        if not over:
+            soft[fold(move) < .01] = 0
         out = skin.co + move - eye["centre"]
         move += out / np.maximum(fold(out), 1e-6)[:, None] * soft[:, None]
 
@@ -1227,20 +1304,37 @@ def lip_edges(skin, mouth):
     return part[0].tris[fu], wu, part[1].tris[fl], wl
 
 
-def close_mouth(skin, jaw, move, mouth, want):
-    """Make the lips meet as they do on the kit when mouthClose is used with an open jaw."""
-    cu, wu, cl, wl = lip_edges(skin, mouth)
-    line = mouth["lower"]
-    low = np.nonzero((skin.lip == -1) & (np.abs(skin.co - line.mean(0)) < [5, 4, 6]).all(1))[0]
-    away = np.linalg.norm(skin.co[low][:, None] - line[None], axis=2).min(1)
-    much = np.exp(-(away / 1.3) ** 2)[:, None]
-    ends = smoothstep(np.minimum(mouth["t"], 1 - mouth["t"]), 0, .2)[:, None]
+def close_mouth(skin, jaw, mouth, edges, near):
+    """mouthClose, to be used on top of an open jaw: the lips keep the form they have at rest and meet a little lower.
+
+    The kit's own version folds the lower lip into a wedge and pinches the corners. Here the jaw's movement is taken back
+    around the lips, less and less towards the chin, so the skin between them stretches evenly.
+    """
+    cu, wu, cl, wl = edges
+    t = mouth["t"]
+    low = at(jaw, cl, wl)
+    low = np.stack([np.polyval(np.polyfit(t, low[:, k], 4), t) for k in range(3)], 1)
+    both = along(skin.co, (mouth["upper"] + mouth["lower"]) / 2, .12 * low)
+    much = np.where(skin.lip == 1, 1 - smoothstep(near, .8, 2.8), 1 - smoothstep(near, 1.3, 4.6))
+    move = (both - jaw) * much[:, None]
+    press(skin, move, mouth, edges, jaw, -.04)
+    return move
+
+
+def press(skin, move, mouth, edges, other, most):
+    """Bring the lips together where they are further apart than this, each half of the way."""
+    cu, wu, cl, wl = edges
+    ends = smoothstep(np.minimum(mouth["t"], 1 - mouth["t"]), -.03, .1)
     for _ in range(4):
-        shut = skin.co + jaw + move
-        up, down = at(shut, cu, wu), at(shut, cl, wl)
-        gap = (up - down - want) * ends
-        move[low] += along(skin.co[low], line, gap) * much
-    return cu, wu, cl, wl
+        now = skin.co + other + move
+        gap = np.clip((at(now, cu, wu) - at(now, cl, wl))[:, 1] - most, 0, .6)
+        gap = np.convolve(np.pad(gap * ends, 2, "edge"), np.ones(5) / 5, "valid")
+        if gap.max() < .005:
+            break
+        for sign, line in ((1, "upper"), (-1, "lower")):
+            some = np.nonzero((skin.lip == sign) & (np.abs(skin.co - mouth[line].mean(0)) < [5, 4, 6]).all(1))[0]
+            away = np.linalg.norm(skin.co[some][:, None] - mouth[line][None], axis=2).min(1)
+            move[some, 1] -= sign * .5 * along(skin.co[some], mouth[line], gap[:, None])[:, 0] * np.exp(-(away / 1.1) ** 2)
 
 
 def rigid(points, moved):
@@ -1306,8 +1400,8 @@ class Work:
                 "no separate eyeballs were found behind the lids. Eyes that are painted on the skin or part of it cannot blink or look."))
         for k, opening in self.open.items():
             if opening["cut"] > .06:
-                self.notes.append(f"The {k.lower()} eyeball already cuts through its lid in the rest shape. Move it back a little for a "
-                                  "clean blink.")
+                self.notes.append(f"The {k.lower()} eyeball already cuts through its lid in the rest shape. A blink covers it, but "
+                                  "move it back a little if it shows on the way.")
         for k, _ in SIDES:
             if k not in self.open:
                 self.notes.append(f"The {k.lower()} eye has no opening or no eyeball, so it will not blink or look properly.")
@@ -1334,13 +1428,21 @@ class Work:
         self.rims = {}
         for k, opening in self.open.items():
             self.rims[k] = close_eye(skin, of("eyeBlink" + k), k, opening)
+            cover_corners(skin, of("eyeBlink" + k), opening)
             for n in ("eyeBlink", "eyeSquint", "eyeLookDown", "eyeLookUp", "eyeLookIn", "eyeLookOut", "eyeWide", "cheekSquint"):
-                keep_out(skin, of(n + k), opening, self.eyes[k])
-        cu, wu, cl, wl = lip_edges(ks, self.kit_mouth)
-        shut = ks.co + kit.shapes["jawOpen"][:len(ks.co)] + kit.shapes["mouthClose"][:len(ks.co)]
-        want = at(shut, cu, wu) - at(shut, cl, wl)
-        want[:, 1] = np.minimum(want[:, 1], 0)
-        self.rims["lips"] = close_mouth(skin, of("jawOpen"), of("mouthClose"), self.mouth, want)
+                keep_out(skin, of(n + k), opening, self.eyes[k], n == "eyeBlink" and opening["cut"] > .06)
+        self.rims["lips"] = edges = lip_edges(skin, self.mouth)
+        cu, wu, cl, wl = edges
+        near = skin.net.walk(skin.co, np.unique(np.r_[cu[np.arange(len(cu)), wu.argmax(1)], cl[np.arange(len(cl)), wl.argmax(1)]]), 6.)[0]
+        corner = np.linalg.norm(skin.co[:, None] - self.mouth["ends"][None], axis=2).min(1)
+        for n in ("mouthRollUpper", "mouthRollLower"):  # the kit pinches the corners when the lips roll in
+            of(n)[:] *= (1 - .8 * np.exp(-(corner / 1.1) ** 2))[:, None]
+        for k, _ in SIDES:
+            of("noseSneer" + k)[:] *= (1 - .7 * np.exp(-(near / 1.1) ** 2))[:, None]  # lifts the nose more than the lip
+            of("browDown" + k)[:] *= 1.35  # hardly to be seen as it is
+        for n in SHUT:
+            press(skin, of(n), self.mouth, edges, 0, -.03)
+        of("mouthClose")[:] = close_mouth(skin, of("jawOpen"), self.mouth, edges, near)
         ease_corners(skin, [of(n) for n in NAMES if n[:3] in ("jaw", "mou", "che", "nos")], self.mouth["ends"], .12)
         size = fold(move)
         move *= smoothstep(size, .004, .02)[..., None]
@@ -1355,7 +1457,8 @@ class Work:
         inside = kit.rest[part]
         jaw = fold(kit.shapes["jawOpen"][part]) > 2
         low, high = self.bend(inside[jaw]), self.bend(inside[~jaw])
-        turns = []
+        self.turns = turns = []
+        self.teeth, self.patches, arch = [], [], []  # the character's own, and what else is in its mouth
         for name in NAMES:
             d = kit.shapes[name][part][jaw]
             turns.append(rigid(low[::7], self.bend(inside[jaw][::7] + d[::7])) if fold(d).max() > .1 else None)
@@ -1378,12 +1481,22 @@ class Work:
             if island in used:
                 continue
             i = np.nonzero(ch.island == island)[0]
-            role, mine = self.follow(self.co[i], self.label(ch.objects[ch.part[i[0]]], i[0]), i, low, high, turns, most)
+            label = self.label(ch.objects[ch.part[i[0]]], i[0])
+            role, mine = self.follow(self.co[i], label, i, low, high, turns, most)
+            if role and role.endswith(("teeth", "tongue")):
+                size = np.ptp(self.co[i], axis=0)
+                arch.append(label)
+                if TEETH.search(label) or size[0] > 2.5 and size[2] > 2:
+                    self.teeth.append(label)
+                else:
+                    self.patches.append(slice(sum(map(len, index)), sum(map(len, index)) + len(i)))
             if role:
                 index.append(i), parts.append(mine)
                 self.roles[role] = self.roles.get(role, 0) + len(i)
             else:
                 still.append(island)
+        if len(arch) >= 8:  # a row of loose teeth without a name
+            self.teeth = self.teeth or arch
         parts[0] = self.under_hair(move, still)
         self.index_all = np.concatenate(index)
         self.move_all = np.concatenate(parts, 1)
@@ -1424,7 +1537,8 @@ class Work:
         """What a loose piece does: teeth and tongue go with the jaw, lashes and brows with the skin, the rest stays."""
         skin = self.skin
         lips = self.mouth["upper"].mean(0)
-        if ((np.abs(p[:, 0]) < 4.2) & (np.abs(p[:, 1] - lips[1]) < 5.5) & (p[:, 2] > -1)).all() and not STILL.search(label):
+        inner = (np.abs(p[:, 0]) < 4.2) & (np.abs(p[:, 1] - lips[1]) < 5.5) & (p[:, 2] > -1)
+        if inner.all() and abs(p[:, 1].mean() - lips[1]) < 3 and not STILL.search(label):
             _, z = skin.front(p[::3, 0], p[::3, 1])
             if (z > p[::3, 2]).mean() > .9:
                 def off(q):
@@ -1504,6 +1618,8 @@ class Work:
                 _, b = skin.front(x, y, ball)
                 seen.append(int((b > a).sum()))
             n["eye still open at full blink, " + k.lower()] = round(seen[1] / max(seen[0], 1), 4)
+            dark = dark_corners(skin, of("eyeBlink" + k), opening)
+            n["dark corners at full blink, square mm, " + k.lower()] = round(float(dark[:, 2].sum() * 3), 1)
         cu, wu, cl, wl = self.rims["lips"]
         jaw = of("jawOpen")
         n["lips apart with jawOpen, cm"] = round(float(np.median((at(skin.co + jaw, cu, wu) - at(skin.co + jaw, cl, wl))[:, 1])), 3)
@@ -1540,6 +1656,291 @@ class Work:
     def world_moves(self):
         s, r, _ = self.world
         return self.move_all @ r.astype("f4") / s
+
+
+# ---------------------------------------------------------------- teeth for an empty mouth
+
+TOOTH, GUM = ("Teeth", (.6, .55, .45), .3), ("Gums", (.3, .08, .08), .4)  # name, colour, roughness
+SLIPS = ((0, 0, 0), (.006, .003, 0), (-.003, -.005, 0))  # one ray can slip between two faces, three do not
+
+
+def simpler(co, tri, share):
+    """The same surface with this share of its triangles."""
+    me = bpy.data.meshes.new("AF_Simple")
+    used, back = np.unique(tri, return_inverse=True)
+    me.from_pydata(co[used].tolist(), [], back.reshape(-1, 3).tolist())
+    o = bpy.data.objects.new("AF_Simple", me)
+    bpy.context.scene.collection.objects.link(o)
+    m = o.modifiers.new("Fewer", "DECIMATE")
+    m.ratio, m.use_collapse_triangulate = share, True
+    done = o.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    less = done.to_mesh()
+    x = np.array([v.co for v in less.vertices], "f8").reshape(-1, 3)
+    t = np.array([p.vertices[:] for p in less.polygons]).reshape(-1, 3)
+    done.to_mesh_clear()
+    bpy.data.objects.remove(o)
+    bpy.data.meshes.remove(me)
+    return x, t
+
+
+class Teeth:
+    """The kit's teeth, gums and tongue, placed behind the lips of a character that has none."""
+
+    def __init__(self, work):
+        self.work, kit = work, work.kit
+        a, b = kit.PART["inside"]
+        mine = ((kit.tri >= a) & (kit.tri < b)).all(1)
+        rest, jaw = kit.rest[a:b], kit.shapes["jawOpen"][a:b]
+        hard = kit.kind[mine] == "M_Teeth"
+        (x, t1), (y, t2) = simpler(rest, kit.tri[mine][hard] - a, .8), simpler(rest, kit.tri[mine][~hard] - a, .4)
+        self.tri, self.kind = np.r_[t1, t2 + len(x)], np.r_[np.zeros(len(t1), int), np.ones(len(t2), int)]
+        self.hard = np.arange(len(x) + len(y)) < len(x)
+        x = np.r_[x, y]
+        # How far each point goes along with the jaw: teeth all or nothing, the back of the tongue only partly.
+        low = fold(jaw) > 2
+        r, t = rigid(rest[low], rest[low] + jaw[low])
+        full = rest @ r.T + t - rest
+        part = np.clip((jaw * full).sum(1) / ((full ** 2).sum(1) + .01), 0, 1)
+        near = np.concatenate([((x[i:i + 500, None] - rest[None]) ** 2).sum(2).argmin(1) for i in range(0, len(x), 500)])
+        self.share = np.round(part, 2)[near]
+        # The teeth sit in the bent mouth as they do in the kit's: just as high behind the line between the lips.
+        lips = lambda m: (m["upper"][8:16] + m["lower"][8:16]).mean(0) / 2
+        shift = lips(work.mouth) - work.bend(lips(work.kit_mouth)[None])[0]
+        self.start = work.bend(x) + [shift[0], shift[1], 0]
+        edge = self.start[self.hard & (self.share > .5), 1].max() - .85
+        flat = ~self.hard & (self.share > .5) & (self.start[:, 1] > edge)
+        self.start[flat, 1] = edge + .35 * (self.start[flat, 1] - edge)  # the tongue lies low, so the lower teeth show
+        self.poses()
+        for size in (1, .94, .88, .82, .76):
+            self.place(size)
+            if not self.measure()[0][1]:
+                break
+        for _ in range(2):
+            self.hide()
+            self.draw_back()
+        self.show()
+        self.poses()
+        self.through, self.shown = self.measure()
+
+    def show(self):
+        """An opening jaw draws the upper lip down over the teeth. Raise it just enough to show their edge."""
+        work, skin = self.work, self.work.skin
+        cu, wu, _, _ = work.rims["lips"]
+        jaw, close = (NAMES.index(n) for n in ("jawOpen", "mouthClose"))
+        front = self.hard & (self.share < .5) & (np.abs(self.co[:, 0] - self.start[:, 0].mean()) < .8)
+        front &= self.co[:, 2] > self.co[front, 2].max() - 1.2
+        lip = at(skin.co + work.move[jaw], cu, wu)[9:15, 1].mean()
+        lift = np.clip(self.co[front, 1].min() + .25 - lip, 0, .55)
+        mid, half = work.mouth["ends"].mean(0), np.ptp(work.mouth["ends"][:, 0]) / 2
+        near = np.linalg.norm(skin.co[:, None] - work.mouth["upper"][None], axis=2).min(1)
+        much = lift * np.exp(-(near / .9) ** 2) * np.clip(1 - ((skin.co[:, 0] - mid[0]) / half) ** 2, 0, 1) * (skin.lip == 1)
+        for k, sign in ((jaw, 1), (close, -1)):  # with both, the lips stay where they were
+            work.move[k][:, 1] += sign * much
+            work.move_all[k][:len(much), 1] += sign * much
+
+    def poses(self):
+        """The skin around the mouth and the turn of the jaw in every shape, and in some that go together."""
+        work, skin = self.work, self.work.skin
+        both = [{n: 1} for n in NAMES] + [{"jawOpen": 1, "mouthClose": 1}, {"jawOpen": .5, "mouthClose": .5}, {}]
+        both += [{"jawOpen": 1, n: 1} for n in ("mouthFunnel", "mouthPucker", "jawLeft", "jawRight", "mouthRollLower")]
+        both += [{n + "Left": 1, n + "Right": 1} for n in ("mouthSmile", "mouthPress", "mouthStretch", "mouthFrown", "mouthDimple")]
+        mid = work.mouth["lower"].mean(0)
+        tri = skin.tri[(np.abs(skin.co[skin.tri] - mid - [0, -2, 0]) < [12, 6, 14]).all((1, 2))]
+        shut = lambda pose: all(n in SHUT or n[:3] in ("bro", "eye") for n in pose) or "mouthClose" in pose
+        self.sets = []
+        for pose in both:
+            d = sum((v * work.move[NAMES.index(n)] for n, v in pose.items()), np.zeros_like(skin.co))
+            if pose and fold(d[tri]).max() < .02:
+                continue
+            x = skin.co + d
+            self.sets.append((" + ".join(pose) or "rest", pose, Surface(x, tri), shut(pose)))
+        # The outside of the face, as opposed to the inside of the mouth.
+        way, far = self.outward(skin.co)
+        face, hit = self.sets[-1][2].cast(self.axis(skin.co) + way * 25, -way)
+        front = skin.front(skin.co[:, 0], skin.co[:, 1])[1]
+        outer = ((np.abs(25 - hit - far) < .12) | (front - skin.co[:, 2] < .12)).astype(float)
+        for _ in range(4):  # bits of the inside that are seen through a slit do not count
+            outer = skin.net.mean(outer)
+        self.outer = outer > .5
+
+    def axis(self, p):
+        """The middle of the mouth at the height of each point."""
+        back = self.start[:, 2].max() - 4.6
+        return np.stack([np.full(len(p), self.start[:, 0].mean()), p[:, 1], np.minimum(p[:, 2], back)], 1)
+
+    def outward(self, p):
+        way = p - self.axis(p)
+        far = fold(way)
+        return way / np.maximum(far, 1e-6)[:, None], far
+
+    def posed(self, pose):
+        """The teeth in a pose: they only follow the jaw."""
+        co = self.co
+        d = np.zeros_like(co)
+        for n, v in pose.items():
+            turn_ = self.work.turns[NAMES.index(n)]
+            if turn_:
+                d += v * (co @ turn_[0].T + turn_[1] - co) * self.share[:, None]
+        return co + d
+
+    def place(self, size):
+        middle = np.r_[self.start[:, 0].mean(), self.work.mouth["lower"][8:16, 1].mean(), self.start[:, 2].max() - 4.6]
+        self.co = middle + (self.start - middle) * size
+        self.draw_back()
+
+    def draw_back(self):
+        """Draw the rows of teeth back wherever some shape would bring the outside of the face too close to them."""
+        middle = self.work.mouth["lower"][8:16, 1].mean()
+        for _ in range(3):
+            need = np.zeros(len(self.co))
+            for name, pose, skin, _ in self.sets:
+                p = self.posed(pose)
+                deep, way, far = self.under(p, skin)
+                need = np.maximum(need, .3 - deep)
+                if name == "rest":  # behind the lining of the lips too, where there is one
+                    face, hit = skin.cast(self.axis(p), way)
+                    n = normals(skin.co, skin.tris)[skin.tris[face]].mean(1)
+                    lining = (face >= 0) & ~self.outer[skin.tris[face]].any(1) & ((n * way).sum(1) < -.3)
+                    lining &= self.hard & (np.abs(p[:, 1] - middle) < .8) & (hit > 2)
+                    need = np.maximum(need, np.where(lining, np.minimum(far + .04 - hit, .6), 0))
+            if need.max() < .01:
+                break
+            some = np.nonzero(need > 0)[0]
+            soft = np.zeros(len(need))
+            for i in range(0, len(need), 500):  # one even bend for a whole row, so no tooth is dented
+                d = self.co[i:i + 500, None] - self.co[some][None]
+                soft[i:i + 500] = (need[some] * np.exp(-((d / [1.6, 1.3, 2.5]) ** 2).sum(2))).max(1)
+            way, far = self.outward(self.co)
+            self.co = self.co - way * np.minimum(soft, .5 * far)[:, None]
+
+    def under(self, p, skin):
+        """How deep points lie under the outside of the face (minus: they stick out), or inf where the mouth is open."""
+        way, far = self.outward(p)
+        deep = np.full(len(p), -np.inf)
+        for slip in SLIPS:
+            face, hit = skin.cast(self.axis(p) + way * 25 + slip, -way)
+            covered = (hit < 25) & self.outer[skin.tris[face]].all(1)  # further on is the other cheek
+            deep = np.maximum(deep, np.where(covered, 25 - hit - far, np.inf))
+        return np.where(far < .5, np.inf, deep), way, far  # next to the middle there is no outward
+
+    def white(self, p, skin, yaw):
+        """The teeth seen past the skin from one side, on a grid of .4 mm: the places, and how much each goes with the jaw."""
+        mid = (self.work.mouth["upper"].mean(0) + self.work.mouth["lower"].mean(0)) / 2
+        grid = np.stack([g.ravel() for g in np.meshgrid(np.arange(-3.6, 3.6, .04), np.arange(-1, 1, .04))], 1)
+        axes = tilt(np.eye(3), yaw, 0)
+        start = mid + grid @ axes[:2] + axes[2] * 9
+        teeth = Surface(p, self.tri[self.kind == 0])
+        face, far = teeth.cast(start, -axes[2])
+        hit = np.nonzero(face >= 0)[0]
+        for slip in SLIPS:
+            hit = hit[skin.cast(start[hit] + slip, -axes[2])[1] > far[hit]]
+        return start[hit] - axes[2] * far[hit, None], self.share[teeth.tris[face[hit], 0]]
+
+    def hide(self):
+        """Move teeth that show between shut lips up or down, with their neighbours, and leave the rest of the row alone."""
+        x, z = self.co[:, 0], self.co[:, 2]
+        for _ in range(12):
+            shift = np.zeros(len(self.co))
+            for _, pose, skin, shut in self.sets:
+                if shut and (not pose or min(n[:5] for n in pose) == "mouth"):
+                    p = self.posed(pose)
+                    for yaw in (0, 35, -35):
+                        spot, share = self.white(p, skin, yaw)
+                        for sign, own, row in ((1, share < .5, 1 - self.share), (-1, share > .5, self.share)):
+                            if own.sum() > 3:
+                                q = spot[own][::max(1, own.sum() // 40)] 
+                                near = np.exp(-((x[:, None] - q[:, 0]) / .8) ** 2 - ((z[:, None] - q[:, 2]) / 1.1) ** 2).max(1)
+                                step = sign * .07 * near * row
+                                shift = np.where(np.abs(step) > np.abs(shift), step, shift)
+            if not shift.any():
+                break
+            self.co[:, 1] += shift
+
+    def measure(self):
+        """Points of the teeth that stick out of the face, and square mm of white seen between shut lips: the worst pose of each."""
+        through, shown = ("", 0), ("", 0)
+        for name, pose, skin, shut in self.sets:
+            p = self.posed(pose)
+            bad = int((self.under(p, skin)[0] < 0).sum())
+            if bad > through[1]:
+                through = name, bad
+            if shut:
+                area = max(len(self.white(p, skin, yaw)[1]) for yaw in (0, 35, -35)) * .16
+                if area > shown[1]:
+                    shown = name, round(area, 1)
+        return through, shown
+
+    def add(self):
+        """Make them a mesh of the character: same place, same skeleton, held by the head bone."""
+        work, ch = self.work, self.work.ch
+        main = ch.objects[np.bincount(ch.part[work.index]).argmax()]
+        s, r, t = work.world
+        world = (self.co - t) @ r / s
+        m = np.linalg.inv(np.array(main.matrix_world))
+        tri = self.tri[:, ::-1] if np.linalg.det(m[:3, :3]) < 0 else self.tri
+        me = bpy.data.meshes.new("Teeth")
+        me.from_pydata((world @ m[:3, :3].T + m[:3, 3]).tolist(), [], tri.tolist())
+        for name, colour, rough in (TOOTH, GUM):
+            mat = bpy.data.materials.new(name)
+            mat.use_nodes = True
+            mat.diffuse_color = (*colour, 1)
+            shader = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+            shader.inputs["Base Color"].default_value = (*colour, 1)
+            shader.inputs["Roughness"].default_value = rough
+            me.materials.append(mat)
+        me.polygons.foreach_set("material_index", self.kind.astype("i4"))
+        me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
+        first = main.data.uv_layers.active
+        flat = np.stack([self.co[:, 0] + .3 * self.co[:, 2], self.co[:, 1] - .3 * self.co[:, 2]], 1) / 12 + .5
+        me.uv_layers.new(name=first.name if first else "UV").data.foreach_set("uv", flat[tri.ravel()].astype("f4").ravel())
+        o = bpy.data.objects.new("Teeth", me)
+        main.users_collection[0].objects.link(o)
+        o.parent, o.parent_type, o.parent_bone = main.parent, main.parent_type, main.parent_bone
+        o.matrix_parent_inverse = main.matrix_parent_inverse
+        o.matrix_basis = main.matrix_basis
+        rig = main.find_armature()
+        if rig:
+            o.vertex_groups.new(name=head_bone(work, main, rig)).add(list(range(len(world))), 1, "REPLACE")
+            o.modifiers.new("Armature", "ARMATURE").object = rig
+        bpy.context.view_layer.update()
+        for part in work.patches:  # a dark patch in place of a mouth would hide the new teeth: it steps back as the lips part
+            for n in OPENS:
+                work.move_all[NAMES.index(n), part, 2] -= 2
+        own = ch.add(o, world, self.tri)
+        moves = np.stack([self.posed({n: 1}) - self.co for n in NAMES]).astype("f4")
+        work.index_all, work.move_all = np.r_[work.index_all, own], np.concatenate([work.move_all, moves], 1)
+        work.roles["teeth, gums and tongue, new"] = len(own)
+        work.numbers["teeth through the skin, points"] = self.through[1]
+        work.numbers["teeth seen between shut lips, square mm"] = self.shown[1]
+        if self.through[1]:
+            work.notes.append(f"The new teeth show through the skin at {self.through[1]} points in {self.through[0]}. Look at that pose, "
+                              "or leave out --teeth.")
+        if self.shown[1] > 1:
+            work.notes.append(f"The new teeth can be seen a little between shut lips in {self.shown[0]}.")
+        self.main, self.object = main, o
+
+    def join(self):
+        """One mesh with the skin, so that a game engine makes one character of it. The skin's own points keep their numbers."""
+        bpy.ops.object.select_all(action="DESELECT")
+        for o in (self.object, self.main):
+            o.select_set(True)
+        bpy.context.view_layer.objects.active = self.main
+        bpy.ops.object.join()
+
+
+def head_bone(work, main, rig):
+    """The bone that carries the skull: the one called head, or else the one that holds most of the upper face."""
+    ch, skin = work.ch, work.skin
+    k = ch.objects.index(main)
+    upper = work.index[(skin.co[:, 1] > work.mouth["upper"][:, 1].mean() + 1) & (ch.part[work.index] == k)] - ch.first[k]
+    total = {}
+    for i in upper.tolist():
+        for g in main.data.vertices[i].groups:
+            name = main.vertex_groups[g.group].name
+            total[name] = total.get(name, 0) + g.weight
+    held = {n: w for n, w in total.items() if n in rig.data.bones}
+    called = [b.name for b in rig.data.bones if re.search(r"(^|[^a-z])head\d*$", b.name, re.I)]
+    return max(called or held or [rig.data.bones[0].name], key=lambda n: held.get(n, 0))
 
 
 # ---------------------------------------------------------------- pictures to judge by, and the files
@@ -1805,6 +2206,14 @@ def run(a):
             say("Open it in Blender, move the points onto the face, save, and run this again on that file.")
             return
         work = Work(ch, kit, world, marks, spread, kit_marks, fixed)
+        teeth = None
+        if a.teeth and work.teeth:
+            work.notes.append(f'The character already has teeth ("{work.teeth[0].split(" ")[0]}"), so none were added.')
+        elif a.teeth:
+            teeth = Teeth(work)
+            teeth.add()
+            studio.close()
+            studio = Studio.of(ch)
         work.check()
         say("Moving parts:", ", ".join(f"{k} ({v} points)" for k, v in work.roles.items()))
         for k, v in work.numbers.items():
@@ -1816,6 +2225,8 @@ def run(a):
         studio.close()
         studio = None
         face, made, kept = write_shapes(work, a.replace)
+        if teeth:
+            teeth.join()
         for rig, pose in was.items():
             rig.data.pose_position = pose
         if a.out:
@@ -1843,6 +2254,7 @@ def main():
     p.add_argument("input", nargs="?", help=".blend, .fbx, .glb or .vrm; leave out to use the file open in Blender")
     p.add_argument("--out", help="where to save the character: .fbx, .glb or .blend")
     p.add_argument("--kit", help="folder of ICT-FaceKit (default: ICT-FaceKit here or next to the character)")
+    p.add_argument("--teeth", action="store_true", help="also give an empty mouth teeth, gums and a tongue")
     p.add_argument("--sheet", help="save a labelled picture of the main expressions")
     p.add_argument("--sheet-all", help="save a labelled picture of all 51 shapes")
     p.add_argument("--clay", action="store_true", help="draw the pictures in one plain colour")

@@ -1,5 +1,5 @@
 ICT-FaceKit (https://github.com/USC-ICT/ICT-FaceKit)
-Used only for the optional test head made by Tools/Face/make_head.py and for the face shapes that Tools/Face/add_shapes.py adds to a character.
+Used only for the optional test head made by Tools/Face/make_head.py and for the face shapes and teeth that Tools/Face/add_shapes.py adds to a character.
 
 MIT License
 
