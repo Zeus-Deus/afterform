@@ -10,6 +10,8 @@ if [[ -e $D || -e $L ]]; then
    exit 2
 fi
 [[ -x $src/Afterform/Binaries/Linux/Afterform-Linux-Shipping ]]
+# Scanning the outer archive alone misses settings inside compressed engine packages.
+python3 -IB Tests/test_shipping_config.py "$src"
 mkdir -p "$D/Plugins" "$L"
 cp -a --reflink=auto Config Content Source SourceArt Tools Afterform.uproject "$D/"
 for module in Afterform{Core,Cloth,Hair,Environment,Interaction,Dynamics,Extensions,Motion,Face}; do

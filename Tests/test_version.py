@@ -8,6 +8,15 @@ version = "0.11.0"
 assert ("ProjectVersion=" + version) in (root / "Config/DefaultGame.ini").read_text(), (
     "Project version does not match the reviewed kit"
 )
+# UE stages engine plugin settings even when none of their cloud tools are used.
+settings = (root / "Config/DefaultGame.ini").read_text().split("[/Script/UnrealEd.ProjectPackagingSettings]", 1)[1]
+packaging = settings.split("\n[", 1)[0].splitlines()
+for section in ("/Script/MetaHumanSDKEditor.MetaHumanCloudServicesSettings",
+                "/Script/MetaHumanSDKEditor.MetaHumanSDKSettings", "StudioTelemetry.Provider.Horde"):
+    if "+IniSectionDenylist=" + section not in packaging:
+        raise SystemExit("Missing editor service packaging filter: " + section)
+if 'Tests/test_shipping_config.py "$src"' not in (root / "Tools/Release/stage.sh").read_text():
+    raise SystemExit("The release must check the cooked player configuration")
 meta = json.loads((root / "Plugins/AfterformDynamics/AfterformDynamics.uplugin").read_bytes())
 assert meta["VersionName"] == version and meta["Version"] == 7
 for path in ("Docs/Manual.md", "Tools/Release/READ-ME.txt", "Tools/Release/Inspector.html.in"):
