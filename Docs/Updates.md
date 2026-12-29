@@ -1,6 +1,6 @@
 # Updating a managed Unreal project
 
-For the browser SDK, use the new [release](https://github.com/Zeus-Deus/afterform/releases/tag/v0.11.0) package URL or replace the entire extracted `Afterform-Web/` folder. Rebuild, refresh any offline caches and keep the previous lockfile or folder for rollback. For C++20, replace the `Afterform-Portable/` folder and recompile. Neither uses the Unreal installer.
+For the browser SDK, download the new [release](https://github.com/Zeus-Deus/afterform/releases/tag/v0.11.0) tarball and run `npm install ./vendor/Afterform-0.11.0-Web.tgz` from your game after saving it in `vendor/`. Keep the tarball with `package.json` and the lockfile. For a manual install, replace the entire extracted `Afterform-Web/` folder. Rebuild, refresh offline caches and keep the previous files for rollback. For C++20, replace the `Afterform-Portable/` folder and recompile. Neither uses the Unreal installer.
 
 Use a **fresh, trusted, complete plugin kit** outside the game. Keep project code in `Source/` or a separate [provider plugin](Extensions.md), not in the stock modules. Back up the project **including `Saved/AfterformInstall/`**; Unreal cleanups and source control often omit `Saved`.
 

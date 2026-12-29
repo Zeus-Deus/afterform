@@ -6,13 +6,18 @@ The character, cloth and water simulation runs on the player's device. No Unreal
 
 **Try a game first:** download [Tidewalk.html](https://github.com/Zeus-Deus/afterform/releases/download/v0.11.0/Tidewalk.html), open it in a current WebGL 2 browser and hold →. The scarf, hair, face, body and wakes are live. This single-file game is separate from the SDK; no character is installed into your project.
 
-If you use npm, this installs the release directly from GitHub:
+**With npm:** save [Afterform-0.11.0-Web.tgz](https://github.com/Zeus-Deus/afterform/releases/download/v0.11.0/Afterform-0.11.0-Web.tgz) in your game's `vendor/` folder. Verify the file against the [release checksums](https://github.com/Zeus-Deus/afterform/releases/download/v0.11.0/SHA256SUMS). From the project root, with Node 22 or newer:
 
 ```sh
-npm install https://github.com/Zeus-Deus/afterform/releases/download/v0.11.0/Afterform-0.11.0-Web.tgz
+npm install ./vendor/Afterform-0.11.0-Web.tgz
+node node_modules/afterform/Quickstart.mjs
 ```
 
-Then use `import {createMotion} from 'afterform'` in your bundler. For a first check, run `node node_modules/afterform/Quickstart.mjs`. The ZIP contains the exact same files. No package manager? Follow the manual steps below.
+Expect 120 ticks and four landings. Use `import {createMotion} from 'afterform'` in your bundler. Keep the tarball at the same relative path alongside `package.json` and the lockfile, including on build machines.
+
+**Seeing `EALLOWREMOTE`?** npm 12 blocks direct tarball URLs by default. Use the downloaded file as above. No change to your npm security settings is needed.
+
+**Without npm:** the ZIP contains the same files.
 
 1. Download [Web.zip](https://github.com/Zeus-Deus/afterform/releases/download/v0.11.0/Afterform-0.11.0-Web.zip) and extract `Afterform-Web/`. The `Web/` source tree is not a prebuilt package. For a first check, run `node Quickstart.mjs` with Node 22+. It walks a character through shallow water and reports landings, body motion and foam. Open **Station.html**, **Ballast.html** and **Keel.html** directly for interactive water examples; they work offline.
 2. In your game, copy the folder to `vendor/afterform` and import from `./vendor/afterform/Afterform.mjs`. Or use `npm install ./vendor/afterform` and import `afterform` from your bundler. This is a local package, **not** a package to find by name on an online registry.
@@ -57,7 +62,7 @@ The modules allocate independent state on creation. Load only what you use, reus
 
 ## Updating
 
-Keep project code outside the kit. Verify the release checksum, then `sha256sum --strict -c SHA256SUMS` inside the extracted folder. For npm, install the new versioned URL and commit the updated lockfile. For manual installs, replace the old folder as a unit, rebuild your bundle and invalidate old cached modules together. Keep the prior folder for rollback. The original `AfterformWater.mjs` API still works. No plugin installer or Unreal rebuild is involved for the web. To remove an npm install, remove the imports and run `npm uninstall afterform`.
+Keep project code outside the kit. Verify the release checksum. For npm, save the new versioned tarball alongside the old one and run `npm install` with the new file path. Keep the updated `package.json`, lockfile and tarball together. For manual installs, verify `sha256sum --strict -c SHA256SUMS` inside the extracted folder and replace the old folder as a unit. Either way, rebuild the bundle and refresh offline caches. Keep the previous files for rollback. The original `AfterformWater.mjs` API still works. No plugin installer or Unreal rebuild is involved. To remove an npm install, remove the imports and run `npm uninstall afterform`.
 
 The third-party notices below cover those components, not Afterform’s own code. No separate open-source licence for Afterform is included. Check permission before redistributing it.
 

@@ -8,11 +8,16 @@ Water, cloth, hair, contact and character motion for **browser games**, **Unreal
 
 [Download Tidewalk](https://github.com/Zeus-Deus/afterform/releases/download/v0.11.0/Tidewalk.html), open it offline in a WebGL 2 browser and hold **→**. Try **Splash** or **Portrait**.
 
+Save [Afterform-0.11.0-Web.tgz](https://github.com/Zeus-Deus/afterform/releases/download/v0.11.0/Afterform-0.11.0-Web.tgz) in your game's `vendor/` folder. Check [SHA256SUMS](https://github.com/Zeus-Deus/afterform/releases/download/v0.11.0/SHA256SUMS). npm 12 blocks direct tarball URLs by default.
+
 ```sh
-npm install https://github.com/Zeus-Deus/afterform/releases/download/v0.11.0/Afterform-0.11.0-Web.tgz
+npm install ./vendor/Afterform-0.11.0-Web.tgz
+node node_modules/afterform/Quickstart.mjs
 ```
 
-Run `node node_modules/afterform/Quickstart.mjs` for a simulation check. [JavaScript, TypeScript and manual installs](Web/README.md) · [First-person footsteps](Web/Steps/Guide.md) · [Three.js](Web/Three/Guide.md) · [Build from source](Tools/Web/README.md)
+Expect 120 ticks and four landings. Keep the tarball with your package files for reinstalls.
+
+[JavaScript, TypeScript and manual installs](Web/README.md) · [First-person footsteps](Web/Steps/Guide.md) · [Three.js](Web/Three/Guide.md) · [Build from source](Tools/Web/README.md)
 
 ## Unreal Engine 5.9
 
