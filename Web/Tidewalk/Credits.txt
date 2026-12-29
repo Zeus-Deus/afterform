@@ -1,0 +1,10 @@
+Tidewalk · Afterform browser example
+
+This standalone sample uses Three.js and its GLTFLoader (MIT, licence below).
+Mira is an original, fictional adult athlete made with standard MakeHuman / MPFB assets (CC0), an Afterform rig, clothing, maps and hair. Speech shapes and teeth were fitted with the optional Afterform tool using ICT-FaceKit, © 2020 USC Institute for Creative Technologies (MIT, licence below). The original dataset and training recordings are not part of this download.
+
+Background derived from Shudu Lake, Poly Haven, CC0: https://polyhaven.com/a/shudu_lake
+
+The supplied player has no voice recordings. Any speech clip you choose is decoded locally and does not leave your browser. The game makes no network requests.
+
+The following credits and licences accompany the renderer, transferred face shapes, modified movement and speech data and Wasm runtime. More details in the source repository's Docs/Credits.md.

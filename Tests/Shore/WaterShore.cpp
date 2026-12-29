@@ -54,7 +54,8 @@ int main()
     // orientations and the very same face as an exclusive domain bound.
     for (bool vertical : {false, true})
     {
-        auto at = [&](float cm) { return query(shore, vertical ? Point{5, cm, -10} : Point{cm, 5, -10}, 0); };
+        auto at = [&](float axisCm)
+        { return query(shore, vertical ? Point{5, axisCm, -10} : Point{axisCm, 5, -10}, 0); };
         for (int n : {4, 3})
         {
             assert(patch.reset({vertical ? 1 : n, vertical ? n : 1, .1}));

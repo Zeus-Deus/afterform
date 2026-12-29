@@ -31,7 +31,7 @@ struct HandShape
     float tuck = 0;     // 1 lays the thumb alongside the index finger
     float gather = 0;   // 0 fingers fanned as in the bind pose, 1 side by side
 };
-struct Hand
+struct RiggedHand
 {
     HandRig rig;
     HandShape shape, goal;
@@ -277,4 +277,10 @@ private:
         }
     }
 };
+// Legacy spelling for callers that use this module alone. When both are present use
+// RiggedHand for joints and PressureHand for collision samples, in either include order.
+inline namespace MotionNames
+{
+using Hand = RiggedHand;
+}
 } // namespace af

@@ -12,7 +12,7 @@ inline float pressureKernel(float dSquared, float radius)
     float q = dSquared / (radius * radius);
     return (4 * q - 1) * (1 - q) * (1 - q);
 }
-struct Hand
+struct PressureHand
 {
     ContactFrame tips;
     void fan(Point centre, Point normal, Point across, float open)
@@ -38,4 +38,10 @@ struct Hand
         return normal * (depth * std::clamp(net, -1.f, .48f));
     }
 };
+// Legacy spelling for callers that use this module alone. When both are present use
+// RiggedHand for joints and PressureHand for collision samples, in either include order.
+inline namespace InteractionNames
+{
+using Hand = PressureHand;
+}
 } // namespace af

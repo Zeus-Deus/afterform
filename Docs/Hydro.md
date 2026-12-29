@@ -1,4 +1,4 @@
-# Afterform water · 0.10.0
+# Afterform water · 0.11.0
 
 The game supplies the surface or uses a built-in model. A reader asks **where is the water, how deep is it, and how is it moving?** Gameplay, wetness, buoyancy and your renderer can all read that answer without advancing it. The sample art is not a dependency. The earlier `UAfterformWaterComponent` and `af::Wake` are still available.
 
@@ -93,13 +93,15 @@ A positive final argument estimates the normal from four neighbouring heights at
 
 ## Water in a web game
 
+For characters and water together, use the [full Web SDK](https://github.com/Zeus-Deus/afterform/tree/v0.11.0/Web) from the release. The command here builds just the original Shoal water example.
+
 Use the source project or plugin kit. With Python 3.11+ and **WASI SDK 35**, run:
 
 ```sh
 python3 Tools/Water/build_web.py --sdk /path/to/wasi-sdk --out Saved/Water/Web --bundle
 ```
 
-`--bundle` also makes a standalone web ZIP with the examples, module, raw Wasm, runtime notices and checksums. Extract it and run `node Example.mjs` with Node 22+ to try two bodies on one game-owned clock. The browser examples need neither Node nor Unreal.
+`--bundle` also makes a standalone water-only ZIP (`-Water.zip`) with the examples, module, raw Wasm, runtime notices and checksums. Extract it and run `node Example.mjs` with Node 22+ to try two bodies on one game-owned clock. The browser examples need neither Node nor Unreal.
 
 Open `Station.html` for a plan view, or `Ballast.html` to lift, sink and refloat a buoy. Each file runs offline by itself.
 

@@ -1,6 +1,6 @@
 # Afterform · User guide
 
-**Unreal Engine 5.9 · Linux x86-64 · 0.10.0**
+**Unreal Engine 5.9 · Linux x86-64 · 0.11.0**
 
 **Shoal.** Press **F7** or use `bash Play.sh --shoal` for the live [coastal simulation](Hydro.md). Click or drag over the water. Right-drag looks around, the wheel zooms, **V** changes lens, **Space** pauses, **F5** advances one water tick, **B** resets to still water or swell, **Enter** drops an impact and **F2** restarts at a different detail level. **M** restarts with or without the float. **L** changes the light. **H** hides the controls, **P** takes a clean photo. **Esc** returns to the lab. [Six lenses and film export](Shoal.md).
 
@@ -14,7 +14,7 @@ Move two fictional adult athletes, change their proportions and clothing, and te
 
 [Mouse and keyboard reference](Images/Afterform-Controls.jpg) · [Scrub the rebound](Rebound.html) · [Compare two recorded pushes](Start.html#repeat) · [Outfits and lighting](Start.html#studio)
 
-For the packaged application extract all of `Afterform-0.10.0-Linux.zip`. In the extracted `Afterform-Linux` folder:
+For the packaged application extract all of `Afterform-0.11.0-Linux.zip`. In the extracted `Afterform-Linux` folder:
 
 ```bash
 bash Play.sh                    # windowed

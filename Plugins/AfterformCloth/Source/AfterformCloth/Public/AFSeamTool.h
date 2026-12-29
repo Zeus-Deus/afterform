@@ -19,9 +19,21 @@ inline int pullApart(const Weave& cloth, unsigned first, Point axis, float spanC
     const auto& B = cloth.anchor[b];
     if (A.pin >= .999f && B.pin >= .999f)
         return -1;
-    Point delta = axis.unit({0, 1, 0}) * (spanCm * .5f);
-    step.grab = {int(a), A.guide + A.normal * liftCm - delta, .92f};
-    step.secondary = {int(b), B.guide + B.normal * liftCm + delta, .92f};
+    // Span is the total target gap, independent of authored guide spacing.
+    // Lift translates the pair only when neither side fixes the pivot.
+    const Point gap = axis.unit({0, 1, 0}) * spanCm;
+    Point start;
+    if (A.pin >= .999f)
+        start = A.guide;
+    else if (B.pin >= .999f)
+        start = B.guide - gap;
+    else
+    {
+        const Point normal = (A.normal + B.normal).unit(A.normal);
+        start = mix(A.guide, B.guide, .5f) + normal * liftCm - gap * .5f;
+    }
+    step.grab = {int(a), start, .92f};
+    step.secondary = {int(b), start + gap, .92f};
     return int(next);
 }
 } // namespace af

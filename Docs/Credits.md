@@ -2,6 +2,10 @@
 
 Afterform is an original Unreal Engine animation study. Mira and Theo are fictional adult athletes. The proportions, graphic identity, fitted athletic patterns, interaction and demonstration code were built for this project. The visual starting point was RESB’s public [temporally informed tissue demonstration](https://x.com/Ubaste_the_cat/status/2133129936957481287). No footage, model weights, training data or assets from that demonstration ship with this project.
 
+## Browser game
+
+Tidewalk uses the dressed Mira mesh and adapted maps below, the Shudu Lake panorama and the same motion and speech weights. The optional shape-transfer tool fitted the face and teeth using ICT-FaceKit. The game embeds the Three.js renderer and GLTFLoader (MIT), the ICT-FaceKit notice, the model credits and Wasm runtime notices under **? → Artwork, models and licences**. The Web SDK itself contains neither the character nor Three.js. It runs locally and does not include speech recordings.
+
 ## Character artwork
 
 - Character bases and accessory sources: [MakeHuman](https://www.makehumancommunity.org/) / [MPFB](https://static.makehumancommunity.org/mpfb.html), standard CC0 assets. Included assets are derived, dressed game meshes, not a copy of the add-on. The authored rigs and clothing share a fitted surface. Eyes high-poly, eyebrow006 / eyebrow010, eyelashes02 / eyelashes01, ponytail01 / short02 and shoes05 were adapted from the standard packs. Hair, eyebrow, skin and eye maps have been altered for this project.

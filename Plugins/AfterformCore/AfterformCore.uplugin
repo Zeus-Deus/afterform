@@ -1,7 +1,7 @@
 {
   "FileVersion": 3,
   "Version": 2,
-  "VersionName": "0.10.0",
+  "VersionName": "0.11.0",
   "FriendlyName": "Afterform Core",
   "Description": "Optional character physics budgets, shared contacts and scheduling.",
   "Category": "Animation",

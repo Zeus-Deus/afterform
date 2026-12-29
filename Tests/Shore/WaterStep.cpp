@@ -66,6 +66,43 @@ int main()
     poses[0].current = {};
     step.id = 0;
     assert(owner.advance(p, project, step));
+    // A high-precision host samples the original path, never a fraction reconstructed
+    // from a rounded timestamp or a rounded centimetre point. Teleports make no reads.
+    {
+        StepOwner pathOwner;
+        WakePatch water;
+        const bool bound = water.configure({}, {}, {41, 480, 32});
+        assert(bound);
+        const Motion moves[] = {{{400, 0, 0}, {}}, {{51, 0, 0}, {59, 0, 20}}};
+        WaterStep path{};
+        path.id = 7;
+        path.dt = 1.f / 60;
+        path.motions = moves;
+        path.motionCount = 2;
+        path.impacts = &splash;
+        path.impactCount = 1;
+        unsigned reads = 0, impacts = 0;
+        bool missing = true;
+        auto along = [&](unsigned index, double u, Point q, double time)
+        {
+            assert(index == 1);
+            ++reads;
+            if (u == .25 && missing)
+                return Sample{};
+            return project(q, time);
+        };
+        auto impact = [&](unsigned index, Point q, double time)
+        {
+            assert(index == 0);
+            ++impacts;
+            return project(q, time);
+        };
+        const bool refused = !pathOwner.advancePaths(water, path, along, impact);
+        assert(refused && reads == 3 && impacts == 1 && pathOwner.time() == 0 && !water.active());
+        missing = false;
+        const bool retried = pathOwner.advancePaths(water, path, along, impact);
+        assert(retried && reads == 6 && impacts == 2 && pathOwner.time() == path.dt && water.active());
+    }
     // A custom backend may accept any stride. The common contact clock must still reject
     // invalid steps before sampling, following or changing a game-owned object.
     struct Permissive : WakePatch

@@ -48,7 +48,7 @@ def main():
         help="Output folder; replaces both pages, AfterformWater.mjs, its types and station.wasm",
     )
     parser.add_argument(
-        "--bundle", action="store_true", help="Also write Afterform-<version>-Web.zip in --out"
+        "--bundle", action="store_true", help="Also write Afterform-<version>-Water.zip in --out"
     )
     args = parser.parse_args()
     if not args.sdk or not (args.sdk / "bin/clang++").is_file():
@@ -61,7 +61,7 @@ def main():
         version = json.loads(descriptor.read_bytes())["VersionName"]
         if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
             parser.error("Invalid water plugin version")
-        names.append(f"Afterform-{version}-Web.zip")
+        names.append(f"Afterform-{version}-Water.zip")
     for name in names:
         output = out / name
         if output.is_symlink() or (output.exists() and not output.is_file()):

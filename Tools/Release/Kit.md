@@ -1,4 +1,4 @@
-# Afterform 0.10.0 · Unreal Engine 5.9
+# Afterform 0.11.0 · Unreal Engine 5.9
 
 This is the **source plugin kit**, not the Waterline player. It includes an editable two-bone garment under `Examples/`, its exported surface and UV data, and no demo maps, actors or precompiled binaries.
 

@@ -27,7 +27,7 @@ documents = {"Example.mjs", "README.md", "WaterRuntime.txt"}
 version = json.loads((root / "Plugins/AfterformEnvironment/AfterformEnvironment.uplugin").read_bytes())[
     "VersionName"
 ]
-name = f"Afterform-{version}-Web.zip"
+name = f"Afterform-{version}-Water.zip"
 
 
 def build(dest, *, ok=True):

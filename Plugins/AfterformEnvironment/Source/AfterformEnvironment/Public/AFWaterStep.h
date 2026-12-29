@@ -47,6 +47,15 @@ public:
     }
     template <class Backend, class Source> bool advance(Backend& backend, Source&& source, const WaterStep& batch)
     {
+        auto along = [&](unsigned, double, Point p, double t) { return source(p, t); };
+        auto at = [&](unsigned, Point p, double t) { return source(p, t); };
+        return advancePaths(backend, batch, along, at);
+    }
+    // Same transaction, with source indices and a path fraction for high-precision hosts.
+    // A teleported motion is skipped. Never infer the input index from the number of reads.
+    template <class Backend, class Along, class At>
+    bool advancePaths(Backend& backend, const WaterStep& batch, Along&& along, At&& at)
+    {
         const double next = elapsed + batch.dt;
         if (dispatching || !(next > elapsed))
             return false;
@@ -58,9 +67,9 @@ public:
             || (batch.impactCount && !batch.impacts))
             return false;
         bool available = true;
-        auto fetch = [&](Point point, double t)
+        auto fetch = [&](auto&& sampler, Point point, double t)
         {
-            const Sample s = query(source, point, t);
+            const Sample s = query(sampler, point, t);
             available &= s.known();
             return s;
         };
@@ -71,8 +80,10 @@ public:
             if (!(m.previous.finite() && m.current.finite() && m.radiusXCm > 0 && m.radiusXCm <= 1.e5f
                   && m.radiusYCm > 0 && m.radiusYCm <= 1.e5f))
                 return false;
-            hits[i] =
-                contact(fetch, m.previous, m.current, m.radiusXCm, m.radiusYCm, next, batch.dt, batch.teleportCm);
+            auto read = [&](detail::PathFraction u, Point p, double t)
+            { return fetch([&](Point q, double time) { return along(i, u, q, time); }, p, t); };
+            hits[i] = detail::contactAlong(read, m.previous, m.current, m.radiusXCm, m.radiusYCm, next, batch.dt,
+                                           batch.teleportCm);
         }
         std::array<bool, MaxInputs> wet;
         for (unsigned i = 0; i < batch.impactCount; ++i)
@@ -80,7 +91,8 @@ public:
             const auto& m = batch.impacts[i];
             if (!(std::isfinite(m.strength) && m.radiusCm > 0 && m.radiusCm <= 1.e5f && m.point.finite()))
                 return false;
-            wet[i] = fetch(m.point, next).hasSurface();
+            auto read = [&](Point p, double t) { return at(i, p, t); };
+            wet[i] = fetch(read, m.point, next).hasSurface();
         }
         if (!available || !backend.follow(batch.follow))
             return false;

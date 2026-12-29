@@ -1,4 +1,6 @@
-# Updating a managed project
+# Updating a managed Unreal project
+
+For the browser SDK, use the new [release](https://github.com/Zeus-Deus/afterform/releases/tag/v0.11.0) package URL or replace the entire extracted `Afterform-Web/` folder. Rebuild, refresh any offline caches and keep the previous lockfile or folder for rollback. For C++20, replace the `Afterform-Portable/` folder and recompile. Neither uses the Unreal installer.
 
 Use a **fresh, trusted, complete plugin kit** outside the game. Keep project code in `Source/` or a separate [provider plugin](Extensions.md), not in the stock modules. Back up the project **including `Saved/AfterformInstall/`**; Unreal cleanups and source control often omit `Saved`.
 
@@ -21,6 +23,10 @@ For automation, `--status --json` reports installed and kit versions, managed pl
 - `migration_required` means a newer kit is available but a legacy callback was detected. Never auto-acknowledge a migration.
 - `blocked` includes a reason and exits nonzero.
 
+## Including both native hand headers
+
+When both `AFPressure.h` and `AFHand.h` are visible, write `af::PressureHand` for contact pads and `af::RiggedHand` for finger joints. The old `af::Hand` remains available with either header alone. Blueprint functions are unchanged.
+
 ## Older providers
 
 The official v0.7.0 release did not include `AfterformExtensions`. Public v0.8 already uses the current two-phase API. If you built a provider against an early development tree, replace its `bool AdvanceAfterformExtension_Implementation(float Seconds)` override with:
@@ -36,7 +42,7 @@ A detected old callback blocks applying an update unless you deliberately pass `
 
 ## Testing a release
 
-Run `python3 Tests/Shore/test_update_layers.py` for local fault and rollback checks. To replay a real version change, run `python3 Tests/Shore/test_update_release.py /path/to/Afterform-0.9.0-Plugins.zip` from the new kit. The optional test accepts only the checksum-pinned original 0.7.0, 0.8.0 and 0.9.0 plugin archives. It runs their original installers **on temporary projects only**, adds a local plugin and edits the descriptor, then checks the new updater and exact rollback. No game path or download is needed.
+Run `python3 Tests/Shore/test_update_layers.py` for local fault and rollback checks. To replay a real version change, run `python3 Tests/Shore/test_update_release.py /path/to/Afterform-0.10.0-Plugins.zip` from the new kit. The optional test accepts only the checksum-pinned original 0.7.0, 0.8.0, 0.9.0 and 0.10.0 plugin archives. It runs their original installers **on temporary projects only**, adds a local plugin and edits the descriptor, then checks the new updater and exact rollback. No game path or download is needed.
 
 ## Recovery
 

@@ -18,6 +18,29 @@ int main(int argc, char** argv)
     path.bind(w);
     Drawcord tie;
     assert(tie.reset(w, path, 3));
+    // Pinned eyelets have a new pose before Weave::advance updates its positions.
+    {
+        auto pinned = w;
+        auto grip = tie;
+        const auto vertex = pinned.stitches[grip.row].a;
+        pinned.anchor[vertex].pin = 1.f;
+        pinned.seam.releaseCm = 1.f;
+        Point target = grip.tails[0].end();
+        const bool held = grip.hold(pinned, path, 0, target);
+        assert(held);
+        Point move{1.5f, 0, 0};
+        for (auto& node : pinned.anchor)
+        {
+            node.guide += move;
+            node.skin += move;
+        }
+        grip.hold(pinned, path, 0, target + move);
+        grip.load(pinned, path, s);
+        assert(grip.travel < .0001f && grip.tension < .0001f && pinned.seam.engaged() == 19);
+        grip.hold(pinned, path, 0, target + move * 2.f);
+        grip.load(pinned, path, s);
+        assert(grip.travel > 1.f && pinned.seam.engaged() == 0);
+    }
     auto tick = [&](int n)
     {
         for (int i = 0; i < n; ++i)

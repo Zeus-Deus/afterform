@@ -10,13 +10,13 @@ if not __debug__:
     raise SystemExit("Assertions must be enabled")
 
 root = Path(__file__).resolve().parents[2]
-assert "ProjectVersion=0.10.0" in (root / "Config/DefaultGame.ini").read_text()
+assert "ProjectVersion=0.11.0" in (root / "Config/DefaultGame.ini").read_text()
 modules = ["Afterform" + k for k in ("Core", "Dynamics", "Hair", "Cloth", "Interaction", "Environment", "Extensions", "Motion", "Face")]
 for key in modules:
     p = root / "Plugins" / key
     d = json.loads((p / (key + ".uplugin")).read_text())
-    assert d["VersionName"] == "0.10.0", key
-assert "0.10.0" in (root / "Tools/Release/READ-ME.txt").read_text()
+    assert d["VersionName"] == "0.11.0", key
+assert "0.11.0" in (root / "Tools/Release/READ-ME.txt").read_text()
 assert "--waterline" in (root / "Tools/Release/Play.sh").read_text()
 assert "AfterformCloth" in (root / "README.md").read_text()
 assert len((root / "README.md").read_text().split()) < 260
@@ -25,6 +25,12 @@ assert all(
 )
 if len(sys.argv) > 1:
     with zipfile.ZipFile(sys.argv[1]) as z:
+        # Check raw ZIP names before path libraries collapse slashes or dot components.
+        for member in z.namelist():
+            parts = member.removesuffix("/").split("/")
+            assert not ({"", ".", ".."} & set(parts)) and "\\" not in member and ":" not in member, (
+                "Non-canonical archive member", member
+            )
         names = [Path(n) for n in z.namelist()]
         assert len(set(names)) == len(names)
         files = {x.relative_to("Afterform-Kit").as_posix() for x in names}
@@ -41,6 +47,8 @@ if len(sys.argv) > 1:
         assert json.loads(z.read("Afterform-Kit/" + index)) == inventory, "Kit SHA256 inventory mismatch"
         for key in modules:
             folder = "Plugins/" + key + "/"
+            archive = json.loads(z.read("Afterform-Kit/" + folder + key + ".uplugin"))
+            assert archive["VersionName"] == "0.11.0", ("Version mismatch", key)
             assert {folder + key + ".uplugin", folder + "Source/" + key + "/" + key + ".Build.cs"} <= files, (
                 key
             )
@@ -147,4 +155,4 @@ if len(sys.argv) > 1:
                 assert not differences, ("Rebuilt kit content changed", differences)
             assert Path(sys.argv[1]).read_bytes() == Path(sys.argv[2]).read_bytes(), "Kit ZIP changed"
             print("PASS kit reproduced byte for byte from the extracted source")
-print("PASS release identity, all seven runtime modules and short setup guide")
+print("PASS release identity, all nine runtime modules and short setup guide")

@@ -5,7 +5,7 @@ TArray<FAfterformCollider> UAfterformTouchLibrary::FingerContacts(FVector Centre
                                                                   float Spread)
 {
     TArray<FAfterformCollider> Points;
-    af::Hand Hand;
+    af::PressureHand Hand;
     Hand.fan(af::point(Centre), af::point(Outward), af::point(Across), Spread);
     for (auto& Tip : Hand.tips)
     {
@@ -25,7 +25,7 @@ FVector UAfterformTouchLibrary::PressureOffset(const TArray<FAfterformCollider>&
     for (const auto& Finger : Fingers)
         if (Finger.Start.ContainsNaN() || Finger.End.ContainsNaN() || !FMath::IsFinite(Finger.RadiusCm))
             return FVector::ZeroVector;
-    af::Hand H;
+    af::PressureHand H;
     H.tips = af::fromWorld(Fingers);
     return af::vector(H.sample(af::point(Position), af::point(Normal.GetSafeNormal()), DepthCm));
 }

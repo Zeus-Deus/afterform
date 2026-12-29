@@ -109,7 +109,7 @@ struct FShoreLab
     TArray<FTransform3f> Bones;
     FVector AtJoint(int Id) const;
     af::ContactFrame BodyShapes;
-    af::Hand Fingers;
+    af::PressureHand Fingers;
     int Crack = -1;
     af::Point LatchPoint{}, Thumb{}, SlideFrom{}, Goal{};
     af::WaterState HairFilm, BodyFilm;

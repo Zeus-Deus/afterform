@@ -1,5 +1,6 @@
 """Freshly extracted archives only. No studio build cache, capture state, usernames or dev paths."""
 
+import json
 import os
 import stat
 import sys
@@ -13,9 +14,9 @@ src = Path(sys.argv[1])
 assert src.is_file(), f"No deliverable at {src}"
 print(src.name, src.stat().st_size)
 roots = {
-    "Afterform-0.10.0-Linux.zip": "Afterform-Linux",
-    "Afterform-0.10.0-UE59-source.zip": "Afterform",
-    "Afterform-0.10.0-Plugins.zip": "Afterform-Kit",
+    "Afterform-0.11.0-Linux.zip": "Afterform-Linux",
+    "Afterform-0.11.0-UE59-source.zip": "Afterform",
+    "Afterform-0.11.0-Plugins.zip": "Afterform-Kit",
     "Afterform-0.8.0-Linux.zip": "Afterform-Linux",
     "Afterform-0.8.0-UE59-source.zip": "Afterform",
     "Afterform-0.8.0-Plugins.zip": "Afterform-Kit",
@@ -27,9 +28,23 @@ name = roots[src.name]
 with zipfile.ZipFile(src) as z:
     names = z.namelist()
     assert len(names) == len(set(names))
-    assert not any(x.startswith("/") or ".." in Path(x).parts for x in names)
+    # Check raw ZIP names before path libraries collapse slashes or dot components.
+    for member in names:
+        parts = member.removesuffix("/").split("/")
+        assert not ({"", ".", ".."} & set(parts)) and "\\" not in member and ":" not in member, (
+            "Non-canonical archive member", member
+        )
     files = {x[len(name) + 1 :] for x in names if not x.endswith("/")}
     assert all(x.startswith(name + "/") for x in names)
+    if src.name.startswith("Afterform-0.11.0-") and name in ("Afterform", "Afterform-Kit"):
+        version = src.name.split("-")[1]
+        for plugin in (p for p in files if p.startswith("Plugins/") and p.endswith(".uplugin")):
+            actual = json.loads(z.read(f"{name}/{plugin}"))["VersionName"]
+            assert actual == version, ("Version mismatch", plugin, actual, version)
+        if name == "Afterform":
+            config = z.read("Afterform/Config/DefaultGame.ini").decode("utf-8-sig")
+            versions = [line.strip() for line in config.splitlines() if line.strip().startswith("ProjectVersion=")]
+            assert versions == [f"ProjectVersion={version}"], ("Version mismatch", "DefaultGame.ini")
     for i in z.infolist():
         if i.is_dir():
             continue
@@ -230,12 +245,17 @@ with zipfile.ZipFile(src) as z:
             "Source/AfterformDynamics/Private/AfterformComponent.cpp",
         ]
         assert all(not x.startswith(("Content/", "Binaries/", "Intermediate/")) for x in files)
-    if src.name.startswith("Afterform-0.10.0-"):
+    if src.name.startswith("Afterform-0.11.0-"):
         if name == "Afterform-Linux":
             required += ["Film.py", "Shoal.md"]
         if name == "Afterform-Kit":
             required += ["Plugins/Afterform-SHA256.json"]
         if name == "Afterform":
+            required += ["Web/README.md", "Web/Bridge.h", "Web/Runtime.js", "Web/Allocate.cpp",
+                         "Web/Steps/AfterformSteps.mjs", "Web/Three/AfterformThree.mjs", "Web/Render/AfterformRender.mjs",
+                         "Web/Tidewalk/Game.mjs", "Tools/Web/build.py", "Tools/Web/tidewalk.py", "Tools/Web/portable.py",
+                         "Portable/CMakeLists.txt", "Portable/Example.cpp", "Companions/Keel/build.py", "Docs/Tidewalk.jpg"]
+            required += [f"Web/{layer}/Module.cpp" for layer in ("Core", "Hair", "Dynamics", "Motion", "Face", "Cloth", "Environment")]
             required += ["Source/Afterform/ShoalStudy.cpp", "Source/Afterform/ShoalMirror.h",
                          "Source/Afterform/RoomBudget.h", "Tests/Shore/CoveRoom.cpp", "Tests/Shore/room_input.py",
                          "Tests/Shore/test_capture_exit.py", "Tests/Shore/test_render_log.py",
@@ -261,7 +281,7 @@ with zipfile.ZipFile(src) as z:
                 "Examples/Water/Web/Ballast.html.in", "Examples/Water/Web/Ballast.js", "Examples/Water/Web/Harbour.js", "Tests/Shore/test_ballast.py",
                 "Examples/Extensions/estuary.json", "Docs/Hydro.md", "Docs/Updates.md",
                 "Source/Afterform/Shoal.h" if name == "Afterform" else "Examples/Water/Shoal.h"]
-    if src.name.startswith(("Afterform-0.8.0-", "Afterform-0.10.0-")):
+    if src.name.startswith(("Afterform-0.8.0-", "Afterform-0.11.0-")):
         if name != "Afterform-Linux":
             for k in ("Core", "Hair", "Cloth", "Environment", "Interaction", "Dynamics", "Extensions", "Motion", "Face"):
                 m = "Afterform" + k

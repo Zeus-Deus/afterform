@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-@@HASH@@' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; media-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="description" content="Collect five paper boats in the shallows. An offline Afterform WebAssembly and Three.js game.">
+<title>Tidewalk · Afterform</title>
+<style>
+:root {color-scheme:dark;--ink:#103034;--paper:#fff8e9;--orange:#ffab57;--glass:rgba(11,39,42,.86);--edge:clamp(14px,3.8vw,52px)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#245459;color:var(--paper);font:500 15px/1.35 system-ui,sans-serif;overscroll-behavior:none}
+body{user-select:none;-webkit-user-select:none}canvas{display:block;width:100%;height:100%;touch-action:none}
+#overlay{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#061d2766,transparent 25%,transparent 66%,#061d276b)}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}header,footer{position:absolute;inset-inline:var(--edge)}header{top:max(var(--edge),env(safe-area-inset-top));align-items:flex-start;text-shadow:0 1px 5px #0f292968}footer{bottom:max(22px,env(safe-area-inset-bottom));flex-wrap:wrap;justify-content:center;gap:9px}
+h1,h2,p{margin:0}h1,h2{font:normal clamp(38px,5.5vw,77px)/1.1 Georgia,serif;letter-spacing:-.05em}h2{font-size:38px;margin:6px 0 12px}.eyebrow{display:block;font:700 11px/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.18em}header p{font-size:clamp(12px,1.3vw,16px);text-wrap:balance;margin-top:8px}#progress{min-width:135px;margin:3px 0 0;padding:13px 15px;border-radius:16px;background:var(--glass);text-shadow:none}.boats{display:flex;gap:5px;margin:10px 0 2px}.boats svg{fill:none;stroke:#e6eeedaa;stroke-width:1.6;width:24px}.boats .found{fill:var(--orange);stroke:var(--orange)}
+button,.control,select{pointer-events:auto;font:inherit;color:var(--paper);border:1px solid #ffffff36;background:var(--glass);border-radius:24px;min-height:44px;padding:8px 17px;cursor:pointer;touch-action:manipulation;white-space:nowrap;box-shadow:0 2px 6px #14363312}
+button:focus-visible,select:focus-visible{outline:3px solid white;outline-offset:3px}button:hover,select:hover{background:#234e50}button:active,button.active,.main{background:var(--orange);color:var(--ink);border-color:transparent}.main:hover{background:#ffc078}button:disabled{opacity:.55;cursor:default}#left,#right{min-width:62px;touch-action:none;font-size:22px;line-height:1;height:46px}#keys{display:flex;gap:5px}#notice{position:absolute;left:50%;bottom:88px;transform:translateX(-50%);text-align:center;text-shadow:0 1px 6px #071a21;font-size:14px;max-width:90vw}#panel{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--glass);padding:26px 36px;border-radius:24px;text-align:center;min-width:min(330px,90%)}#restart{margin-top:15px}.group{display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:center}#status{max-width:430px}dialog{border:none;background:#f7f4eb;color:var(--ink);border-radius:20px;max-width:min(540px,94%);max-height:88%;padding:24px}dialog::backdrop{background:#0d242975}dialog p{margin:10px 0}details{margin-top:12px;cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;font:12px/1.5 monospace}select{max-width:138px}option{color:var(--paper);background:var(--ink)}[hidden]{display:none!important}
+@media (max-width:810px){header p{max-width:210px}#notice{bottom:135px;font-size:13px;width:86%}footer{flex-direction:column;gap:7px;bottom:max(14px,env(safe-area-inset-bottom))}button,select{font-size:13px;padding:7px 12px;min-height:40px}#progress{min-width:0;padding:11px}.boats svg{width:17px}.boats{gap:4px}select{max-width:115px}.group{gap:5px}}
+@media (max-width:395px){button,select{padding:7px 10px}#left,#right{min-width:52px}header{gap:6px}header p{max-width:180px}.eyebrow{font-size:10px}#progress{padding:9px}.boats svg{width:15px}}
+@media (max-height:530px){h1{font-size:30px}header{top:12px}header p,#notice{display:none}footer{flex-direction:row;bottom:10px}button,select{font-size:12px;padding:6px 10px;min-height:35px}#left,#right{min-width:45px;height:36px}.eyebrow{font-size:9px}#progress{padding:8px}.boats{margin:4px 0 0}.boats svg{width:16px}#panel{padding:15px}}
+</style>
+</head>
+<body data-ready="no">
+<canvas id="scene" aria-label="A walk along a shallow lakeshore"></canvas>
+<div id="overlay">
+<header><div><span class="eyebrow">Afterform &nbsp; / &nbsp; Web</span><h1>Tidewalk</h1><p>Walk right to collect the paper boats.</p></div>
+<div id="progress"><div class="row"><span class="eyebrow">Boats</span><span id="score" aria-live="polite">0 / 5</span></div><div class="boats" aria-hidden="true"></div></div></header>
+<div id="panel"><span class="eyebrow" id="tag">Tidewalk</span><h2 id="title">Loading</h2><p id="status">Preparing the shore…</p><button class="main" id="restart" hidden>Walk again</button></div>
+<div id="notice" role="status"></div>
+<footer hidden>
+<div class="group"><div id="keys"><button aria-label="Walk left" id="left">←</button><button aria-label="Walk right" id="right">→</button></div><button id="splash" class="main">Splash</button><select id="gait" aria-label="Walking style"></select></div>
+<div class="group"><button id="camera">Portrait</button><button id="voice">Voice clip</button><button id="pause">Pause</button><button id="help" aria-label="Controls and credits">?</button></div>
+</footer>
+</div>
+<input type="file" accept="audio/*" hidden id="audio">
+<dialog id="guide"><div class="row"><h2>Controls</h2><button id="close">Close</button></div>
+<p>Hold either arrow on screen or on the keyboard to walk. Space splashes, V switches the camera and Escape pauses. Choose a walk from the list.</p>
+<p>The game drives Mira’s feet, body, expression, hair, scarf and the water with Afterform. Watch the wake after she stops, or how the scarf responds when she turns.</p>
+<p><b>Voice clip</b> plays a short audio file you choose and animates the mouth from the sound. Use up to 30 seconds of clear speech. Playback is local; nothing is sent or saved. The mouth is an estimate, not a transcription.</p>
+<details><summary>Artwork, models and licences</summary><pre>@@NOTICES@@</pre></details></dialog>
+<script>@@CODE@@</script>
+</body>
+</html>

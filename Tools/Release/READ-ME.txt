@@ -1,4 +1,4 @@
-Afterform / Waterline    0.10.0     •     Linux x86-64 / Vulkan
+Afterform / Waterline    0.11.0     •     Linux x86-64 / Vulkan
 
 Extract the whole Afterform-Linux directory, then open a terminal there.
   bash Play.sh --shoal              Interactive coast: click the water; V views, H clean, Esc back

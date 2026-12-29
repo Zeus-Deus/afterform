@@ -8,6 +8,10 @@ assert (R / "Plugins/AfterformDynamics/README.md").exists(), "Missing plug-in au
 for path in (
     "README.md",
     "Docs/Manual.md",
+    "Web/README.md",
+    "Web/Tidewalk/README.md",
+    "Tools/Web/README.md",
+    "Portable/README.md",
     "Docs/Waterline.md",
     "Docs/Hydro.md",
     "Docs/Shoal.md",

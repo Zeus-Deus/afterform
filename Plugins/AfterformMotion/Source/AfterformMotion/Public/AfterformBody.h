@@ -167,7 +167,7 @@ private:
     TArray<FBone> Order;
     TArray<FTransform> Clip;
     TArray<FQuat> Walk;
-    af::Hand Hands[2];
+    af::RiggedHand Hands[2];
     bool bFingers[2] = {false, false};
     af::Persona Persona;
     af::Dancer Dancer;

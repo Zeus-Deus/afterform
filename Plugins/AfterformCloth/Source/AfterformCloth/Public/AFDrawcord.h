@@ -66,12 +66,17 @@ struct Drawcord
             || !(s.dt > 0 && s.dt <= .05f) || !s.quality.iterations)
             return;
         const auto f = path.frame(w, row);
-        Point d = goal - eyelet(w, f, held);
+        auto e = w.stitches[row];
+        unsigned v = held ? e.b : e.a;
+        // A pinned vertex is kinematic: its position will snap to this tick's
+        // guide in Weave::advance. Do not count that guide motion as hand travel.
+        Point at = eyelet(w, f, held);
+        if (w.anchor[v].pin >= .999f)
+            at += w.anchor[v].guide - w.p[v];
+        const Point d = goal - at;
         travel = (local(d, f) - restGrip).norm();
         w.seam.pullCord(travel);
         tension = std::clamp(d.norm() - Cord::Length, 0.f, 12.f);
-        auto e = w.stitches[row];
-        unsigned v = held ? e.b : e.a;
         if (w.anchor[v].pin < .999f && tension > 0.f)
         {
             Point tug = d.unit({}) * (tension * 570.f * s.dt);

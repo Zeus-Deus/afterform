@@ -30,6 +30,27 @@ int main()
     s.gravity = {};
     assert(pullApart(w, 0, {0, 0, 0}, 8, s) < 0 && pullApart(w, 7, {0, 1, 0}, 9, s) < 0);
     assert(pullApart(w, 0, {0, 1, 0}, NAN, s) < 0);
+    // The span is absolute, including for noncoincident guides and one fixed side.
+    {
+        auto pair = w;
+        pair.anchor[35].guide.y += 2.f;
+        for (int fixed : {-1, 0, 35})
+        {
+            pair.anchor[0].pin = float(fixed == 0);
+            pair.anchor[35].pin = float(fixed == 35);
+            Step trial;
+            const int row = pullApart(pair, 0, {0, 1, 0}, 7, trial, 1.f);
+            assert(row == 0);
+            const auto gap = trial.secondary.target - trial.grab.target;
+            assert((gap - Point{0, 7, 0}).sq() < 1.e-8f);
+            if (fixed < 0)
+                assert((trial.grab.target - Point{1, -2.5f, 100}).sq() < 1.e-8f);
+            else
+                assert(((fixed ? trial.secondary : trial.grab).target - pair.anchor[fixed].guide).sq() < 1.e-8f);
+        }
+        pair.anchor[0].pin = pair.anchor[35].pin = 1.f;
+        assert(pullApart(pair, 0, {0, 1, 0}, 7, s) < 0);
+    }
     auto pull = [&](float d)
     {
         s.grab = s.secondary = {};
