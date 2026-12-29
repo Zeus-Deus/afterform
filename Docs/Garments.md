@@ -83,3 +83,24 @@ With a garment fitted to Mira's neutral shape and a seam of at least two pairs, 
 | 8 | `m` pairs of finite `float32 u, v`, one per index in AFW triangle order |
 
 Exactly `8 + 8*m` bytes. Corner `i` belongs to `AFW.indices[i]`. UVs are `(u, 1−v)` from Blender, not clamped; do not flip again. Split **draw vertices only** by `(point index, u, v)`. No materials, textures or additional UV channels are embedded. A reader without AFU support can still simulate the AFW but cannot reproduce all islands.
+
+## Free-hanging cloth (C++, experimental)
+
+The garment component follows its rig: a spring returns each point to its skinned guide, and `AF_Pin` decides how hard. That is quick and predictable, but loose cloth sags away from the guide and pinned cloth cannot slide. `AFDrape.h` is a separate solver for a cowl, a slip or a wide skirt. Nothing pulls it to a guide. Tension, contact and friction hold it up.
+
+```cpp
+af::Skin skin;   skin.bind(bodyPoints, bodyTriangles);      // cm, any triangle mesh
+af::Drape dress; dress.build(dressPoints, dressTriangles);  // start just outside the body
+for (auto i : leftShoulder) dress.hold(i, dressPoints[i]);  // likewise the right
+dress.tether(leftShoulder); dress.tether(rightShoulder);    // light cloth on thin straps needs this
+
+// Each fixed step
+skin.move(bodyPoints);
+for (auto i : heldPoints) dress.hold(i, shoulderTarget(i));
+dress.advance(af::DrapeStep{}, skin);                       // then read dress.p
+```
+
+- **Tailoring:** change `links[k].rest` before `tether`. Extra width along a neckline makes a cowl. A slightly short side edge keeps it on the body.
+- **Contact:** `gap[i]` is the distance to the skin in cm and `load[i]` the force on it in dyn. Feed `load` to `AfterformModal.h` for tissue that yields where it is touched. Light clothing barely moves it.
+- **Cost:** a 12,696-point dress over 30,164 body triangles took about 40 ms per 1/120 s step on one laptop CPU core. That is for offline work or much smaller garments.
+- **Not yet:** there is no Unreal component, UV or closure support, and cloth-to-cloth contact only keeps points apart.
