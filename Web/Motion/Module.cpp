@@ -214,6 +214,7 @@ AF_EXPORT(bindBody) float bindBody(int toes, uint32_t seed)
         rig.palm[i] = in.vector();
     }
     style = {in.get(), in.get(), in.get(), in.get(), in.get(), in.get(), in.get(), in.get(), in.get()};
+    rig.girth = in.get() * 100;
     actor.gait.style = style;
     return actor.gait.bind(rig, {}, 0) ? actor.gait.legLength() * .01f : 0;
 }

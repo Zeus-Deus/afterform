@@ -100,8 +100,9 @@ class AFTERFORMMOTION_API FAfterformBody
 public:
     // Scale is the mesh component's uniform scale. Heel and toe are centimetres behind and in front of
     // the ankle; zero estimates them. On failure Problem says which bone is missing.
+    // Hip is how far the body reaches around each hip joint, in centimetres; the arms stay outside it.
     bool Bind(const FReferenceSkeleton& Skeleton, const FAfterformBones& Names, double Scale, float Heel, float Toe,
-              FString& Problem);
+              FString& Problem, float Hip = 0.f);
     bool IsBound() const { return Order.Num() > 0; }
     void Unbind() { Order.Reset(); }
     // Stand here now, without walking there.

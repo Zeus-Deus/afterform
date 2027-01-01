@@ -9,6 +9,8 @@ type Joint = 'pelvis' | 'spine' | 'chest' | 'head' |
 type OptionalJoint = `${Side}Ball`;
 export type MotionRig = Record<Joint | `${Side}${'Heel' | 'Toe'}`, Vec> &
     Partial<Record<`${Side}Palm`, Vec>> &
+    /** How far the body reaches around each hip joint, in metres. Arms swing around it. Default 0, off. */
+    {girth?: number} &
     (Record<OptionalJoint, Vec> | {leftBall?: never; rightBall?: never});
 /** World position in metres and world rotation delta from bind, [x,y,z,w]. */
 export interface MotionTransform { position: V; rotation: Q; }

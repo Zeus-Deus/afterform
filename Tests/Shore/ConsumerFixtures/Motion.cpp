@@ -115,6 +115,31 @@ public:
         }
         UE_LOG(LogTemp, Display, TEXT("MOTION TRACE steps %d slip %.3f cm lowest %.2f cm"), Steps, Slip, Low);
         VERIFY_LAYER(Steps > 12 && Slip < .5 && Low > -.5);
+        // Hands pass outside wide hips.
+        const int32 Hands[2] = {Skeleton.FindBoneIndex(TEXT("hand_l")), Skeleton.FindBoneIndex(TEXT("hand_r"))};
+        double Gap[2] = {1000., 1000.};
+        for (int32 Wide = 0; Wide < 2; ++Wide)
+        {
+            FAfterformBody Hip;
+            VERIFY_LAYER(Hip.Bind(Skeleton, {}, 1., 0.f, 0.f, Problem, Wide ? 15.f : 0.f));
+            Hip.Place(Start, 0., Ground);
+            for (int32 Frame = 0; Frame < 240; ++Frame)
+            {
+                const FVector Floor = Start + FVector(Frame * 100. / 60., 0., 0.);
+                Hip.Advance(1. / 60., Floor, 0., Ground);
+                TArray<FTransform> Pose = Rest;
+                Hip.Pose(Pose, FTransform(Floor), Blend);
+                for (int32 I = 0; I < 2; ++I)
+                {
+                    const FVector Thigh = Pose[Skeleton.FindBoneIndex(I ? TEXT("thigh_r") : TEXT("thigh_l"))].GetTranslation();
+                    const FVector Calf = Pose[Skeleton.FindBoneIndex(I ? TEXT("calf_r") : TEXT("calf_l"))].GetTranslation();
+                    if (Frame > 30)
+                        Gap[Wide] = FMath::Min(Gap[Wide], FMath::PointDistToSegment(Pose[Hands[I]].GetTranslation(), Thigh, Calf));
+                }
+            }
+        }
+        UE_LOG(LogTemp, Display, TEXT("MOTION HIPS wrist to thigh bone %.1f cm, wide hips %.1f cm"), Gap[0], Gap[1]);
+        VERIFY_LAYER(Gap[1] > 13. && Gap[1] > Gap[0] + 1.);
         Body.Play(EAfterformDance::Salsa, 0.f, false);
         VERIFY_LAYER(Body.IsDancing() && Body.NaturalSpeed(EAfterformWalk::Old) > 10.f);
         UE_LOG(LogTemp, Display, TEXT("MOTION PASS %s steps=%d slip=%.3fcm"), *World->GetPackage()->GetName(), Steps, Slip);

@@ -53,6 +53,9 @@ struct Biped
     // bends there while the toes stay down, instead of tipping over as one block.
     Point ball[2]{};
     bool toes = false;
+    // Optional: how far the body reaches around each hip joint. Arms then swing around the hips and
+    // thighs instead of through them. Zero leaves the arms alone.
+    float girth = 0;
 };
 // Replace any of these to change the way someone walks.
 struct GaitStyle
@@ -157,6 +160,7 @@ struct Gait
             foot[i].flat = stand(i);
             foot[i].yaw = yaw;
             arm[i] = armSpeed[i] = bend[i] = bendSpeed[i] = 0;
+            aside[i] = asideSpeed[i] = {};
         }
         solve();
         return true;
@@ -480,6 +484,7 @@ private:
     }
     float arm[2]{}, armSpeed[2]{}, bend[2]{}, bendSpeed[2]{};
     float drop = 0, dropSpeed = 0, lean = 0, leanSpeed = 0, look = 0, duty = .62f, steep = 0, gaze = 0, gazeSpeed = 0;
+    Point aside[2], asideSpeed[2]; // how far each hand is held away from the hips
     bool walking = false;
     Point aim;
 
@@ -724,9 +729,94 @@ private:
             pose.hand[i] = {pose.forearm[i].at + lower * r1,
                             Rotor::about((lower * r1).unit({0, 0, -1}), twist) * lower
                                 * Rotor::pitch(std::clamp(armSpeed[i] * .05f, -.12f, .12f))};
+            if (rig.girth > 0)
+                skirt(i, at, r0, r1, dt);
             if (reach[i].weight > 0)
                 hold(i, at, r0, r1, chest);
         }
+    }
+    // Signed distance to the hips and thighs, blended so there is no corner to jump over.
+    float outside(Point p) const
+    {
+        const float soft = rig.girth * .35f;
+        auto cone = [&](Point a, Point b, float ra, float rb)
+        {
+            const Point d = b - a;
+            const float t = sat((p - a).dot(d) / std::max(d.sq(), 1.f));
+            return (p - a - d * t).norm() - (ra + (rb - ra) * t);
+        };
+        float d = cone(pose.thigh[0].at, pose.thigh[1].at, rig.girth, rig.girth);
+        for (int i = 0; i < 2; ++i)
+        {
+            const float e = cone(pose.thigh[i].at, pose.shin[i].at, rig.girth, rig.girth * .55f);
+            const float h = std::max(soft - std::abs(d - e), 0.f) / soft;
+            d = std::min(d, e) - h * h * soft * .25f;
+        }
+        return d;
+    }
+    // Move the arm around the body. It gives way before it touches, so there is no bump.
+    void skirt(int i, Point at, Point r0, Point r1, float dt)
+    {
+        const float a = r0.norm(), b = r1.norm(), palm = b * .7f, skin = b * .10f, ease_ = b * .10f;
+        const Point out = Rotor::yaw(facing) * Point{0, i ? 1.f : -1.f, 0};
+        const Point elbow = pose.forearm[i].at, wrist = pose.hand[i].at;
+        const Point along_ = pose.hand[i].turn * r1.unit({0, 0, -1}) * palm;
+        // Start from where the arm was held a moment ago and relax, then make sure that is enough.
+        const Rotor root = Rotor::yaw(facing);
+        const Point held = aside[i];
+        Point move;
+        for (int pass = 0; pass < 6; ++pass)
+        {
+            Point push;
+            float worst = 0;
+            for (float k : {.5f, 1.f, 1.35f, 1.7f})
+            {
+                // Forearm points move less than the hand when the wrist is shifted.
+                const float share = std::min(k, 1.f);
+                const Point p = (k <= 1 ? mix(elbow, wrist, k) : wrist + along_ * ((k - 1) / .7f)) + move * share;
+                const float gap = outside(p) - skin;
+                if (gap > ease_)
+                    continue;
+                const float need = (gap < -ease_ ? -gap : (ease_ - gap) * (ease_ - gap) / (4 * ease_)) / share;
+                if (need <= worst)
+                    continue;
+                const float e = b * .01f;
+                const Point n{outside(p + Point{e, 0, 0}) - outside(p - Point{e, 0, 0}),
+                              outside(p + Point{0, e, 0}) - outside(p - Point{0, e, 0}), 0};
+                worst = need;
+                push = (n.unit(out) + out * .5f).unit(out) * need;
+            }
+            if (worst <= 0)
+                break;
+            move += push;
+        }
+        Point want = conjugate(root) * move;
+        if (dt > 0)
+        {
+            spring(aside[i].x, asideSpeed[i].x, want.x, 26.f, 1, dt);
+            spring(aside[i].y, asideSpeed[i].y, want.y, 26.f, 1, dt);
+            // The margin takes up what the spring lags behind, except for the last part of it.
+            const Point short_ = want - aside[i];
+            const float slack = skin + ease_ * .5f, miss = short_.norm();
+            if (want.sq() > held.sq() && miss > slack)
+                aside[i] += short_ * (1 - slack / miss);
+        }
+        else
+            aside[i] = want;
+        move = root * aside[i];
+        if (move.sq() < 1.e-6f)
+            return;
+        // Same elbow side as before; both bones only turn as far as they have to.
+        const Point line = (wrist + move - at).limit((a + b) * .999f);
+        const float d = std::max(line.norm(), std::abs(a - b) + .1f);
+        const Point way = line.unit({0, 0, -1});
+        Point bend_ = elbow - at;
+        bend_ = (bend_ - way * bend_.dot(way)).unit(out);
+        const float x = (a * a + d * d - b * b) / (2 * d), y = std::sqrt(std::max(a * a - x * x, 0.f));
+        const Point to = at + way * x + bend_ * y, end = at + way * d;
+        pose.upperArm[i].turn = Rotor::between(elbow - at, to - at) * pose.upperArm[i].turn;
+        pose.forearm[i] = {to, Rotor::between(wrist - elbow, end - to) * pose.forearm[i].turn};
+        pose.hand[i].at = end;
     }
     // Bring a hand to its target, elbow down and out, and share the wrist's twist with the forearm.
     void hold(int i, Point at, Point r0, Point r1, Rotor chest)

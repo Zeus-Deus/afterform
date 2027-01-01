@@ -20,6 +20,7 @@ Common bone names are found automatically, including the Unreal mannequin's. Oth
 | `Dance`, `StopDancing` | Two example dances |
 | `IsFootDown`, `GetFootLocation` | Footstep sounds and prints |
 | `HeelCm`, `ToeCm` | Shoe length, if the estimate is off |
+| `HipCm` | Room the arms leave around the hips. Zero reads the thighs in the physics asset. Raise it if hands still touch, or set -1 to turn it off |
 
 `GetNaturalSpeed` gives a good walking speed for a style and leg length. A character that moves much faster takes long steps.
 

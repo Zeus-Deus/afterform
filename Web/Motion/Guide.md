@@ -38,6 +38,8 @@ Each factory creates an isolated solver. `step` is synchronous and returns an ow
 | `leftShoulder`, `leftElbow`, `leftHand` | Upper arm, forearm and wrist pivots |
 | `leftHeel`, `leftToe` | Back and front sole contact points, not bones |
 | `leftBall` | Optional toe hinge; omit on both sides for rigid shoes |
+
+Set `rig.girth` to how far the body reaches around each hip joint, in metres, and the arms swing around wide hips instead of through them. Try 0.12 to 0.16 for an adult. Default 0, off.
 | `leftPalm` | Optional direction out of the palm; `hand.palm` for a matching hand |
 
 Bind coordinates are limited to ±10 m. Use distinct joints, at least 2 cm per limb segment, separated hips, forward shoes and realistic human proportions. Left is negative Y. `actor.rig` is a copy of the input; editing it does not rebind. Create a new actor to change rigs.

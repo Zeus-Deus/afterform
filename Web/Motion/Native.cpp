@@ -29,6 +29,7 @@ bool bindDefault()
     }
     for (float v : {1.f, 1.f, 1.f, 1.f, 1.f, .72f, .1f, 1.f, 1.22f})
         b.put(v);
+    b.put(0); // girth
     return bindBody(1, 1) > 0;
 }
 

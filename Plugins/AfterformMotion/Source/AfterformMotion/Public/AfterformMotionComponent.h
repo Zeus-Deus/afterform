@@ -59,6 +59,10 @@ public:
     float HeelCm = 0.f;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Afterform|Body", meta = (ClampMin = "0"))
     float ToeCm = 0.f;
+    // How far the body reaches around each hip joint in cm, so the hands swing past wide hips instead of
+    // through them. Zero reads it from the thighs in the physics asset. Negative leaves the arms alone.
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Afterform|Body")
+    float HipCm = 0.f;
 
     // Done for you at BeginPlay with the owner's first skeletal mesh. False if a bone is missing.
     UFUNCTION(BlueprintCallable, Category = "Afterform")

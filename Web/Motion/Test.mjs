@@ -109,6 +109,20 @@ export async function test(sdk) {
   const jumped = walker.step(dt, {position: [3, 4, 5], yaw: Math.PI / 2});
   near(distance(jumped.body, [3, 4, 5]), 0, .0001, 'teleport');
   near(jumped.joints.leftHip.position[0], 3.09, .002, 'yaw');
+  const wide = sdk.defaultMotionRig();
+  wide.girth = .15;
+  const roomy = await sdk.createMotion({rig: wide}), close = await sdk.createMotion();
+  let apart = 0;
+  for (let i = 1; i <= 180; i++) {
+    const input = {position: [i * dt, 0, 0]};
+    const p = roomy.step(dt, input), q = close.step(dt, input);
+    near(distance(p.joints.leftAnkle.position, q.joints.leftAnkle.position), 0, 1e-5, 'girth moved a foot');
+    near(distance(p.joints.leftElbow.position, p.joints.leftHand.position),
+      distance(wide.leftElbow, wide.leftHand), 2e-4, 'forearm length');
+    apart = Math.max(apart, q.joints.leftHand.position[1] - p.joints.leftHand.position[1]);
+  }
+  check(apart > .02 && apart < .25, `arms around hips ${apart}`);
+  await invalid(sdk.createMotion, {rig: {...wide, girth: -1}}, 'negative girth');
   const small = sdk.defaultMotionRig(.8);
   delete small.leftBall; delete small.rightBall;
   const rigid = await sdk.createMotion({rig: small});

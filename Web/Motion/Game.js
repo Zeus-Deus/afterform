@@ -100,6 +100,8 @@ function bodyConfig({rig = defaultMotionRig(), style = {}}) {
     setting('toeOut', .1, -.8, .8);
     setting('lift', 1, 0, 3);
     setting('patience', 1.22, .75, 4);
+    if (rig.girth !== undefined) bind.girth = scalar(rig.girth, 'girth', 0, 1);
+    values.push(bind.girth || 0);
     return {bind, values, toes};
 }
 function bodyPose(api, origin, toes) {

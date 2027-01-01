@@ -6,6 +6,8 @@
 #include "GameFramework/Actor.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "PhysicsEngine/PhysicsAsset.h"
+#include "PhysicsEngine/SkeletalBodySetup.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogAfterformMotion, Log, All);
 
@@ -40,6 +42,38 @@ void UAfterformMotionComponent::Release()
     Body.Unbind();
     bFresh = true;
 }
+// Half the thickness of the thigh in the physics asset, in cm. Zero when there is none.
+static float HipReach(const USkeletalMeshComponent& Mesh, const FAfterformBones& Bones, double Scale)
+{
+    const UPhysicsAsset* Asset = Mesh.GetPhysicsAsset();
+    if (!Asset)
+        return 0.f;
+    double Widest = 0.;
+    for (const USkeletalBodySetup* Setup : Asset->SkeletalBodySetups)
+    {
+        if (!Setup)
+            continue;
+        const FString Name = Setup->BoneName.ToString().ToLower();
+        const bool bNamed = Setup->BoneName == Bones.Left.Thigh || Setup->BoneName == Bones.Right.Thigh;
+        if (!bNamed && !Name.Contains(TEXT("thigh")) && !Name.Contains(TEXT("upleg")) && !Name.Contains(TEXT("upperleg")))
+            continue;
+        if (Name.Contains(TEXT("twist")))
+            continue;
+        for (const FKSphylElem& E : Setup->AggGeom.SphylElems)
+            Widest = FMath::Max(Widest, double(E.Radius));
+        for (const FKBoxElem& E : Setup->AggGeom.BoxElems)
+        {
+            const double Long = FMath::Max3(E.X, E.Y, E.Z), Thin = FMath::Min3(E.X, E.Y, E.Z);
+            Widest = FMath::Max(Widest, (E.X + E.Y + E.Z - Long - Thin) * .5);
+        }
+        for (const FKConvexElem& E : Setup->AggGeom.ConvexElems)
+        {
+            const FVector S = E.ElemBox.GetExtent();
+            Widest = FMath::Max(Widest, S.X + S.Y + S.Z - S.GetMax() - S.GetMin());
+        }
+    }
+    return float(Widest * Scale);
+}
 bool UAfterformMotionComponent::BindMesh(USkeletalMeshComponent* Target)
 {
     Release();
@@ -53,7 +87,8 @@ bool UAfterformMotionComponent::BindMesh(USkeletalMeshComponent* Target)
     BoundAsset = Target->GetSkeletalMeshAsset();
     BoundScale = Target->GetComponentScale().GetAbsMax();
     Body.Seed = FCrc::StrCrc32(*GetNameSafe(GetOwner()));
-    if (!Body.Bind(Target->GetSkeletalMeshAsset()->GetRefSkeleton(), Bones, BoundScale, HeelCm, ToeCm, Problem))
+    const float Hip = HipCm > 0.f ? HipCm : HipCm < 0.f ? 0.f : HipReach(*Target, Bones, BoundScale);
+    if (!Body.Bind(Target->GetSkeletalMeshAsset()->GetRefSkeleton(), Bones, BoundScale, HeelCm, ToeCm, Problem, Hip))
     {
         UE_LOG(LogAfterformMotion, Warning, TEXT("%s: %s"), *GetNameSafe(GetOwner()), *Problem);
         return false;

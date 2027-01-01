@@ -114,7 +114,7 @@ struct FFinder
 using namespace AfterformBody;
 
 bool FAfterformBody::Bind(const FReferenceSkeleton& Skeleton, const FAfterformBones& Names, double Scale, float Heel,
-                          float Toe, FString& Problem)
+                          float Toe, FString& Problem, float Hip)
 {
     Unbind();
     Problem.Reset();
@@ -262,6 +262,8 @@ bool FAfterformBody::Bind(const FReferenceSkeleton& Skeleton, const FAfterformBo
                 B.palm[I] = Hands[I].palm;
         }
     }
+    if (Hip > 0.f)
+        B.girth = FMath::Min(Hip, .3f * ((B.knee[0] - B.hip[0]).norm() + (B.ankle[0] - B.knee[0]).norm()));
     if (!Gait.bind(B, {}, 0.f))
     {
         Problem = TEXT("The legs or arms are too short, or the feet have no length");

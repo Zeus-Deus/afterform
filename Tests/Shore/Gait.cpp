@@ -30,8 +30,70 @@ static float length(Point a, Point b)
 {
     return (a - b).norm();
 }
+// Distance from a point to a tapered limb.
+static float outside(Point p, Point a, Point b, float ra, float rb)
+{
+    const Point d = b - a;
+    const float t = sat((p - a).dot(d) / d.sq());
+    return (p - a - d * t).norm() - (ra + (rb - ra) * t);
+}
+// Arms swing around wide hips, keep their length, and narrow or unset hips change nothing.
+static void wideHips()
+{
+    for (float size : {.62f, 1.f, 1.55f})
+        for (bool spread : {false, true})
+            for (float girth : {12.f, 15.f})
+                for (float dt : {1.f / 30, 1.f / 60, 1.f / 144})
+                {
+                    Biped rig = person(size, spread, true);
+                    Gait plain;
+                    assert(plain.bind(rig, {}, 0));
+                    rig.girth = girth * size;
+                    Gait g;
+                    assert(g.bind(rig, {}, 0));
+                    Point at;
+                    float yaw = 0, least = 1.e9f, before = 1.e9f;
+                    for (float t = 0; t < 10; t += dt)
+                    {
+                        if (t > 4 && t < 5)
+                            yaw += 1.5f * dt;
+                        at += Point{std::cos(yaw), std::sin(yaw), 0} * ((t < 1 ? 0 : 110 * size) * dt);
+                        auto flat = [](float, float) { return 0.f; };
+                        g.advance(at, yaw, dt, flat);
+                        plain.advance(at, yaw, dt, flat);
+                        auto room = [&](const Gait& w)
+                        {
+                            float m = 1.e9f;
+                            const BodyPose& q = w.pose;
+                            for (int i = 0; i < 2; ++i)
+                                for (float k : {.5f, .75f, 1.f})
+                                {
+                                    const Point h = mix(q.forearm[i].at, q.hand[i].at, k);
+                                    m = std::min(m, outside(h, q.thigh[0].at, q.thigh[1].at, rig.girth, rig.girth));
+                                    for (int j = 0; j < 2; ++j)
+                                        m = std::min(m, outside(h, q.thigh[j].at, q.shin[j].at, rig.girth, rig.girth * .55f));
+                                }
+                            return m;
+                        };
+                        if (t > .5f)
+                        {
+                            least = std::min(least, room(g));
+                            before = std::min(before, room(plain));
+                        }
+                        for (int i = 0; i < 2; ++i)
+                        {
+                            assert(std::abs(length(g.pose.hand[i].at, g.pose.forearm[i].at) - length(rig.hand[i], rig.elbow[i])) < .02f * size);
+                            assert((g.pose.foot[i].at - plain.pose.foot[i].at).norm() < 1.e-4f);
+                        }
+                    }
+                    assert(least > 0);
+                    if (girth == 15.f)
+                        assert(before < 0);
+                }
+}
 int main()
 {
+    wideHips();
     float worst = 0, behind = 0;
     int steps = 0;
     for (float size : {.62f, 1.f, 1.12f, 1.55f})
