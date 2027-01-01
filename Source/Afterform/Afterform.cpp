@@ -4,6 +4,8 @@
 #include "PlayRelayPawn.h"
 #include "ShoreLab.h"
 #include "ShoalStudy.h"
+#include "CowlStudy.h"
+#include "AfterformDrapeComponent.h"
 #endif
 
 // Development-only player actions. No console, file paths, raw keys or editor commands.
@@ -21,15 +23,18 @@ class FAfterformGame : public FDefaultGameModuleImpl
         {
             if (Weak.IsValid() && Weak->Shoal)
                 return Weak->Shoal->Status();
+            if (Weak.IsValid() && Weak->Cowl)
+                return Weak->Cowl->Status();
             if (Weak.IsValid() && Weak->Shore)
                 return Weak->Shore->Status();
             if (const auto* L = Weak.Get())
                 return FString::Printf(
-                    TEXT("%s | studio %d | %s | %s | %s"), L->Athlete ? TEXT("Theo") : TEXT("Mira"), L->Stage,
+                    TEXT("%s | studio %d | %s | %s | %s | drape %d %.1f ms"), L->Athlete ? TEXT("Theo") : TEXT("Mira"), L->Stage,
                     !L->Tissue->bSimulate ? TEXT("animation")
                     : L->Tissue->bNeural  ? TEXT("neural")
                                           : TEXT("spring"),
-                    L->bPaused ? TEXT("paused") : TEXT("playing"), L->bLoading ? TEXT("warming") : TEXT("ready"));
+                    L->bPaused ? TEXT("paused") : TEXT("playing"), L->bLoading ? TEXT("warming") : TEXT("ready"),
+                    L->DrapeWorn % 10, L->Drape && L->DrapeWorn ? L->Drape->SolveMs : 0.f);
             return TEXT("No athlete");
         };
         FMechanic Lab{
@@ -60,6 +65,17 @@ class FAfterformGame : public FDefaultGameModuleImpl
               true,
               TEXT("choice"),
               {TEXT("exit"), TEXT("fasteners"), TEXT("hair"), TEXT("pressure"), TEXT("stride"), TEXT("return")}},
+             {TEXT("cowl"), TEXT("Open the live cowl dress, switch its cloth solver, or return to the lab"), true,
+              TEXT("choice"), {TEXT("open"), TEXT("new"), TEXT("released"), TEXT("pause"), TEXT("play"), TEXT("reset"),
+                               TEXT("return")}},
+             {TEXT("cowl_pose"), TEXT("In Cowl: lean the mannequin, or let it keep moving"), true, TEXT("choice"),
+              {TEXT("move"), TEXT("upright"), TEXT("forward"), TEXT("back"), TEXT("left"), TEXT("right"),
+               TEXT("twist_left"), TEXT("twist_right")}},
+             {TEXT("cowl_tug"), TEXT("In Cowl: pull the hem for a second, then let go"), true, TEXT("choice"),
+              {TEXT("left"), TEXT("right"), TEXT("front")}},
+             {TEXT("cowl_view"), TEXT("In Cowl: change the camera, show contact load, or hide the strip"), true,
+              TEXT("choice"), {TEXT("front"), TEXT("neckline"), TEXT("side"), TEXT("back"), TEXT("load"),
+                               TEXT("fabric"), TEXT("hud"), TEXT("clean")}},
              {TEXT("shoal"), TEXT("Open a live coast, drop an impact, drive the water clock or return to the lab"),
               true, TEXT("choice"), {TEXT("swell"), TEXT("still"), TEXT("drop"), TEXT("pause"), TEXT("play"),
                                       TEXT("step"), TEXT("reset"), TEXT("return")}},
@@ -100,6 +116,9 @@ class FAfterformGame : public FDefaultGameModuleImpl
               TEXT("choice"),
               {TEXT("follow"), TEXT("front"), TEXT("side"), TEXT("rear"), TEXT("detail"), TEXT("face"),
                TEXT("surface")}},
+             {TEXT("drape"), TEXT("Movement Lab: wear a free-hanging garment, change the wind or show the weave"), true,
+              TEXT("choice"), {TEXT("off"), TEXT("skirt"), TEXT("cape"), TEXT("wind"), TEXT("still"), TEXT("grid"),
+                               TEXT("solid")}},
              {TEXT("athlete"),
               TEXT("Select a fitted athlete"),
               true,
@@ -111,7 +130,18 @@ class FAfterformGame : public FDefaultGameModuleImpl
                 if (!L || !static_cast<FPawnWorld&>(World).CanAct() || !L->bReady || L->bLoading || L->bCapture
                     || L->bDemo || L->bTest)
                     return PlayRelay::FEvent::Refuse(TEXT("input_blocked"), Target);
-                if (Name == TEXT("shoal") || Name == TEXT("water_view") || Name == TEXT("water_budget")
+                if (Name.StartsWith(TEXT("cowl")))
+                {
+                    if (!L->Cowl && Name == TEXT("cowl") && Target == TEXT("open"))
+                        L->OpenCowl();
+                    if (!L->Cowl || !L->Cowl->Command(Name, Target))
+                        return PlayRelay::FEvent::Refuse(TEXT("cowl_unavailable"), Target);
+                    if (L->Cowl->bExit)
+                        L->CloseCowl();
+                }
+                else if (L->Cowl)
+                    return PlayRelay::FEvent::Refuse(TEXT("return_from_cowl_first"), Target);
+                else if (Name == TEXT("shoal") || Name == TEXT("water_view") || Name == TEXT("water_budget")
                     || Name == TEXT("water_cast") || Name == TEXT("water_light") || Name == TEXT("water_optics"))
                 {
                     if (!L->Shoal && Name == TEXT("shoal") && (Target == TEXT("swell") || Target == TEXT("still")))
@@ -167,6 +197,17 @@ class FAfterformGame : public FDefaultGameModuleImpl
                            : Target == TEXT("back")     ? 48
                            : Target == TEXT("portrait") ? 57
                                                         : 19);
+                }
+                else if (Name == TEXT("drape"))
+                {
+                    if (Target == TEXT("wind") || Target == TEXT("still"))
+                        L->bDrapeWind = Target == TEXT("wind");
+                    else if (Target == TEXT("grid") || Target == TEXT("solid"))
+                        L->bDrapeGrid = Target == TEXT("grid");
+                    else if (Target == TEXT("off") || Target == TEXT("skirt") || Target == TEXT("cape"))
+                        L->ChooseDrape(Target == TEXT("off") ? 0 : Target == TEXT("skirt") ? 1 : 2);
+                    else
+                        return PlayRelay::FEvent::Refuse(TEXT("invalid_target"), Target);
                 }
                 else if (Name == TEXT("athlete"))
                     L->Act(Target == TEXT("theo") ? 11 : 10);

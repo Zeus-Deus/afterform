@@ -26,7 +26,7 @@ static float slide(float angle)
     std::vector<Point> ground, v;
     std::vector<unsigned> faces, f;
     sheet(24, 60, 0, ground, faces);
-    sheet(10, 6, .16f, v, f);
+    sheet(10, 6, .3f, v, f);
     Skin skin;
     skin.bind(tilt(ground, angle), faces);
     Drape cloth;
@@ -39,8 +39,78 @@ static float slide(float angle)
         cloth.advance(step, skin);
     return (cloth.p[60] - from).norm();
 }
+// Splits the work the way a thread pool would, but in reverse, so any hidden order shows up.
+struct Backwards
+{
+    template <typename Body> void operator()(size_t count, Body body) const
+    {
+        for (size_t part = 7; part-- > 0;)
+            body(count * part / 7, count * (part + 1) / 7);
+    }
+};
+// Cloth edges that pass through a cloth triangle they do not belong to.
+static int crossings(const Drape& d)
+{
+    int count = 0;
+    for (const auto& l : d.links())
+        for (size_t f = 0; !l.bend && f < d.indices.size(); f += 3)
+        {
+            const unsigned* id = &d.indices[f];
+            if (l.a == id[0] || l.a == id[1] || l.a == id[2] || l.b == id[0] || l.b == id[1] || l.b == id[2])
+                continue;
+            const Point a = d.p[l.a], e = d.p[l.b] - a, u = d.p[id[1]] - d.p[id[0]], w = d.p[id[2]] - d.p[id[0]];
+            const Point h = e.cross(w), q = a - d.p[id[0]], r = q.cross(u);
+            const float det = u.dot(h);
+            if (std::abs(det) < 1.e-7f)
+                continue;
+            const float x = q.dot(h) / det, y = e.dot(r) / det, z = w.dot(r) / det;
+            count += x > 0 && y > 0 && x + y < 1 && z > 0 && z < 1;
+        }
+    return count;
+}
+// A curtain gathered to a third of its width and swung from its rail, so its folds press together.
+static float curtain(bool apart)
+{
+    std::vector<Point> v;
+    std::vector<unsigned> f;
+    sheet(24, 48, 0, v, f);
+    for (auto& p : v)
+        p = {p.x, .3f * std::sin(p.x * .8f), p.y + 100};
+    Drape d;
+    assert(d.build(v, f));
+    std::vector<unsigned> rail;
+    for (unsigned i = 0; i < v.size(); ++i)
+        if (v[i].z > 123.9f)
+            rail.push_back(i);
+    d.tether(rail);
+    Skin none;
+    none.bind({{900, 0, 0}, {901, 0, 0}, {900, 1, 0}}, {0, 1, 2});
+    DrapeStep step;
+    step.separation = apart ? d.spacing() : 0.f;
+    float sum = 0;
+    int seen = 0;
+    for (int i = 0; i < 480; ++i)
+    {
+        const float t = float(i) / 60, tight = 1 - .65f * ease(t / 2), swing = 8 * std::sin(3 * t) * sat(t - 2);
+        for (auto k : rail)
+            d.hold(k, {v[k].x * tight, v[k].y + swing, v[k].z});
+        d.advance(step, none);
+        if (i >= 180 && i % 10 == 0)
+        {
+            sum += float(crossings(d));
+            ++seen;
+        }
+    }
+    return sum / float(seen);
+}
 int main()
 {
+    // Hanging folds stay apart at the spacing the solver suggests, and because of it.
+    const float loose = curtain(false), kept = curtain(true);
+    printf("gathered curtain: %.1f crossings a frame without spacing, %.1f with\n", loose, kept);
+    fflush(stdout);
+    assert(kept * 4 < loose);
+
     Drape bad;
     assert(!bad.build({}, {}) && !bad.build({{0, 0, 0}, {1, 0, 0}, {NAN, 0, 0}}, {0, 1, 2})
            && !bad.build({{0, 0, 0}, {1, 0, 0}, {0, 1, 0}}, {0, 1, 7}));
@@ -116,11 +186,11 @@ int main()
             if (with)
                 hung.tether(c);
         }
-        Skin none;
-        none.bind({{900, 0, 0}, {901, 0, 0}, {900, 1, 0}}, {0, 1, 2});
+        Skin empty;
+        empty.bind({{900, 0, 0}, {901, 0, 0}, {900, 1, 0}}, {0, 1, 2});
         step.air = 6;
         for (int i = 0; i < 480; ++i)
-            hung.advance(step, none);
+            hung.advance(step, empty);
         float low = 1.e9f;
         for (const auto& p : hung.p)
             low = std::min(low, p.z);
@@ -129,11 +199,82 @@ int main()
     }
     assert(drop[1] < drop[0] && drop[1] < 58);
 
+    // How the work is split does not change a single bit of the result.
+    std::vector<Point> first;
+    for (int split = 0; split < 2; ++split)
+    {
+        Drape same;
+        assert(same.build(v, f));
+        skin.bind(ground, faces);
+        for (int i = 0; i < 90; ++i)
+        {
+            for (size_t k = 0; k < raised.size(); ++k)
+                raised[k] = ground[k] + Point{0, 0, std::sin(float(i) * .1f)};
+            skin.move(raised);
+            if (split)
+                same.advance(DrapeStep{}, skin, {}, {}, Backwards{});
+            else
+                same.advance(DrapeStep{}, skin);
+        }
+        if (split)
+            for (size_t i = 0; i < first.size(); ++i)
+                assert((first[i] - same.p[i]).sq() == 0);
+        first = same.p;
+    }
+
+    // A moving ball pushes cloth aside and never ends up inside it. The floor stops the rest.
+    Skin none;
+    none.bind({{900, 0, 0}, {901, 0, 0}, {900, 1, 0}}, {0, 1, 2});
+    std::vector<Point> hem;
+    std::vector<unsigned> hemFaces;
+    sheet(40, 40, 30, hem, hemFaces);
+    Drape fallen;
+    assert(fallen.build(hem, hemFaces));
+    ContactFrame ball, was;
+    ball.add({{0, 0, 14}, {0, 0, 14}, 9, -1});
+    DrapeStep drop3;
+    drop3.floor = 0;
+    float inside = 1.e9f, under = 1.e9f;
+    for (int i = 0; i < 300; ++i)
+    {
+        was = ball;
+        const Point at{10 * std::sin(float(i) * .03f), 0, 14};
+        ball.shapes[0].a = ball.shapes[0].b = at;
+        fallen.advance(drop3, none, ball, was);
+        for (const auto& p : fallen.p)
+        {
+            inside = std::min(inside, (p - at).norm() - 9);
+            under = std::min(under, p.z);
+        }
+    }
+    assert(inside > 0 && under > 0);
+
+    // Cloth lying on a curved surface comes to rest instead of shivering.
+    Drape calm;
+    assert(calm.build(v, f));
+    skin.bind(ground, faces);
+    float shiver = 0;
+    for (int i = 0; i < 720; ++i)
+    {
+        const auto before = calm.p;
+        calm.advance(DrapeStep{}, skin);
+        if (i >= 600)
+            for (size_t k = 0; k < before.size(); ++k)
+                shiver = std::max(shiver, (calm.p[k] - before[k]).norm());
+    }
+    assert(shiver < .02f);
+
+    // Links can be retailored, but not with nonsense.
+    auto links = cloth.links();
+    assert(cloth.setLinks(links) && cloth.links().size() == links.size());
+    links[0].rest = NAN;
+    assert(!cloth.setLinks(links));
+
     // A held point arrives where the caller put it.
     cloth.hold(5, {1, 2, 60});
     cloth.advance(step, skin);
     assert((cloth.p[5] - Point{1, 2, 60}).norm() < 1.e-4f);
     printf("PASS drape: carries %.1f%% of its weight, holds at 0.30 (%.2f cm), slides at 0.55 (%.0f cm), "
-           "hangs %.0f cm tethered against %.0f\n",
-           100 * carried / weight, held, slid, drop[1], drop[0]);
+           "hangs %.0f cm tethered against %.0f, rests within %.3f mm\n",
+           100 * carried / weight, held, slid, drop[1], drop[0], 10 * shiver);
 }

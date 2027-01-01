@@ -120,6 +120,23 @@ public:
     // The optional demonstration owns no persistent player settings.
     TSharedPtr<struct FShoreLab> Shore;
     TSharedPtr<struct FShoalStudy> Shoal;
+    // Free-hanging garment: 0 none, 1 skirt, 2 cape. Never saved with the profile.
+    UPROPERTY(Transient) TObjectPtr<class UAfterformDrapeComponent> Drape;
+    UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> DrapeLook;
+    int32 DrapeChoice = 0, DrapeWorn = 0, DrapeStage = 0;
+    bool bDrapeWind = false, bDrapeGrid = false;
+    double DrapeClock = 0;
+    float DrapeWipe = 0;
+    void ChooseDrape(int32 Which);
+    void SyncDrape(float RealDt);
+    // Scripted shots of the garments for fixed-step takes: -AFDrape=spin, run, wind or grid.
+    FString DrapeShot;
+    bool bDrapeShotReady = false;
+    void FilmDrape();
+    TSharedPtr<struct FCowlStudy> Cowl;
+    UPROPERTY(Transient) TArray<TObjectPtr<UObject>> CowlObjects;
+    bool OpenCowl();
+    void CloseCowl(bool bReturnToLab = true);
     UPROPERTY(Transient) TArray<TObjectPtr<UObject>> ShoalObjects;
     bool OpenShoal(int32 View);
     bool CloseShoal(bool bReturnToLab = true);

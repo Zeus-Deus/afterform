@@ -12,8 +12,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 HEADERS = {
     'Core': 'AFBudget AFContactFrame AFGovernor AFHydro AFSeparation AFSorption AFWaterFilm',
-    'Cloth': 'AFClosures AFCordContact AFCorners AFDrawcord AFFabric AFPads AFPattern AFPlacket AFSeamTool AFWeave',
-    'Dynamics': 'AfterformContact AfterformFold AfterformLoad AfterformModel AfterformNeural',
+    'Cloth': 'AFClosures AFCordContact AFCorners AFDrape AFDrawcord AFFabric AFPads AFPattern AFPlacket AFSeamTool AFWeave',
+    'Dynamics': 'AfterformContact AfterformFold AfterformLoad AfterformModal AfterformModel AfterformNeural',
     'Hair': 'AFGuides',
     'Interaction': 'AFPressure',
     'Motion': 'AFDance AFFace AFGait AFHand AFStyle',

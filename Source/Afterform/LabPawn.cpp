@@ -1,6 +1,7 @@
 #include "LabPawn.h"
 #include "ShoreLab.h"
 #include "ShoalStudy.h"
+#include "CowlStudy.h"
 #include "AfterformPoseFit.h"
 #include "Camera/CameraTypes.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -102,6 +103,8 @@ void ALabPawn::BeginPlay()
     bNoPanel = FParse::Param(Cmd, TEXT("AFClean"));
     bCapture = FParse::Value(Cmd, TEXT("AFTake="), Take);
 
+    if (bCapture)
+        FParse::Value(Cmd, TEXT("AFDrape="), DrapeShot);
     bMeasurePerformance = bCapture && FParse::Param(Cmd, TEXT("AFPerf"));
     bClothDetail = !(bCapture && FParse::Param(Cmd, TEXT("AFPlainField")));
     if (bCapture)
@@ -144,6 +147,14 @@ void ALabPawn::BeginPlay()
             FPlatformMisc::RequestExitWithStatus(false, 1);
             return;
         }
+    }
+    if (!bCapture && FParse::Param(Cmd, TEXT("AFCowl")))
+    {
+        bDeferredLab = bReady = true;
+        if (OpenCowl())
+            return;
+        bDeferredLab = false;
+        UE_LOG(LogTemp, Error, TEXT("Afterform: the cowl study could not start"));
     }
     if (!PrepareLabAssets())
     {
@@ -317,6 +328,7 @@ void ALabPawn::EndPlay(const EEndPlayReason::Type Reason)
     if (bReady && bDirty && !bDeferredLab && !bTest && !bCapture && !bDemo && !Shore)
         ProfileIO(true);
     CloseShoal(false);
+    CloseCowl(false);
     Shore.Reset();
     Super::EndPlay(Reason);
 }
@@ -736,6 +748,13 @@ void ALabPawn::Act(int32 Code)
         SelectHand(Code - 39);
     else if (Code >= 39 && Code <= 42)
         ChangeStage(Code - 39);
+    else if (Code == 72)
+        ChooseDrape(DrapeChoice == 2 ? 0 : DrapeChoice + 1);
+    else if (Code == 73)
+    {
+        bDrapeWind = !bDrapeWind;
+        ShowNote(bDrapeWind ? TEXT("Wind on") : TEXT("Wind off"));
+    }
     else if (Code == 45)
         ExportTrace();
     else if (Code >= 46 && Code <= 48)
@@ -1038,6 +1057,11 @@ void ALabPawn::CalcCamera(float Dt, FMinimalViewInfo& V)
         return;
     }
     const float Aspect = FMath::Max(1.f, ScreenWidth / FMath::Max(ScreenHeight, 1.f));
+    if (Cowl)
+    {
+        Cowl->Camera(V, Aspect);
+        return;
+    }
     V.FOV = 2.f * FMath::RadiansToDegrees(FMath::Atan(.224f * Aspect));
     V.AspectRatioAxisConstraint = EAspectRatioAxisConstraint::AspectRatio_MaintainXFOV;
     V.Rotation = FRotator(-Pitch, Orbit + 180, 0);
@@ -1164,6 +1188,7 @@ void ALabPawn::Tick(float RealDt)
                                                               : TEXT("Could not save PNG"));
         StillPath.Reset();
     }
+    SyncDrape(RealDt);
     if (Shoal)
     {
         MessageTTL = FMath::Max(0.f, MessageTTL - RealDt);
@@ -1172,6 +1197,17 @@ void ALabPawn::Tick(float RealDt)
                 Shoal->Input(PC);
         if (Shoal->bExit) CloseShoal();
         else Shoal->Tick(RealDt);
+        return;
+    }
+    if (Cowl)
+    {
+        MessageTTL = FMath::Max(0.f, MessageTTL - RealDt);
+        if (auto* PC = Cast<APlayerController>(GetController()))
+            Cowl->Input(PC);
+        if (Cowl->bExit)
+            CloseCowl();
+        else
+            Cowl->Tick(RealDt);
         return;
     }
     if (bMeasurePerformance && ViewFrame >= 0)
@@ -1278,7 +1314,7 @@ void ALabPawn::Tick(float RealDt)
         RecordStep();
     else if (auto* PC = Cast<APlayerController>(GetController()))
         Input(PC);
-    if (Shoal) return;
+    if (Shoal || Cowl) return;
     UpdateHand(Dt);
     // Keep absolute input active while dragging. Hiding the player cursor toggles SDL's
     // relative mode and can warp the next click to the center of the viewport on Linux.

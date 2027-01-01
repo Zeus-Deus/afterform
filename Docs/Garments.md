@@ -84,9 +84,25 @@ With a garment fitted to Mira's neutral shape and a seam of at least two pairs, 
 
 Exactly `8 + 8*m` bytes. Corner `i` belongs to `AFW.indices[i]`. UVs are `(u, 1−v)` from Blender, not clamped; do not flip again. Split **draw vertices only** by `(point index, u, v)`. No materials, textures or additional UV channels are embedded. A reader without AFU support can still simulate the AFW but cannot reproduce all islands.
 
-## Free-hanging cloth (C++, experimental)
+## Free-hanging cloth (experimental)
 
-The garment component follows its rig: a spring returns each point to its skinned guide, and `AF_Pin` decides how hard. That is quick and predictable, but loose cloth sags away from the guide and pinned cloth cannot slide. `AFDrape.h` is a separate solver for a cowl, a slip or a wide skirt. Nothing pulls it to a guide. Tension, contact and friction hold it up.
+The garment component follows its rig: a spring returns each point to its skinned guide, and `AF_Pin` decides how hard. That is quick and predictable, but loose cloth sags away from the guide and pinned cloth cannot slide. Use **Afterform Drape** for a cape, a wide skirt or a cowl. Nothing pulls it to a guide. Tension, contact and friction hold it up.
+
+### In Unreal
+
+1. Export the garment as `.afw` as above. Paint `AF_Pin` only where it is sewn on, such as a waistband or shoulder seam.
+2. Add **Afterform Drape** to the character and set `PatternName` and `Material`. The sample project has a working `M_Drape`. From C++, call `Fit(Wearer, Name, Material)`.
+3. Choose the fabric with `WeightGsm`, `Stiffness`, `Damping` and `Billow`, and set `WindCmS` for wind.
+
+- **Body:** contact uses the wearer's own mesh, thinned to `BodyTriangles`, and follows its morph targets.
+- **Arms:** list arms that hang beside a skirt in `IgnoreBones` and again in `Limbs`. They then push the cloth from outside.
+- **Folds:** `FoldDistanceCm` at zero picks a distance from the mesh. The `Lite` quality level turns this off, so folds may cross.
+- **Cost:** `SolveMs` reports the last step. The sample skirt (3,120 points) and cape (3,696) take about 5 to 6 ms each on one gaming laptop, in an editor build. Budget for one or two such garments, not a crowd.
+- **Try it:** in the Movement Lab press **9** to change garment, **0** for wind and **F1** for the cowl study. In the source project, `Source/Afterform/LabDrape.cpp` is the whole integration and `Tools/Shore/drapery.py` makes the sample garments. The plugin kit has neither.
+
+### The solver on its own
+
+`AFDrape.h` has no Unreal dependency.
 
 ```cpp
 af::Skin skin;   skin.bind(bodyPoints, bodyTriangles);      // cm, any triangle mesh
@@ -102,5 +118,5 @@ dress.advance(af::DrapeStep{}, skin);                       // then read dress.p
 
 - **Tailoring:** change `links[k].rest` before `tether`. Extra width along a neckline makes a cowl. A slightly short side edge keeps it on the body.
 - **Contact:** `gap[i]` is the distance to the skin in cm and `load[i]` the force on it in dyn. Feed `load` to `AfterformModal.h` for tissue that yields where it is touched. Light clothing barely moves it.
-- **Cost:** a 12,696-point dress over 30,164 body triangles took about 40 ms per 1/120 s step on one laptop CPU core. That is for offline work or much smaller garments.
-- **Not yet:** there is no Unreal component, UV or closure support, and cloth-to-cloth contact only keeps points apart.
+- **Threads:** pass a dispatcher as the last argument of `advance`, as `AfterformThreads.h` does. The result is the same for any number of threads.
+- **Limits:** no closures yet. Hard piles of cloth, such as a sheet dropped on the floor, can still cross themselves.

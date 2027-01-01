@@ -40,7 +40,8 @@ The native coordinate frame is +X forward, +Y right, +Z up. Native distances are
 | Budgets and priorities | `Tests/Shore/Governor.cpp` |
 | Planted steps, hands, learned walks and dance | `Tests/Shore/Gait.cpp`, `Hand.cpp`, `Style.cpp`, `Dance.cpp` |
 | Audio, words and expression weights | `Tests/Shore/Talk.cpp` |
-| Tissue, spring, fold and grabs | `Tests/FoldTest.cpp`, `ContactTest.cpp`, `LoadTest.cpp` |
+| Tissue, spring, fold and grabs | `Tests/FoldTest.cpp`, `ContactTest.cpp`, `LoadTest.cpp`, `ModalTest.cpp` |
+| Free-hanging capes, skirts and cowls | `Tests/Shore/Drape.cpp` |
 | Finger contacts, hair and cloth | `Tests/Shore/Pressure.cpp`, `Guides.cpp`, `Cloth.cpp`, `Drawcord.cpp` |
 | Water, currents, wakes, spray and buoyancy | `Tests/Shore/Water*.cpp`, `Shallows.cpp` |
 

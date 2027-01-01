@@ -1,6 +1,7 @@
 #include "LabPawn.h"
 #include "ShoreLab.h"
 #include "ShoalStudy.h"
+#include "CowlStudy.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "Engine/Font.h"
@@ -120,6 +121,30 @@ void ALabHUD::DrawHUD()
         Button(11, Water.RoomHeld() ? TEXT("Retry   F7") : TEXT("Lab   Esc"), Bar + 1106, H - 70, 116, 37);
         // Buttons win first-match hit testing. The rest of the drawn strip still consumes input.
         Hit(INDEX_NONE, Bar, H - 115, 1240, 95);
+        return;
+    }
+    if (L->Cowl)
+    {
+        const auto& Study = *L->Cowl;
+        if (!Study.bHud)
+            return;
+        const float Bar = W * .5f - 560;
+        Round(Bar, H - 115, 1120, 95, 14, Col(0x102326, .955f));
+        Text(TEXT("AFTERFORM    /    COWL"), Bar + 18, H - 90, 17, Accent, true);
+        Text(Study.Readout(), Bar + 246, H - 90, 17, White);
+        Text(L->MessageTTL > 0.f ? L->Note : TEXT("Arrows lean  /  Drag body or skirt  /  RMB orbit  /  H hide"),
+             Bar + 1102, H - 90, 16, Quiet, false, 1.f);
+        const TCHAR* Angles[] = {TEXT("Front"), TEXT("Neckline"), TEXT("Side"), TEXT("Back")};
+        const TCHAR* Poses[] = {TEXT("Move"), TEXT("Upright"), TEXT("Forward"), TEXT("Left"), TEXT("Right")};
+        for (int I = 0; I < 4; ++I)
+            Button(100 + I, Angles[I], Bar + 16 + I * 84, H - 70, 79, 37, Study.View == I);
+        for (int I = 0; I < 5; ++I)
+            Button(110 + I, Poses[I], Bar + 366 + I * 80, H - 70, 75, 37, I == 0 && Study.bMoving);
+        Button(120, Study.bFree ? TEXT("Free   B") : TEXT("Guided B"), Bar + 780, H - 70, 82, 37, Study.bFree);
+        Button(121, TEXT("Load   L"), Bar + 867, H - 70, 76, 37, Study.bLoad);
+        Button(122, Study.bPaused ? TEXT("Play") : TEXT("Pause"), Bar + 948, H - 70, 70, 37);
+        Button(124, TEXT("Lab   Esc"), Bar + 1023, H - 70, 82, 37);
+        Hit(INDEX_NONE, Bar, H - 115, 1120, 95);
         return;
     }
     if (L->bLoading || L->LoadFade > 0.f)
@@ -451,9 +476,11 @@ void ALabHUD::DrawHUD()
     Round(tx, ty + 285, 267, 122, 12, Panel);
     Text(TEXT("OUTFIT"), tx + 16, ty + 306, 13, Quiet, true);
     const int Outfit = L->Kits[L->Athlete];
-    Button(67, TEXT("Wet / 8"), tx + 78, ty + 293, 83, 26, L->IsWet());
+    Button(67, TEXT("Wet / 8"), tx + 72, ty + 293, 57, 26, L->IsWet());
     if (Outfit >= 2)
-        Button(52, TEXT("Cap / 7"), tx + 170, ty + 293, 83, 26, L->HasCap());
+        Button(52, TEXT("Cap / 7"), tx + 133, ty + 293, 57, 26, L->HasCap());
+    const TCHAR* Drapes[] = {TEXT("Drape 9"), TEXT("Skirt 9"), TEXT("Cape 9")};
+    Button(72, Drapes[L->DrapeChoice], tx + 194, ty + 293, 59, 26, L->DrapeChoice != 0);
     Button(31, TEXT("Training"), tx + 14, ty + 323, 116, 32, Outfit == 0);
     Button(32, TEXT("Shorts"), tx + 137, ty + 323, 116, 32, Outfit == 1);
     if (L->Athlete == 0)

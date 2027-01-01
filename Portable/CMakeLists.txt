@@ -27,13 +27,13 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
         add_test(NAME ${name} COMMAND af_${name} WORKING_DIRECTORY "${root}")
     endfunction()
     example(game Example.cpp)
-    foreach(name Absorption Clasp ClearCord Closure Cloth Contacts CordContact Corner Dance Drawcord Gait
+    foreach(name Absorption Clasp ClearCord Closure Cloth Contacts CordContact Corner Dance Drape Drawcord Gait
                  Governor Guides Hand HandsTogether Placket Plate Pressure Quality Shallows Style Talk Voice
                  Water WaterContact WaterDrift WaterFilm WaterFoam WaterForces WaterMetric WaterPatch WaterQuery
                  WaterReach WaterRings WaterSea WaterShore WaterSpray WaterStep Wetting)
         example(${name} "${root}/Tests/Shore/${name}.cpp")
     endforeach()
-    foreach(name ContactTest DynamicsTest FoldTest LoadTest)
+    foreach(name ContactTest DynamicsTest FoldTest LoadTest ModalTest)
         example(${name} "${root}/Tests/${name}.cpp")
     endforeach()
     example(pressure_first "${root}/Tests/Shore/HandsTogether.cpp")

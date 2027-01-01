@@ -5,5 +5,7 @@ public class AfterformCloth : ModuleRules
     {
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
         PublicDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine", "AfterformCore", "ProceduralMeshComponent" });
+        // Reading the wearer's triangles for contact
+        PrivateDependencyModuleNames.AddRange(new[] { "RenderCore", "RHI" });
     }
 }

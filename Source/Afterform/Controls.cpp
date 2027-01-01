@@ -79,6 +79,7 @@ void ALabPawn::Input(APlayerController* PC)
     auto Tap = [PC](FKey K) { return PC->WasInputKeyJustPressed(K); };
     auto On = [PC](FKey K) { return PC->IsInputKeyDown(K); };
     if (Tap(EKeys::F7)) { OpenShoal(0); return; }
+    if (!Shore && Tap(EKeys::F1)) { OpenCowl(); return; }
     if(Tap(EKeys::F10)){if(Shore)CloseShore();else OpenShore(FShoreLab::Fitting);return;}
     if(Shore){
         if(Tap(EKeys::Escape)){CloseShore();return;}
@@ -126,6 +127,10 @@ void ALabPawn::Input(APlayerController* PC)
         Act(52);
     if (Tap(EKeys::Eight))
         Act(67);
+    if (Tap(EKeys::Nine))
+        Act(72);
+    if (Tap(EKeys::Zero))
+        Act(73);
     if (Tap(EKeys::X))
         Act(49);
     if (Tap(EKeys::U))
@@ -217,6 +222,11 @@ void ALabPawn::Input(APlayerController* PC)
 }
 void ALabPawn::RecordStep()
 {
+    if (!DrapeShot.IsEmpty())
+    {
+        FilmDrape();
+        return;
+    }
     if (ViewFrame < 0 || Shore)
         return;
     const float T = ViewFrame / float(FPS);

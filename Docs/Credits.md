@@ -13,6 +13,8 @@ Tidewalk uses the dressed Mira mesh and adapted maps below, the Shudu Lake panor
 - The optional swim caps and the five-pose display glove are fitted accessories created for Afterform. The glove uses a posed hand from the same standard MPFB character base, with a new cuff, remeshed shell and authored textile maps. The additional strand grooms, iris details, stitched bindings and UV-locked water film were generated for the fitted models with the supplied authoring scripts. The wardrobe, lighting, hair and fabric comparisons in the guide use captured Unreal frames, not generated substitutes.
 - [Inter](https://rsms.me/inter/), copyright the Inter Project Authors. See the included `Notices/Inter-OFL.txt` for SIL Open Font License 1.1 terms. Font atlas and guide use Inter.
 
+- The mannequin in the cowl study is a faceless body from the same CC0 MPFB base. Its dress, and the loose skirt and capes, were made for this project with the supplied scripts. A public [cowl simulation clip](https://x.com/mengyizhang10/status/2137807935019598166) prompted the study. No footage, mesh or code from it is included.
+
 ## Movement
 
 The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
