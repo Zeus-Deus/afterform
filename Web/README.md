@@ -4,12 +4,12 @@ The character, cloth and water simulation runs on the player's device. No Unreal
 
 ## Start here
 
-**Try a game first:** download [Tidewalk.html](https://github.com/Zeus-Deus/afterform/releases/download/v0.11.0/Tidewalk.html), open it in a current WebGL 2 browser and hold →. The scarf, hair, face, body and wakes are live. This single-file game is separate from the SDK; no character is installed into your project.
+**Try a game first:** download [Tidewalk.html](https://github.com/Zeus-Deus/afterform/releases/download/v0.12.0/Tidewalk.html), open it in a current WebGL 2 browser and hold →. The scarf, hair, face, body and wakes are live. This single-file game is separate from the SDK; no character is installed into your project.
 
-**With npm:** save [Afterform-0.11.0-Web.tgz](https://github.com/Zeus-Deus/afterform/releases/download/v0.11.0/Afterform-0.11.0-Web.tgz) in your game's `vendor/` folder. Verify the file against the [release checksums](https://github.com/Zeus-Deus/afterform/releases/download/v0.11.0/SHA256SUMS). From the project root, with Node 22 or newer:
+**With npm:** save [Afterform-0.12.0-Web.tgz](https://github.com/Zeus-Deus/afterform/releases/download/v0.12.0/Afterform-0.12.0-Web.tgz) in your game's `vendor/` folder. Verify the file against the [release checksums](https://github.com/Zeus-Deus/afterform/releases/download/v0.12.0/SHA256SUMS). From the project root, with Node 22 or newer:
 
 ```sh
-npm install ./vendor/Afterform-0.11.0-Web.tgz
+npm install ./vendor/Afterform-0.12.0-Web.tgz
 node node_modules/afterform/Quickstart.mjs
 ```
 
@@ -19,7 +19,7 @@ Expect 120 ticks and four landings. Use `import {createMotion} from 'afterform'`
 
 **Without npm:** the ZIP contains the same files.
 
-1. Download [Web.zip](https://github.com/Zeus-Deus/afterform/releases/download/v0.11.0/Afterform-0.11.0-Web.zip) and extract `Afterform-Web/`. The `Web/` source tree is not a prebuilt package. For a first check, run `node Quickstart.mjs` with Node 22+. It walks a character through shallow water and reports landings, body motion and foam. Open **Station.html**, **Ballast.html** and **Keel.html** directly for interactive water examples; they work offline.
+1. Download [Web.zip](https://github.com/Zeus-Deus/afterform/releases/download/v0.12.0/Afterform-0.12.0-Web.zip) and extract `Afterform-Web/`. The `Web/` source tree is not a prebuilt package. For a first check, run `node Quickstart.mjs` with Node 22+. It walks a character through shallow water and reports landings, body motion and foam. Open **Station.html**, **Ballast.html** and **Keel.html** directly for interactive water examples; they work offline.
 2. In your game, copy the folder to `vendor/afterform` and import from `./vendor/afterform/Afterform.mjs`. Or use `npm install ./vendor/afterform` and import `afterform` from your bundler. This is a local package, **not** a package to find by name on an online registry.
 3. For smaller builds import a layer directly, for example `./vendor/afterform/AfterformMotion.mjs`. The `.mjs` files embed their WebAssembly. Their neighbouring `.d.mts` files give TypeScript completion. No second `.wasm` request. `station.wasm` is included for custom Shoal hosts and testing.
 

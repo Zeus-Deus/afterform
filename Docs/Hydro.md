@@ -1,4 +1,4 @@
-# Afterform water · 0.11.0
+# Afterform water · 0.12.0
 
 The game supplies the surface or uses a built-in model. A reader asks **where is the water, how deep is it, and how is it moving?** Gameplay, wetness, buoyancy and your renderer can all read that answer without advancing it. The sample art is not a dependency. The earlier `UAfterformWaterComponent` and `af::Wake` are still available.
 
@@ -93,7 +93,7 @@ A positive final argument estimates the normal from four neighbouring heights at
 
 ## Water in a web game
 
-For characters and water together, use the [full Web SDK](https://github.com/Zeus-Deus/afterform/tree/v0.11.0/Web) from the release. The command here builds just the original Shoal water example.
+For characters and water together, use the [full Web SDK](https://github.com/Zeus-Deus/afterform/tree/v0.12.0/Web) from the release. The command here builds just the original Shoal water example.
 
 Use the source project or plugin kit. With Python 3.11+ and **WASI SDK 35**, run:
 

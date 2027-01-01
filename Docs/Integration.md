@@ -1,6 +1,6 @@
-# Connect a project to Afterform · 0.11.0
+# Connect a project to Afterform · 0.12.0
 
-For a **browser** project, use the [JavaScript and TypeScript SDK](https://github.com/Zeus-Deus/afterform/tree/v0.11.0/Web). For another C++20 host, see [Portable](https://github.com/Zeus-Deus/afterform/tree/v0.11.0/Portable). Those are separate downloads. The instructions below are for **Unreal Engine 5.9**.
+For a **browser** project, use the [JavaScript and TypeScript SDK](https://github.com/Zeus-Deus/afterform/tree/v0.12.0/Web). For another C++20 host, see [Portable](https://github.com/Zeus-Deus/afterform/tree/v0.12.0/Portable). Those are separate downloads. The instructions below are for **Unreal Engine 5.9**.
 
 The optional `AfterformExtensions` plugin provides a formal project-owned extension contract. Keep the official modules stock, register custom providers in a separate game plugin, and use one explicit fixed-step owner. See [Extensions](Extensions.md).
 

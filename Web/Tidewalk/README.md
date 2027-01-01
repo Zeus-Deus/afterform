@@ -1,6 +1,6 @@
 # Tidewalk
 
-[Download the standalone HTML game](https://github.com/Zeus-Deus/afterform/releases/download/v0.11.0/Tidewalk.html). Open the downloaded file locally. Hold ← or →, use **Splash**, change the walking style, and collect five paper boats. **Portrait** follows the face. **Voice clip** accepts a local audio file up to 30 seconds and 12 MiB. Escape pauses. No microphone, account or remote service is used. The file embeds the renderer, character, textures and Wasm. It needs a current browser with WebGL 2, WebAssembly, WebP and gzip `DecompressionStream` support. A GPU is recommended. It is not the Unreal sample.
+[Download the standalone HTML game](https://github.com/Zeus-Deus/afterform/releases/download/v0.12.0/Tidewalk.html). Open the downloaded file locally. Hold ← or →, use **Splash**, change the walking style, and collect five paper boats. **Portrait** follows the face. **Voice clip** accepts a local audio file up to 30 seconds and 12 MiB. Escape pauses. No microphone, account or remote service is used. The file embeds the renderer, character, textures and Wasm. It needs a current browser with WebGL 2, WebAssembly, WebP and gzip `DecompressionStream` support. A GPU is recommended. It is not the Unreal sample.
 
 ![Walking in shallow water](../../Docs/Tidewalk.jpg)
 

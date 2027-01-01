@@ -21,16 +21,16 @@ Use Node 22+, Clang, CMake 3.20+ for the tests, Python Playwright, Pillow and in
 npm install --prefix "$DEPS" --save-exact three@0.188.0 @types/three@0.188.0 esbuild@0.28.2 typescript@7.1.2
 M="$DEPS/node_modules"
 python3 -IB Tools/Web/test_source.py
-python3 -IB Tools/Web/test_bundle.py --sdk "$WASI_SDK_PATH" --tsc "$M/.bin/tsc" --compare Saved/Web/Afterform-0.11.0-Web.zip
-python3 -IB Tools/Web/test_install.py Saved/Web/Afterform-0.11.0-Web.tgz Saved/Web/Afterform-0.11.0-Web.zip "$M"
+python3 -IB Tools/Web/test_bundle.py --sdk "$WASI_SDK_PATH" --tsc "$M/.bin/tsc" --compare Saved/Web/Afterform-0.12.0-Web.zip
+python3 -IB Tools/Web/test_install.py Saved/Web/Afterform-0.12.0-Web.tgz Saved/Web/Afterform-0.12.0-Web.zip "$M"
 python3 -IB Tools/Web/test.py Saved/Web --browsers chromium firefox webkit
 python3 -IB Tools/Web/test_render.py Saved/Web "$M"
-python3 -IB Tools/Web/test_portable.py Saved/Web/Afterform-0.11.0-Portable.zip
+python3 -IB Tools/Web/test_portable.py Saved/Web/Afterform-0.12.0-Portable.zip
 ```
 
 `test.py --sanitize` also enables native address and undefined-behaviour checks. The browser tests compare page and module-worker results against Node, and the shared solver measurements against native C++20. They do not measure graphics performance. `test_render.py` tests an independent bundle and actual framebuffer readback. Add `--headed --webgpu` on a suitable private Linux X11 display for hardware GL and WebGPU texture readback. These test options enable experimental Chromium flags only for that process. The WebGPU test checks presentation, not GPU physics. It requires `--headed`: forcing a headless Vulkan adapter is not a reliable hardware check. `test_bundle.py --previous /path/to/Afterform-0.10.0-Web.zip` checks backward compatibility of the original Shoal module.
 
-For release builds, run `python3 -IB Tools/Web/test_identity.py Dist/Afterform-0.11.0-Plugins.zip` after building the plugin kit. It checks that a mismatched layer is rejected even when its archive checksums match.
+For release builds, run `python3 -IB Tools/Web/test_identity.py Dist/Afterform-0.12.0-Plugins.zip` after building the plugin kit. It checks that a mismatched layer is rejected even when its archive checksums match.
 
 ## Optional offline game
 

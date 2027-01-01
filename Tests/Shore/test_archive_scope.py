@@ -75,7 +75,7 @@ with tempfile.TemporaryDirectory(dir=os.getenv("TMPDIR")) as tmp:
     base = Path(tmp)
     # A rejected new archive must not replace the last usable download.
     m.DIST = base
-    name = "Afterform-0.11.0-Plugins"
+    name = "Afterform-0.12.0-Plugins"
     previous = base / (name + ".zip")
     previous.write_bytes(b"last working archive")
     try:

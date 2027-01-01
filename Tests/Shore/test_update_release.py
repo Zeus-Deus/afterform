@@ -1,4 +1,4 @@
-"""Optional offline upgrade round trip. Supply the original plugin ZIPs from 0.7 through 0.10."""
+"""Optional offline upgrade round trip. Supply the original plugin ZIPs from 0.7 through 0.11."""
 
 import argparse
 import hashlib
@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[2]
 # Pins cover the exact distributed installers and their original source. Neither
 # a relabelled checkout nor an unrelated ZIP should ever run in this fixture.
 PINS = {
+    "66f2b0085fa31951390190d4177083658bb59d39409e889028305267ccce9974": "0.11.0",
     "6be14fb589bda387e0f37949d0681c9eaa1eaf9b4910fde8e98ed883f5f0fdfc": "0.10.0",
     "b817918ab110b33ed4f885464045a6a8083045cd0af3c58befaaab4d3dc21de7": "0.7.0",
     "dfd02d7348cb010e8a7787defd2238abd145a0b825733f531c701f4845104801": "0.8.0",
@@ -40,7 +41,7 @@ def verify(archive):
         layers = ["core", "cloth", "dynamics", "environment", "hair", "interaction"]
         if version != "0.7.0":
             layers.append("extensions")
-        if version == "0.10.0":
+        if version in ("0.10.0", "0.11.0"):
             layers.extend(("motion", "face"))
         expected = {"Afterform" + s.title() for s in layers}
         assert expected == {p.stem for p in (historical / "Plugins").glob("*/*.uplugin")}

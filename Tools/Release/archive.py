@@ -389,11 +389,11 @@ if __name__ == "__main__":
         if target == "descriptor":
             stage_descriptor()
         elif target == "linux":
-            pack("Afterform-0.11.0-Linux", "Afterform-Linux", linux())
+            pack("Afterform-0.12.0-Linux", "Afterform-Linux", linux())
         elif target == "plugin":
-            pack("Afterform-0.11.0-Plugins", "Afterform-Kit", kit())
+            pack("Afterform-0.12.0-Plugins", "Afterform-Kit", kit())
         elif target == "source":
-            pack("Afterform-0.11.0-UE59-source", "Afterform", source())
+            pack("Afterform-0.12.0-UE59-source", "Afterform", source())
         else:
             raise SystemExit(
                 "Use: archive.py [linux] [plugin] [source] or archive.py descriptor during staging"

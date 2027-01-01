@@ -1,6 +1,6 @@
 # Updating a managed Unreal project
 
-For the browser SDK, download the new [release](https://github.com/Zeus-Deus/afterform/releases/tag/v0.11.0) tarball and run `npm install ./vendor/Afterform-0.11.0-Web.tgz` from your game after saving it in `vendor/`. Keep the tarball with `package.json` and the lockfile. For a manual install, replace the entire extracted `Afterform-Web/` folder. Rebuild, refresh offline caches and keep the previous files for rollback. For C++20, replace the `Afterform-Portable/` folder and recompile. Neither uses the Unreal installer.
+For the browser SDK, download the new [release](https://github.com/Zeus-Deus/afterform/releases/tag/v0.12.0) tarball and run `npm install ./vendor/Afterform-0.12.0-Web.tgz` from your game after saving it in `vendor/`. Keep the tarball with `package.json` and the lockfile. For a manual install, replace the entire extracted `Afterform-Web/` folder. Rebuild, refresh offline caches and keep the previous files for rollback. For C++20, replace the `Afterform-Portable/` folder and recompile. Neither uses the Unreal installer.
 
 Use a **fresh, trusted, complete plugin kit** outside the game. Keep project code in `Source/` or a separate [provider plugin](Extensions.md), not in the stock modules. Back up the project **including `Saved/AfterformInstall/`**; Unreal cleanups and source control often omit `Saved`.
 
@@ -42,7 +42,7 @@ A detected old callback blocks applying an update unless you deliberately pass `
 
 ## Testing a release
 
-Run `python3 Tests/Shore/test_update_layers.py` for local fault and rollback checks. To replay a real version change, run `python3 Tests/Shore/test_update_release.py /path/to/Afterform-0.10.0-Plugins.zip` from the new kit. The optional test accepts only the checksum-pinned original 0.7.0, 0.8.0, 0.9.0 and 0.10.0 plugin archives. It runs their original installers **on temporary projects only**, adds a local plugin and edits the descriptor, then checks the new updater and exact rollback. No game path or download is needed.
+Run `python3 Tests/Shore/test_update_layers.py` for local fault and rollback checks. To replay a real version change, run `python3 Tests/Shore/test_update_release.py /path/to/Afterform-0.11.0-Plugins.zip` from the new kit. The optional test accepts only the checksum-pinned original 0.7.0, 0.8.0, 0.9.0, 0.10.0 and 0.11.0 plugin archives. It runs their original installers **on temporary projects only**, adds a local plugin and edits the descriptor, then checks the new updater and exact rollback. No game path or download is needed.
 
 ## Recovery
 

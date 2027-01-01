@@ -1,4 +1,4 @@
-Afterform / Waterline    0.11.0     •     Linux x86-64 / Vulkan
+Afterform / Waterline    0.12.0     •     Linux x86-64 / Vulkan
 
 Extract the whole Afterform-Linux directory, then open a terminal there.
   bash Play.sh --shoal              Interactive coast: click the water; V views, H clean, Esc back
@@ -54,6 +54,9 @@ J tap       K push       G grab        U slap       I punch       O orbit
 1 idle      2 walk       3 run         Space jump   P pause       C recenter
 4 front     5 side       6 back        M location   Y lighting    L clothes
 Tab switch  N solver     B dynamics    H controls   E export      Esc save and exit
+
+Press 9 for a loose skirt or cape (Theo has the cape) and 0 for wind. F1 opens the cowl
+study: arrows lean, drag the skirt to pull it, B compares cloth solvers, Esc returns.
 
 In either swim outfit, press 7 to toggle a fitted cap. Press 8 for wet or dry
 skin and fabric in any kit. The settings are separate for each athlete and outfit.

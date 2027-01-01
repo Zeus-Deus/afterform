@@ -1,6 +1,6 @@
 # Afterform · User guide
 
-**Unreal Engine 5.9 · Linux x86-64 · 0.11.0**
+**Unreal Engine 5.9 · Linux x86-64 · 0.12.0**
 
 **Shoal.** Press **F7** or use `bash Play.sh --shoal` for the live [coastal simulation](Hydro.md). Click or drag over the water. Right-drag looks around, the wheel zooms, **V** changes lens, **Space** pauses, **F5** advances one water tick, **B** resets to still water or swell, **Enter** drops an impact and **F2** restarts at a different detail level. **M** restarts with or without the float. **L** changes the light. **H** hides the controls, **P** takes a clean photo. **Esc** returns to the lab. [Six lenses and film export](Shoal.md).
 
@@ -14,7 +14,7 @@ Move two fictional adult athletes, change their proportions and clothing, and te
 
 [Mouse and keyboard reference](Images/Afterform-Controls.jpg) · [Scrub the rebound](Rebound.html) · [Compare two recorded pushes](Start.html#repeat) · [Outfits and lighting](Start.html#studio)
 
-For the packaged application extract all of `Afterform-0.11.0-Linux.zip`. In the extracted `Afterform-Linux` folder:
+For the packaged application extract all of `Afterform-0.12.0-Linux.zip`. In the extracted `Afterform-Linux` folder:
 
 ```bash
 bash Play.sh                    # windowed
@@ -43,6 +43,7 @@ The playable package needs a Vulkan-capable graphics driver and compatible GPU, 
 | Light and frame | **F2** opens the lighting controls. **F6** cycles Room, Window, Dusk and Rim; each remembers its own settings per room. Pause with **P** to adjust the light on a fixed pose. **F8** toggles the eye-focused portrait view in solo mode. **F9** writes a PNG without the controls or hand. |
 | Compare | **V** shows animation only on the left and dynamics on the right. Interact with **B**, the copy on the right. **N** toggles neural / spring. The **B key** switches simulation off or on. |
 | Change athlete, kit or room | **Tab**, **L**, **M** respectively. **Y** changes lighting for this room. In swim kits **7** toggles the fitted cap. **8** switches wet / dry for this outfit. **F4** changes hair detail. |
+| Loose cloth | **9** cycles none, skirt and cape (cape only on Theo). **0** turns the wind on or off. **F1** opens the cowl study: arrows lean the mannequin, drag to pull the skirt, **B** compares both cloth solvers, **Esc** returns. |
 | Playback and saving | **P** pause / resume, **F5** step 1/30 s, **T** slow motion, **H** hide controls, **R** reset the current profile, **E** export the last 20 simulated seconds or less, **Esc** save and exit. |
 
 **See the shape change without the glove in the way.** Open [Grip and rebound](Rebound.html), also distributed as `Afterform-Rebound.html`. Try **Resting outline**, **Zoom in**, then **Pull → Press → Rebound → At rest**. Drag across the image or use the arrow keys to step. The picture, signed offset and graph cursor move together. This is a separate offline recording, not the interactive player.
@@ -58,7 +59,7 @@ In the offline guide, choose **Wardrobe → Shorts → Finish**, then drag acros
 ![Mira and Theo in the four athletic kits](Images/Afterform-Wardrobe.jpg)
 
 - Six shape sliders drive different morphs: chest, abdomen, hips, arms, legs and shoulders. The size of each mobile region influences its response. **Firmness**, **Damping**, **Support** and **Response** remain separate controls. Lean, Power and Soft are editable starting points, not anatomical classifications.
-- Pick Training (leggings), Shorts (shorts and a cropped top on Mira), One-piece / Jammers or Two-piece / Briefs. Mira also has Halter, with the same initial support as Two-piece. Theo wears a fitted swim vest with his swim bottoms. Race kits start with a silicone cap; the practice suits start without one. Halter also starts without a cap. The cap setting is saved separately per athlete and swim kit. Swim kits switch the shoes off and use barefoot ground contact. Changing kit sets starting Support to 24, 32, 54 or 16 respectively; adjust it afterwards for a controlled comparison. Clothing is a fitted surface with elastic trim, fabric relief, material, shape and footwear changes. The silicone swim caps are separate head-tracked meshes. There is no separate loose fabric simulation.
+- Pick Training (leggings), Shorts (shorts and a cropped top on Mira), One-piece / Jammers or Two-piece / Briefs. Mira also has Halter, with the same initial support as Two-piece. Theo wears a fitted swim vest with his swim bottoms. Race kits start with a silicone cap; the practice suits start without one. Halter also starts without a cap. The cap setting is saved separately per athlete and swim kit. Swim kits switch the shoes off and use barefoot ground contact. Changing kit sets starting Support to 24, 32, 54 or 16 respectively; adjust it afterwards for a controlled comparison. Clothing is a fitted surface with elastic trim, fabric relief, material, shape and footwear changes. The silicone swim caps are separate head-tracked meshes. The skirt and cape on **9** are separate, simulated cloth. See [free-hanging cloth](Garments.md#free-hanging-cloth-experimental).
 - [Compare dry and wet](Images/Afterform-Water.jpg). **8** changes the highlights on the skin, the sheen of the fabric and the way water beads catch the light. The finish stays with the current athlete and outfit. It never changes coverage, geometry or the simulation.
 - [Compare the lighting modes](Images/Afterform-Lighting.jpg). Track, Daylight, Pool deck and Portrait use movable lights, environment probes, cast shadows and near-ground contact shading. Daylight and Pool deck combine 3D foreground geometry with a panoramic background. Lumen adds dynamic indirect light and reflections. Each athlete has a separate skin scattering profile, with different fine detail on the cheeks and forehead. The iris shader adjusts the viewing ray over a recessed iris. Eye glints follow light direction and the animated head. The models are authored CG characters, not scans or live actors.
 - [Four lighting setups](Images/Afterform-Photo.jpg). For a close-up, choose **Portrait**, press **F8**, then **F6** for **Window**. Pause with **P**. Compare **Dusk** and **Rim** on that fixed pose. In the guide, **Wardrobe → F6 lights** lets you drag a divider across either face. This compares real captures of the same HDR room, not a change to the grading of one photo.
